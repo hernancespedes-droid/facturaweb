@@ -22,6 +22,7 @@ const RECORRIDOS = [
   'calendario.js',
   'reporte-caja.js',
   'facturacion-masiva.js',
+  'mail-salida.js',
 ];
 
 for (const archivo of RECORRIDOS) {

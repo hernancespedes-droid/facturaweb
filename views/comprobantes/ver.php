@@ -143,7 +143,7 @@ $descImporte = \App\Modules\Comprobantes\ComprobanteImpreso::descuento($h);
     <section class="card" id="mail">
         <h2>Enviar por mail</h2>
         <?php if (!\App\Core\Mailer::configurado()): ?>
-            <p class="small muted">El envío por mail no está configurado en este servidor (sección <code>mail</code> de <code>config/local.php</code>).</p>
+            <p class="small muted">El envío por mail no está configurado en este servidor (en el sitio master: Sistema → Mail de salida; en un cliente: Sistema → Instalaciones de clientes en el master).</p>
         <?php endif; ?>
         <form method="post" action="<?= e(url('/comprobantes/' . $h['fe_clave'] . '/mail')) ?>" class="toolbar">
             <?= csrf_field() ?>

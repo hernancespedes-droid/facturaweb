@@ -78,6 +78,7 @@ final class Menu
         $o['agente'] = ['texto' => 'Agente de sincronización', 'ruta' => '/agente', 'permiso' => 'agente.administrar', 'grupo' => 'Sistema'];
         $o['arca'] = ['texto' => 'ARCA', 'ruta' => '/arca', 'permiso' => 'arca.administrar', 'grupo' => 'Sistema'];
         $o['sistema'] = ['texto' => 'Sistema', 'ruta' => '/sistema', 'permiso' => null, 'grupo' => 'Sistema'];
+        $o['mail_salida'] = ['texto' => 'Mail de salida', 'ruta' => '/sistema/mail', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['instancias'] = ['texto' => 'Instalaciones de clientes', 'ruta' => '/instancias', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['soporte_bandeja'] = ['texto' => 'Tickets de soporte', 'ruta' => '/soporte/bandeja', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['soporte'] = ['texto' => 'Soporte de O&S (tickets)', 'ruta' => '/soporte', 'permiso' => 'soporte.usar', 'grupo' => 'Ayuda'];
@@ -131,6 +132,7 @@ final class Menu
         'subir' => '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v5h16v-5"/>',
         'sincronizar' => '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 21v-5h-5"/>',
         'edificio' => '<path d="M3 21h18M5 18v-8M10 18v-8M14 18v-8M19 18v-8"/><path d="M2 10l10-6 10 6z"/>',
+        'sobre' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
         'servidor' => '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
         'ayuda' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><path d="M12 17h.01"/>',
         'bandeja' => '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/>',
@@ -157,7 +159,7 @@ final class Menu
         'stock' => 'capas', 'stock_movimientos' => 'flechas', 'stock_existencias' => 'deposito', 'stock_ventas_sin_stock' => 'alerta',
         'stock_ajuste' => 'ajustes', 'stock_transferir' => 'flechas', 'stock_depositos' => 'deposito',
         'usuarios' => 'usuarios', 'roles' => 'llave', 'configuracion' => 'ajustes', 'importar' => 'subir', 'agente' => 'sincronizar',
-        'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
+        'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
     ];
 
     /** SVG del ícono de una opción (o del de su grupo si no tiene propio). Es código fijo: se imprime sin escapar. */
@@ -203,6 +205,9 @@ final class Menu
         }
         if ($clave === 'instancias') {
             return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // solo en la principal
+        }
+        if ($clave === 'mail_salida') {
+            return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // el mail del sitio master (los clientes: en Instalaciones)
         }
         if ($clave === 'soporte_bandeja') {
             return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // bandeja de O&S: solo en la principal

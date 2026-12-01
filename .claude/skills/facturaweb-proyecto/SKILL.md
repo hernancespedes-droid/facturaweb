@@ -210,7 +210,7 @@ El mail de cada factura agrega la dirección del portal cuando está activo.
 - Cuántos usuarios y sucursales a la vez.
 - Nombre real del vendedor `01` y de la provincia `30` que se agregaron en la migración.
 - Si hace falta anular comprobantes sin CAE y qué hacer con el crédito 0.
-- SMTP de la casilla que envía las facturas.
+- SMTP de la casilla que envía las facturas (desde 0.67.0 el Master lo carga y prueba en Sistema → Mail de salida, D-159).
 - Hosting/dominio de la instalación de OYS (`facturador.oys.com.ar`, base propia) y desde qué rama despliega Ferozo.
 
 ## Listados de estadística, stock y costos (0.32.0, 21/11/2026)
@@ -273,3 +273,7 @@ Listados → Caja diaria → «Imprimir reporte detallado» abre una hoja A4 (`L
 Pedido de Hernán: subir un Excel con una factura por registro → **pre-facturas** (no tocan stock, caja, cuenta corriente ni ARCA) → grilla para elegir, modificar (mismo formulario de la factura)
 y eliminar → «Aprobar y facturar» las procesa de a una como facturas de ARCA con todo el circuito (stock, caja o cuenta corriente según cómo se cobra). Facturación → Facturación masiva.
 Módulo apagado por omisión en los clientes; permiso `comprobantes.masiva`. Decisiones D-154 a D-158 aprobadas por Hernán el 27/11/2026. Nota `docs/entregas/0.66.0-facturacion-masiva.md`.
+
+## Mail de salida por pantalla (0.67.0, 01/12/2026)
+Hernán no encontraba dónde configurar el mail del master de OYS (estaba solo en `config/local.php`). Sistema → Mail de salida (Master, solo en la principal): SMTP con «Enviar prueba y guardar»
+(solo graba si salió), guardado en `storage/mail.php`, con prioridad sobre `local.php`. D-159. Nota `docs/entregas/0.67.0-mail-de-salida.md`. Sigue pendiente (ofrecido): mandar sola la factura común al aprobarla.

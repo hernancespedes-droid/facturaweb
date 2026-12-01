@@ -56,6 +56,11 @@ FC/NC/ND llevan `fecha` (no los internos, siempre hoy): `ComprobantesService::pr
 `prefacturas.datos` (JSON, sin tocar nada), `guardar` (modificar con `views/comprobantes/form.php` + `$prefactura`), `eliminar` y `procesar` (una por vez: armar + emitir con `prefacturas.operacion`,
 D-156…D-158). La pantalla factura de a una por JSON (`public/assets/facturacion-masiva.js`). Mail: `ImpresionController::enviarPorMail`. e2e: `e2e/facturacion-masiva.js`.
 
+## Mail de salida (0.67.0)
+
+`Core\Mailer::config()` usa `storage/mail.php` (lo graba Sistema → Mail de salida, `Sistema/MailSalida` + `MailController`, solo Master en la principal, D-159) antes que la sección `mail` de la config.
+**Todo lo que lea el SMTP pasa por `Mailer::config()`**, nunca `Config::get('mail')`. Los clientes: mail en su config desde Instalaciones. e2e: `e2e/mail-salida.js`.
+
 ## Cuenta corriente y recibos (etapa 4)
 
 - `Modules/CuentaCorriente/CuentaCorrienteService`: recibos (`armarRecibo` valida y calcula; `emitirRecibo` numera con `sucursales.ultimo_recibo` bloqueada, bloquea las filas de `ctact` y revalida el saldo adentro), `imputarManual`, `ajuste` (AD/AC), `anularRecibo`, cheques y deuda.
