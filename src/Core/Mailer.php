@@ -5,30 +5,54 @@ namespace App\Core;
 
 /**
  * Envío de mails por SMTP, sin librerías: SSL directo (puerto 465), STARTTLS (587) o sin cifrado (solo para pruebas locales),
- * con usuario y contraseña (AUTH LOGIN). El certificado del servidor siempre se verifica. Se configura en config/local.php:
+ * con usuario y contraseña (AUTH LOGIN). El certificado del servidor siempre se verifica. Se configura en config/local.php
+ * (o, en el sitio master, en Sistema → Mail de salida, que lo guarda en storage/mail.php y tiene prioridad; 0.67.0, D-159):
  *
  *   'mail' => ['host' => 'smtp.hosting.com', 'port' => 587, 'secure' => 'tls', 'user' => 'facturas@dominio.com',
  *              'pass' => '...', 'from' => 'facturas@dominio.com', 'from_name' => 'Mi Empresa SA']
  */
 final class Mailer
 {
-    public static function configurado(): bool
+    /** Archivo del mail cargado por pantalla (null = App::storage('mail.php')). Las pruebas lo cambian. */
+    public static ?string $archivo = null;
+
+    public static function archivo(): string
     {
-        $c = (array) Config::get('mail', []);
+        return self::$archivo ?? \App\App::storage('mail.php');
+    }
+
+    /** El mail de salida que se usa: el de la pantalla si se cargó; si no, la sección mail de la configuración. @return array<string,mixed> */
+    public static function config(): array
+    {
+        $f = self::archivo();
+        if (is_file($f)) {
+            $c = @include $f;
+            if (is_array($c) && trim((string) ($c['host'] ?? '')) !== '') {
+                return $c;
+            }
+        }
+        return (array) Config::get('mail', []);
+    }
+
+    /** @param array<string,mixed>|null $c otra configuración (la que se está probando), o null para la vigente */
+    public static function configurado(?array $c = null): bool
+    {
+        $c ??= self::config();
         return trim((string) ($c['host'] ?? '')) !== '' && filter_var((string) ($c['from'] ?? ''), FILTER_VALIDATE_EMAIL) !== false;
     }
 
     /**
      * @param string[] $para
      * @param array<string,string> $adjuntos nombre de archivo => contenido
+     * @param array<string,mixed>|null $config otra configuración (probarla antes de guardarla), o null para la vigente
      * @return string|null el motivo del error, o null si el servidor aceptó el mensaje
      */
-    public static function enviar(array $para, string $asunto, string $texto, array $adjuntos = []): ?string
+    public static function enviar(array $para, string $asunto, string $texto, array $adjuntos = [], ?array $config = null): ?string
     {
-        if (!self::configurado()) {
+        $c = $config ?? self::config();
+        if (!self::configurado($c)) {
             return 'El envío de mails no está configurado en este servidor.';
         }
-        $c = (array) Config::get('mail', []);
         $para = array_values(array_filter($para, static fn ($m) => filter_var($m, FILTER_VALIDATE_EMAIL) !== false));
         if ($para === []) {
             return 'No hay ningún mail válido para enviar.';

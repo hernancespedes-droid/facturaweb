@@ -28,3 +28,4 @@
 !lib/afip_fe/tests/**
 /storage/afip_simulado/
 /storage/instancias/
+/storage/mail.php
