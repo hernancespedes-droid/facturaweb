@@ -285,3 +285,10 @@ Nota `docs/entregas/0.68.0-masiva-lista-clientes.md`.
 ## Descargar el agente (0.69.0, 02/12/2026)
 Hernán facturó en la web con el **mismo punto de venta del VFP (4)** y hay que pasar esos comprobantes al VFP de `X:\orgisys` (primera prueba real de web → VFP; los recibos todavía no viajan).
 Para instalarlo pidió que el agente se baje desde el sistema: Sistema → Agente → «Crear clave y descargar» (zip con clave y dirección puestas, `probar.cmd`/`ejecutar.cmd`, `IMPORTAR_WEB.PRG`; D-164). Nota `docs/entregas/0.69.0-descargar-agente.md`.
+**Probado OK por Hernán (01/12/2026)**: bajó el agente, importó en el VFP de `X:\orgisys` lo facturado en la web (PV 4 compartido con el VFP).
+**PENDIENTE A CONFIRMAR CON HERNÁN (02/12/2026): automatizar el agente para suscriptores sin que O&S se conecte.** Propuesta en tres entregas:
+1. 0.70.0 — `instalar.cmd` de un clic (copia a `C:\FacturaWebAgente`, busca la carpeta del VFP por `subdiario.dbf` + `datos.dbc`, unidad mapeada → `\\servidor\…`, crea la tarea programada cada 15 min, prueba);
+   autoactualización del agente (compara versión con la web y baja script + PRG); estado del agente por cliente en Instalaciones (último contacto, versión, pendientes, rechazados, log) y alerta por mail/ticket si no conecta en 24 h o el VFP rechaza.
+2. 0.71.0 — `importar_web.exe` (IMPORTAR_WEB.PRG compilado; **Hernán lo compila una vez**, Claude deja el `.pjx` + `main.prg`) que el agente ejecuta solo: baja lote → importa → confirma en la misma corrida. Plan B: timer dentro del sistema VFP.
+3. 0.72.0 — recibos/cobranzas al VFP y comandos remotos desde el master (reintentar, reenviar, pedir log).
+Nada empezado: esperar el OK de Hernán.
