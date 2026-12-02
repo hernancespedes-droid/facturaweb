@@ -55,6 +55,9 @@ FC/NC/ND llevan `fecha` (no los internos, siempre hoy): `ComprobantesService::pr
 (`Importacion\Lector`; columnas por título, «Referencia» agrupa renglones, precio final con IVA, D-155) y arma la entrada de `ComprobantesService::armar()`; `PreFacturasService` la guarda en
 `prefacturas.datos` (JSON, sin tocar nada), `guardar` (modificar con `views/comprobantes/form.php` + `$prefactura`), `eliminar` y `procesar` (una por vez: armar + emitir con `prefacturas.operacion`,
 D-156…D-158). La pantalla factura de a una por JSON (`public/assets/facturacion-masiva.js`). Mail: `ImpresionController::enviarPorMail`. e2e: `e2e/facturacion-masiva.js`.
+**Pegar lista de clientes (0.68.0):** `/facturacion-masiva/pegar` → `/facturacion-masiva/lista` (grilla de revisión, lista en sesión `masiva_lista`): `Preparacion` (lee lo pegado/subido, `adivinar` columnas,
+`filas`, `confirmar` arma una hoja para `Planilla` → `cargarPlanilla`; preferencias en `configuracion` `interno.masiva_preparar`) y `Coincidencias` (cliente por nombre: alias `prefacturas_alias` →
+igual sin SA/SRL → parecido por palabras, D-161, D-162). Vista `views/masiva/lista.php` + `public/assets/masiva-lista.js` (buscador de clientes por fila con `cliente-picker.js`). e2e: `e2e/masiva-lista.js`.
 
 ## Mail de salida (0.67.0)
 

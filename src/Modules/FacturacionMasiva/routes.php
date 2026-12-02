@@ -14,6 +14,10 @@ return function (Router $r): void {
     $r->post('/facturacion-masiva/eliminar', $p([C::class, 'eliminar']));
     $r->post('/facturacion-masiva/revisar', $p([C::class, 'revisar']));
     $r->post('/facturacion-masiva/procesar', $p([C::class, 'procesar']));
+    $r->get('/facturacion-masiva/pegar', $p([C::class, 'pegar']));
+    $r->post('/facturacion-masiva/pegar', $p([C::class, 'leerLista']));
+    $r->get('/facturacion-masiva/lista', $p([C::class, 'lista']));
+    $r->post('/facturacion-masiva/lista', $p([C::class, 'confirmarLista']));
     $r->get('/facturacion-masiva/{id}/modificar', $p([C::class, 'editar']));
     $r->post('/facturacion-masiva/{id}/modificar', $p([C::class, 'guardar']));
 };

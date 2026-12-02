@@ -91,6 +91,149 @@ final class FacturacionMasivaController
         return Response::redirect(url('/facturacion-masiva') . '?lote=' . $r['lote']);
     }
 
+    // ------------------------------------------------------------------ pegar la lista del cliente y revisarla (0.68.0)
+
+    private const SESION_LISTA = 'masiva_lista';
+
+    /** Paso 1: pegar desde el Excel o subir la planilla propia (nombres de empresas e importes, con los títulos donde estén). */
+    public static function pegar(Request $req, array $params): Response
+    {
+        return Response::html(View::render('masiva/pegar', ['title' => 'Pegar lista de clientes', 'nav' => 'masiva']));
+    }
+
+    public static function leerLista(Request $req, array $params): Response
+    {
+        $volver = Response::redirect(url('/facturacion-masiva/pegar'));
+        $f = $req->files['archivo'] ?? null;
+        $hayArchivo = is_array($f) && ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && is_file((string) $f['tmp_name']);
+        try {
+            if ($hayArchivo) {
+                if ((int) ($f['size'] ?? 0) > self::MAX_BYTES) {
+                    throw new \RuntimeException('La planilla puede tener hasta 10 MB.');
+                }
+                $nombre = basename(str_replace('\\', '/', (string) ($f['name'] ?? 'planilla')));
+                $filas = Preparacion::desdeArchivo((string) $f['tmp_name'], $nombre);
+            } else {
+                $nombre = 'Lista pegada ' . date('d/m/Y H:i');
+                $filas = Preparacion::desdeTexto((string) ($req->post['texto'] ?? ''));
+            }
+        } catch (\RuntimeException $e) {
+            Session::flash('error', $e->getMessage());
+            return $volver;
+        }
+        $token = bin2hex(random_bytes(10));
+        $lista = array_slice((array) Session::get(self::SESION_LISTA, []), -2, null, true); // como mucho 3 listas en curso por sesión
+        $lista[$token] = ['nombre' => $nombre, 'filas' => $filas];
+        Session::set(self::SESION_LISTA, $lista);
+        return Response::redirect(url('/facturacion-masiva/lista') . '?t=' . $token);
+    }
+
+    /** @return array{nombre:string,filas:array}|null */
+    private static function listaEnCurso(string $token): ?array
+    {
+        $x = ((array) Session::get(self::SESION_LISTA, []))[$token] ?? null;
+        return is_array($x) && isset($x['filas']) ? $x : null;
+    }
+
+    /** Paso 2: la grilla para terminar de arreglar (columnas, cliente de cada fila, importes y qué se factura). */
+    public static function lista(Request $req, array $params): Response
+    {
+        $token = (string) ($req->query['t'] ?? '');
+        $x = self::listaEnCurso($token);
+        if ($x === null) {
+            Session::flash('error', 'Esa lista ya no está: pegala de nuevo.');
+            return Response::redirect(url('/facturacion-masiva/pegar'));
+        }
+        return self::grillaLista($token, $x, $req->query, null);
+    }
+
+    public static function confirmarLista(Request $req, array $params): Response
+    {
+        $token = (string) ($req->post['t'] ?? '');
+        $x = self::listaEnCurso($token);
+        if ($x === null) {
+            Session::flash('error', 'Esa lista ya no está: pegala de nuevo.');
+            return Response::redirect(url('/facturacion-masiva/pegar'));
+        }
+        $filas = [];
+        foreach ((array) ($req->post['filas'] ?? []) as $i => $f) {
+            if (is_array($f)) {
+                $filas[(int) $i] = ['texto' => (string) ($f['texto'] ?? ''), 'cliente' => (string) ($f['cliente'] ?? ''), 'importe' => (string) ($f['importe'] ?? ''),
+                    'incluir' => ($f['incluir'] ?? '') === '1'];
+            }
+        }
+        $op = array_map(static fn ($v) => is_string($v) ? $v : '', array_intersect_key($req->post, array_flip(['articulo', 'descripcion', 'texto', 'precio', 'fecha', 'cobro', 'sucursal', 'recordar'])));
+        $r = (new Preparacion())->confirmar($filas, $op, (string) $x['nombre'], (int) Auth::id(), self::permisos());
+        if (!$r['ok']) {
+            return self::grillaLista($token, $x, $req->post, ['filas' => $filas, 'errores' => $r['errores'], 'filas_error' => $r['filas_error']], 422);
+        }
+        $lista = (array) Session::get(self::SESION_LISTA, []);
+        unset($lista[$token]);
+        Session::set(self::SESION_LISTA, $lista);
+        $res = $r['resultado'];
+        Session::flash($res['con_error'] > 0 ? 'info' : 'ok', 'Se armaron ' . $res['prefacturas'] . ' pre-factura(s).'
+            . ($res['con_error'] > 0 ? ' ' . $res['con_error'] . ' con algo para corregir (marcadas en color).' : ' Revisalas y aprobalas.'));
+        return Response::redirect(url('/facturacion-masiva') . '?lote=' . $res['lote']);
+    }
+
+    /**
+     * @param array{nombre:string,filas:array} $x @param array<string,mixed> $in columnas y opciones (de la URL o de lo enviado)
+     * @param array{filas:array,errores:array,filas_error:array}|null $enviado lo que vino del formulario con errores
+     */
+    private static function grillaLista(string $token, array $x, array $in, ?array $enviado, int $status = 200): Response
+    {
+        $adiv = Preparacion::adivinar($x['filas']);
+        $colCli = isset($in['col_cliente']) && ctype_digit((string) $in['col_cliente']) && (int) $in['col_cliente'] < $adiv['ancho'] ? (int) $in['col_cliente'] : $adiv['cliente'];
+        $colImp = $adiv['importe'];
+        if (isset($in['col_importe']) && is_string($in['col_importe'])) {
+            $colImp = ctype_digit($in['col_importe']) && (int) $in['col_importe'] < $adiv['ancho'] ? (int) $in['col_importe'] : null;
+        }
+        $filas = Preparacion::filas($x['filas'], $colCli, $colImp);
+        $rec = (new Coincidencias())->reconocer(array_column($filas, 'texto'));
+        $clientes = new ClientesService();
+        foreach ($filas as $i => &$f) {
+            $c = $rec[$f['texto']] ?? ['estado' => 'ninguno', 'cliente' => null, 'candidatos' => []];
+            $f += ['estado' => $c['estado'], 'cliente' => $c['cliente'], 'candidatos' => $c['candidatos'], 'error' => null,
+                'importe_txt' => $f['importe'] !== null ? number_format($f['importe'], 2, ',', '.') : ''];
+            if ($enviado !== null && isset($enviado['filas'][$i])) { // lo que el usuario ya había arreglado
+                $e = $enviado['filas'][$i];
+                $f['incluir'] = $e['incluir'];
+                $f['importe_txt'] = $e['importe'];
+                $cod = (int) $e['cliente'];
+                if ($cod !== (int) ($f['cliente']['codigo'] ?? 0)) {
+                    $cli = $cod > 0 ? $clientes->obtener($cod) : null;
+                    $f['cliente'] = $cli !== null ? ['codigo' => (int) $cli['codigo'], 'razon_social' => (string) $cli['razon_social'], 'email' => (string) $cli['emailfc']] : null;
+                    $f['estado'] = $cli !== null ? 'elegido' : 'ninguno';
+                }
+                $f['error'] = $enviado['filas_error'][$i] ?? null;
+            }
+        }
+        unset($f);
+        $pref = Preparacion::preferencias();
+        $op = [];
+        foreach (['articulo', 'descripcion', 'texto', 'precio', 'cobro'] as $k) {
+            $op[$k] = isset($in[$k]) && is_string($in[$k]) ? $in[$k] : $pref[$k];
+        }
+        $op['fecha'] = isset($in['fecha']) && is_string($in['fecha']) ? $in['fecha'] : '';
+        $op['sucursal'] = isset($in['sucursal']) && is_string($in['sucursal']) ? $in['sucursal'] : '';
+        $op['recordar'] = $enviado === null || (($in['recordar'] ?? '') === '1') ? '1' : '';
+        $artDesc = '';
+        if ($op['articulo'] !== '') {
+            $h = \App\Modules\Articulos\BuscadorArticulos::buscar($op['articulo'], true);
+            $artDesc = count($h) === 1 ? (string) $h[0]['descripcion'] : '';
+        }
+        $ejemplos = [];
+        for ($c = 0; $c < $adiv['ancho']; $c++) { // un par de valores de cada columna, para elegirla
+            $vals = array_values(array_filter(array_map(static fn ($r) => (string) ($r['celdas'][$c] ?? ''), $x['filas']), static fn ($v) => $v !== ''));
+            $ejemplos[$c] = \App\Modules\Importacion\Lector::letra($c) . ($vals !== [] ? ': ' . mb_substr(implode(' · ', array_slice($vals, 0, 2)), 0, 50) : ' (vacía)');
+        }
+        return Response::html(View::render('masiva/lista', [
+            'title' => 'Revisar la lista', 'nav' => 'masiva', 't' => $token, 'nombre' => $x['nombre'], 'filas' => $filas, 'colCliente' => $colCli, 'colImporte' => $colImp,
+            'ejemplos' => $ejemplos, 'op' => $op, 'artDesc' => $artDesc, 'errores' => $enviado['errores'] ?? [], 'formas' => Planilla::formasDePago(),
+            'sucursales' => (new ComprobantesService())->sucursales(), 'mailConfigurado' => \App\Core\Mailer::configurado(),
+        ]), $status);
+    }
+
     // ------------------------------------------------------------------ modificar (con el formulario de la factura)
 
     public static function editar(Request $req, array $params): Response
