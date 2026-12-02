@@ -4,7 +4,20 @@
 <div class="page-head"><div><p class="eyebrow">Sistema</p><h1>Agente de sincronización</h1></div></div>
 <p class="small muted">El agente es un programa chico que corre en la PC del sistema VFP (Windows 10). Cada tanto manda a la web los comprobantes nuevos del VFP, para que
     el subdiario de IVA y el stock de la web los incluyan. Se conecta él a la web (por HTTPS) con una clave; no hace falta abrir nada en la red del cliente.
-    Guía de instalación: <code>agente-windows/LEEME.md</code>.</p>
+    Se instala bajándolo desde acá.</p>
+
+<section class="card">
+    <h2>Descargar el agente</h2>
+    <p class="muted">Un <code>.zip</code> listo para la PC del VFP: se descomprime en <code>C:\</code> y queda <code>C:\FacturaWebAgente</code> con el agente, su <code>config.json</code>
+        con la dirección de esta instalación, <code>probar.cmd</code> / <code>ejecutar.cmd</code> y el importador del VFP (<code>vfp\IMPORTAR_WEB.PRG</code>). Instrucciones en <code>EMPEZAR.txt</code>.</p>
+    <form method="post" action="<?= e(url('/agente/descargar')) ?>" class="toolbar" data-enter="enviar"><?= csrf_field() ?>
+        <input name="nombre" placeholder="Nombre de la clave (ej. PC del VFP)" maxlength="60" required aria-label="Nombre de la clave nueva">
+        <input name="carpeta_vfp" placeholder="Carpeta del VFP (ej. X:\orgisys)" maxlength="200" aria-label="Carpeta de los datos del VFP">
+        <button class="btn" type="submit">Crear clave y descargar</button>
+    </form>
+    <p class="small muted">Crea una clave nueva y la deja puesta en <code>config.json</code> (no se vuelve a mostrar: guardá el archivo como una contraseña).
+        Si la PC ya tiene su clave y solo querés la versión nueva del agente: <a href="<?= e(url('/agente/descargar')) ?>">descargar sin clave</a> (no pises tu <code>config.json</code>).</p>
+</section>
 
 <?php if ($nueva): ?>
 <section class="card">

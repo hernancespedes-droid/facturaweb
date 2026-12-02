@@ -59,6 +59,11 @@ D-156…D-158). La pantalla factura de a una por JSON (`public/assets/facturacio
 `filas`, `confirmar` arma una hoja para `Planilla` → `cargarPlanilla`; preferencias en `configuracion` `interno.masiva_preparar`) y `Coincidencias` (cliente por nombre: alias `prefacturas_alias` →
 igual sin SA/SRL → parecido por palabras, D-161, D-162). Vista `views/masiva/lista.php` + `public/assets/masiva-lista.js` (buscador de clientes por fila con `cliente-picker.js`). e2e: `e2e/masiva-lista.js`.
 
+## Descargar el agente (0.69.0)
+
+Sistema → Agente → «Descargar el agente» (`/agente/descargar`, `agente.administrar`, D-164): `Agente/PaqueteAgente::zip()` arma `FacturaWebAgente.zip` con los archivos de `agente-windows/` y `vfp-importador/`
+(lista `ARCHIVOS`), `config.json` de la instalación (POST = clave nueva puesta), `probar.cmd`/`ejecutar.cmd` y `EMPEZAR.txt`. Archivo nuevo del agente que tenga que viajar → sumarlo a `ARCHIVOS`.
+
 ## Mail de salida (0.67.0)
 
 `Core\Mailer::config()` usa `storage/mail.php` (lo graba Sistema → Mail de salida, `Sistema/MailSalida` + `MailController`, solo Master en la principal, D-159) antes que la sección `mail` de la config.

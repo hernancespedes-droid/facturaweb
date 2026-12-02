@@ -31,6 +31,35 @@ final class AgenteController
         return Response::redirect(url('/agente'));
     }
 
+    /**
+     * Baja el agente listo para la PC del VFP (D-164). GET: sin clave (para actualizar el script). POST: crea una clave nueva con el nombre
+     * dado y la deja puesta en config.json; la clave queda en el archivo y no se vuelve a mostrar.
+     */
+    public static function descargar(Request $req, array $params): Response
+    {
+        $datos = $req->method === 'POST' ? $req->post : $req->query;
+        $carpeta = PaqueteAgente::carpetaVfp((string) ($datos['carpeta_vfp'] ?? '')) ?? PaqueteAgente::CARPETA_VFP_EJEMPLO;
+        if (!class_exists(\ZipArchive::class)) {
+            Session::flash('error', 'El servidor no puede armar archivos .zip (falta la extensión zip de PHP).');
+            return Response::redirect(url('/agente'));
+        }
+        $clave = null;
+        if ($req->method === 'POST') {
+            $nombre = trim((string) ($datos['nombre'] ?? ''));
+            if ($nombre === '') {
+                Session::flash('error', 'Poné un nombre para la clave (por ejemplo, la PC donde va a correr el agente).');
+                return Response::redirect(url('/agente'));
+            }
+            $clave = ApiClaves::crear($nombre, Auth::id());
+        }
+        $zip = PaqueteAgente::zip(url_absoluta(rtrim(url('/'), '/')), $clave, $carpeta);
+        if ($zip === null) {
+            Session::flash('error', 'No se pudo armar el paquete del agente (faltan archivos del agente en el servidor).');
+            return Response::redirect(url('/agente'));
+        }
+        return new Response(200, $zip, ['Content-Type' => 'application/zip', 'Content-Disposition' => 'attachment; filename="FacturaWebAgente.zip"', 'Cache-Control' => 'no-store']);
+    }
+
     /** Baja el próximo lote para el VFP como archivo, para probar IMPORTAR_WEB a mano. No marca nada: lo pendiente sigue pendiente. */
     public static function descargarLote(Request $req, array $params): Response
     {

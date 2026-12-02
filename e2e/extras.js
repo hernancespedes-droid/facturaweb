@@ -24,6 +24,7 @@ const RECORRIDOS = [
   'facturacion-masiva.js',
   'mail-salida.js',
   'masiva-lista.js',
+  'agente-descargar.js',
 ];
 
 for (const archivo of RECORRIDOS) {

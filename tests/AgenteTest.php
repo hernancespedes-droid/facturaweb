@@ -233,4 +233,60 @@ final class AgenteTest extends DbTestCase
         $this->assertStringContainsString('fwk_', $this->get('/agente')->body, 'la clave nueva se muestra una vez');
         $this->assertSame(1, (int) Db::pdo()->query("SELECT COUNT(*) FROM api_claves WHERE nombre = 'T desde pantalla'")->fetchColumn());
     }
+
+    /** @return array<string,string> nombre => contenido de cada archivo del zip */
+    private function abrirZip(string $bin): array
+    {
+        $tmp = (string) tempnam(sys_get_temp_dir(), 'fwz');
+        file_put_contents($tmp, $bin);
+        $z = new \ZipArchive();
+        $this->assertTrue($z->open($tmp) === true, 'es un zip');
+        $out = [];
+        for ($i = 0; $i < $z->numFiles; $i++) {
+            $n = (string) $z->getNameIndex($i);
+            $out[$n] = (string) $z->getFromIndex($i);
+        }
+        $z->close();
+        unlink($tmp);
+        return $out;
+    }
+
+    public function testDescargarElAgenteListo(): void
+    {
+        $this->loginComo($this->crearUsuario('t_op2', 'operador'));
+        $this->assertSame(403, $this->get('/agente/descargar')->status, 'el operador no baja el agente');
+        $this->assertSame(403, $this->post('/agente/descargar', ['nombre' => 'T op'])->status);
+
+        $this->loginComo($this->crearUsuario('t_adm2', 'admin'));
+        $this->assertStringContainsString('/agente/descargar', $this->get('/agente')->body);
+
+        // sin clave: el paquete con la dirección y la clave por completar
+        $r = $this->get('/agente/descargar');
+        $this->assertSame(200, $r->status);
+        $f = $this->abrirZip($r->body);
+        foreach (['FacturaWebAgente.ps1', 'LEEME.md', 'config.json', 'probar.cmd', 'ejecutar.cmd', 'EMPEZAR.txt', 'vfp/IMPORTAR_WEB.PRG', 'vfp/LEEME.md', 'intercambio/entrada/LEAME.txt'] as $a) {
+            $this->assertTrue(isset($f['FacturaWebAgente/' . $a]), $a);
+        }
+        $this->assertSame(file_get_contents(\App\App::root() . '/agente-windows/FacturaWebAgente.ps1'), $f['FacturaWebAgente/FacturaWebAgente.ps1']);
+        $cfg = json_decode($f['FacturaWebAgente/config.json'], true);
+        $this->assertSame('fwk_PEGAR_LA_CLAVE_AQUI', $cfg['clave']);
+        $this->assertTrue(preg_match('#^https?://#', $cfg['url']) === 1, 'url absoluta');
+        $this->assertSame('C:\\FacturaWebAgente\\intercambio', $cfg['carpeta_intercambio']);
+
+        // con clave nueva: queda puesta y sirve para la API
+        $r = $this->post('/agente/descargar', ['nombre' => 'T zip', 'carpeta_vfp' => 'x:/orgisys/']);
+        $this->assertSame(200, $r->status);
+        $cfg = json_decode($this->abrirZip($r->body)['FacturaWebAgente/config.json'], true);
+        $this->assertSame('x:\\orgisys', $cfg['carpeta_vfp']);
+        $this->assertTrue(preg_match('/^fwk_[a-f0-9]{48}$/', $cfg['clave']) === 1, 'clave nueva');
+        $this->assertNotNull(ApiClaves::validar('Bearer ' . $cfg['clave']), 'la clave del paquete es válida');
+        $this->assertSame(1, (int) Db::pdo()->query("SELECT COUNT(*) FROM api_claves WHERE nombre = 'T zip'")->fetchColumn());
+
+        // carpeta inválida → la de ejemplo; sin nombre no crea clave
+        $cfg = json_decode($this->abrirZip($this->post('/agente/descargar', ['nombre' => 'T zip2', 'carpeta_vfp' => 'datos<>'])->body)['FacturaWebAgente/config.json'], true);
+        $this->assertSame(\App\Modules\Agente\PaqueteAgente::CARPETA_VFP_EJEMPLO, $cfg['carpeta_vfp']);
+        $this->assertRedirect('/agente', $this->post('/agente/descargar', ['nombre' => '']));
+        $this->assertSame('\\\\srv\\datos', \App\Modules\Agente\PaqueteAgente::carpetaVfp('\\\\srv\\datos\\'));
+        $this->assertSame('G:\\', \App\Modules\Agente\PaqueteAgente::carpetaVfp('G:'));
+    }
 }

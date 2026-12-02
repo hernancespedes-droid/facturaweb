@@ -281,3 +281,7 @@ Hernán no encontraba dónde configurar el mail del master de OYS (estaba solo e
 Pedido de Hernán para un cliente con su propia planilla (empresas con su nombre «de entrecasa» e importes por mes): «Pegar lista de clientes» → grilla de revisión (cliente reconocido por el
 nombre, mail de la ficha, importe editable, artículo para todas, p. ej. el 4) → recién ahí se arman las pre-facturas. Los nombres corregidos se recuerdan (`prefacturas_alias`). D-161, D-162 aprobadas por Hernán el 02/12/2026.
 Nota `docs/entregas/0.68.0-masiva-lista-clientes.md`.
+
+## Descargar el agente (0.69.0, 02/12/2026)
+Hernán facturó en la web con el **mismo punto de venta del VFP (4)** y hay que pasar esos comprobantes al VFP de `X:\orgisys` (primera prueba real de web → VFP; los recibos todavía no viajan).
+Para instalarlo pidió que el agente se baje desde el sistema: Sistema → Agente → «Crear clave y descargar» (zip con clave y dirección puestas, `probar.cmd`/`ejecutar.cmd`, `IMPORTAR_WEB.PRG`; D-164). Nota `docs/entregas/0.69.0-descargar-agente.md`.
