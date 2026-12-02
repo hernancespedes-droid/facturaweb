@@ -135,4 +135,57 @@ final class PortalTest extends ComprobantesTestCase
         $this->assertNull($svc->pedirLink('otro@x.com', '9.9.9.9', static fn ($t) => 'http://x/' . $t, 'EMPRESA'), 'más de 3 en 15 minutos: no manda');
         $this->assertSame(3, (int) Db::pdo()->query('SELECT COUNT(*) FROM portal_accesos')->fetchColumn());
     }
+
+    public function testCadaClienteVeSoloLoSuyoAunqueUnMailEsteEnVariasFichas(): void
+    {
+        // el mail del dueño, cargado en «resúmenes y listados» de todos los clientes: no abre el portal de ninguno (D-163)
+        Db::pdo()->exec("UPDATE clientes SET emaillis = 'dueno@empresa.com' WHERE codigo BETWEEN 990001 AND 990003");
+        $mio = $this->factura();
+        $ajeno = $this->factura('990002', ['forma_pago' => '1', 'fpago' => 'EF']);
+        $svc = new PortalService();
+        $this->assertSame([], $svc->clientesDe('dueno@empresa.com'), 'los mails de listados no entran');
+        $this->assertNull($svc->pedirLink('dueno@empresa.com', '1.1.1.1', static fn ($t) => 'http://x/' . $t, 'EMPRESA'), 'ni se le manda el link');
+        $this->get('/portal/acceso/' . $this->link('dueno@empresa.com'));
+        $this->assertRedirect('/portal', $this->get('/portal/comprobantes'), 'un link viejo de ese mail tampoco sirve');
+        $this->assertSame(404, $this->get('/portal/comprobantes/' . $mio . '/pdf')->status);
+
+        // el mail de un usuario del sistema o de la empresa (Parámetros) tampoco, aunque esté en «Mails para las facturas»
+        $u = $this->crearUsuario('t_portal_staff', 'operador');
+        Db::pdo()->prepare('UPDATE usuarios SET email = ? WHERE id = ?')->execute(['Staff@Empresa.com', $u]);
+        Db::pdo()->exec("UPDATE clientes SET emailfc = CONCAT(emailfc, '; staff@empresa.com; administracion@empresa.com') WHERE codigo IN (990001, 990002)");
+        $mailEmpresa = Db::pdo()->query('SELECT mail FROM parametros WHERE id = 1')->fetchColumn();
+        Db::pdo()->exec("UPDATE parametros SET mail = 'administracion@empresa.com' WHERE id = 1");
+        try {
+            $this->assertSame([], $svc->clientesDe('staff@empresa.com'), 'usuario del sistema: no entra al portal');
+            $this->assertSame([], $svc->clientesDe('administracion@empresa.com'), 'mail de la empresa: no entra al portal');
+        } finally {
+            Db::pdo()->prepare('UPDATE parametros SET mail = ? WHERE id = 1')->execute([$mailEmpresa]);
+        }
+
+        // el cliente con su propio mail ve solo lo suyo, aunque pruebe otros números o clientes
+        $this->get('/portal/acceso/' . $this->link('final@x.com'));
+        $b = $this->get('/portal/comprobantes')->body;
+        $this->assertStringContainsString('/portal/comprobantes/' . $ajeno . '/pdf', $b);
+        $this->assertStringNotContainsString('/portal/comprobantes/' . $mio . '/pdf', $b);
+        $this->assertStringNotContainsString('T CLIENTE RI SA', $this->get('/portal/comprobantes', ['cliente' => '990001'])->body, 'no puede elegir otro cliente');
+        $this->assertSame(404, $this->get('/portal/comprobantes/' . $mio . '/pdf')->status, 'ni bajar la factura de otro');
+        $this->assertTrue($svc->puedeEntrar('final@x.com', 990002));
+        $this->assertFalse($svc->puedeEntrar('final@x.com', 990001));
+    }
+
+    public function testElMailDeLaFacturaInvitaAlPortalSoloAQuienPuedeEntrar(): void
+    {
+        $id = $this->factura('990002', ['forma_pago' => '1', 'fpago' => 'EF']);
+        $h = $this->svc->obtener($id);
+        foreach (['final@x.com' => true, 'enrique@otra.com' => false] as $mail => $invita) {
+            $this->servidorSmtp();
+            $this->assertNull(\App\Modules\Comprobantes\ImpresionController::enviarPorMail($h, $mail));
+            $crudo = $this->esperarArchivo($this->salidaSmtp);
+            preg_match('/Content-Type: text\/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n(.*?)\r\n--/s', $crudo, $m);
+            $msg = (string) base64_decode(str_replace("\r\n", '', $m[1] ?? ''));
+            $this->assertStringContainsString('Adjuntamos', $msg, 'se lee el texto del mail');
+            $this->assertSame($invita, str_contains($msg, '/portal'), $mail . ($invita ? ' es de la ficha: lo invita' : ' no es de la ficha: no lo invita al portal'));
+            $this->cerrarSmtp();
+        }
+    }
 }

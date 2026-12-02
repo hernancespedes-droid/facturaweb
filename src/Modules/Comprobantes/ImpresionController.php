@@ -85,7 +85,7 @@ final class ImpresionController
         $d = ComprobanteImpreso::datos($h, $emisor);
         $titulo = Tipos::titulo($h['tipo'], $h['letra']) . ' ' . $d['numero'];
         $texto = "Estimado cliente:\r\n\r\nAdjuntamos la {$titulo} del " . $d['fecha'] . " por " . plata_dec($h['neto']) . ".\r\n\r\n"
-            . (\App\Modules\Portal\PortalService::activo() && !Tipos::interno((string) $h['tipo']) ? 'Podés ver y descargar todos tus comprobantes en ' . url_absoluta(url('/portal')) . " (entrás con este mismo mail, sin contraseña).\r\n\r\n" : '')
+            . (self::invitaAlPortal($h, $mails) ? 'Podés ver y descargar todos tus comprobantes en ' . url_absoluta(url('/portal')) . " (entrás con este mismo mail, sin contraseña).\r\n\r\n" : '')
             . "Saludos,\r\n" . ($emisor['empresa'] ?? '') . "\r\n";
         $error = Mailer::enviar(explode('; ', $mails), $titulo . ' - ' . ($emisor['empresa'] ?? ''), $texto, [$d['nombre_archivo'] => ComprobantePdf::generar($d)]);
         if ($error !== null) {
@@ -93,6 +93,21 @@ final class ImpresionController
         }
         Db::pdo()->prepare('UPDATE subdiario SET fe_cemailenvio = ?, fe_dfechaenvio = CURDATE(), fe_limprimio = 1, actualizacion = NOW() WHERE fe_clave = ?')->execute([$mails, (int) $h['fe_clave']]);
         return null;
+    }
+
+    /** El aviso del portal va solo si alguno de los destinatarios puede entrar a ver los comprobantes de ESE cliente (D-163). @param array<string,mixed> $h */
+    private static function invitaAlPortal(array $h, string $mails): bool
+    {
+        if (!\App\Modules\Portal\PortalService::activo() || Tipos::interno((string) $h['tipo'])) {
+            return false;
+        }
+        $portal = new \App\Modules\Portal\PortalService();
+        foreach (explode('; ', $mails) as $m) {
+            if ($portal->puedeEntrar($m, (int) $h['cliente'])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Papel de la página imprimible: el de Parámetros, o el que se pida con ?papel=a4|t80|t50. @param array<string,mixed> $emisor */

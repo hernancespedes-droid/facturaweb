@@ -194,7 +194,7 @@ alícuota, exento, «otros» (solo si hay diferencias) y total; transporte entre
 
 `/portal`: el cliente entra con un link que le llega al mail (sin contraseña, 30 min, una vez) y baja sus comprobantes y ve su saldo. Se prende en
 Configuración (`portal.activo`) y necesita el mail de salida. Código: `Modules/Portal`, vistas `views/portal` (layout propio, sin el menú del sistema).
-Entran los mails de «Mails para las facturas» y «Mails para listados»; solo comprobantes vigentes y fiscales (D-36); tabla `portal_accesos` (hash del link).
+Entran solo los mails de «Mails para las facturas» (desde 0.68.1, D-163: no los de listados, ni los de usuarios del sistema ni el de la empresa; aviso de Hernán 02/12: el mail del dueño en muchas fichas veía a todos esos clientes); solo comprobantes vigentes y fiscales (D-36); tabla `portal_accesos` (hash del link).
 El mail de cada factura agrega la dirección del portal cuando está activo.
 
 ## Datos de OYS (copia 11/11/2026, en Drive, nunca al repo)
