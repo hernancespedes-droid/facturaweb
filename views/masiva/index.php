@@ -17,7 +17,8 @@ $hoy = date('Y-m-d');
 ?>
 <div class="page-head">
     <div><p class="eyebrow">Facturación · <?= e($etiquetaArca) ?></p><h1>Facturación masiva</h1></div>
-    <div class="acciones"><a class="btn btn-ghost" href="<?= e(url('/facturacion-masiva/planilla')) ?>">Bajar planilla modelo</a></div>
+    <div class="acciones"><a class="btn" href="<?= e(url('/facturacion-masiva/pegar')) ?>">Pegar lista de clientes</a>
+        <a class="btn btn-ghost" href="<?= e(url('/facturacion-masiva/planilla')) ?>">Bajar planilla modelo</a></div>
 </div>
 
 <details class="card" <?= $filas === [] ? 'open' : '' ?>>

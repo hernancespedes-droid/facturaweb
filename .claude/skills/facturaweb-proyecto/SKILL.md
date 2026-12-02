@@ -277,3 +277,7 @@ Módulo apagado por omisión en los clientes; permiso `comprobantes.masiva`. Dec
 ## Mail de salida por pantalla (0.67.0, 01/12/2026)
 Hernán no encontraba dónde configurar el mail del master de OYS (estaba solo en `config/local.php`). Sistema → Mail de salida (Master, solo en la principal): SMTP con «Enviar prueba y guardar»
 (solo graba si salió), guardado en `storage/mail.php`, con prioridad sobre `local.php`. D-159. Nota `docs/entregas/0.67.0-mail-de-salida.md`. Sigue pendiente (ofrecido): mandar sola la factura común al aprobarla.
+## Facturación masiva: pegar la lista de clientes (0.68.0, 02/12/2026)
+Pedido de Hernán para un cliente con su propia planilla (empresas con su nombre «de entrecasa» e importes por mes): «Pegar lista de clientes» → grilla de revisión (cliente reconocido por el
+nombre, mail de la ficha, importe editable, artículo para todas, p. ej. el 4) → recién ahí se arman las pre-facturas. Los nombres corregidos se recuerdan (`prefacturas_alias`). D-161, D-162 (a confirmar).
+Nota `docs/entregas/0.68.0-masiva-lista-clientes.md`.

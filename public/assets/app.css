@@ -1699,3 +1699,5 @@ tr.mp-no-visto td { background: color-mix(in srgb, var(--ok) 10%, transparent); 
 .masiva-barra p { margin: 0; }
 .masiva-avance { flex-basis: 100%; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
 .masiva-avance progress { width: min(320px, 100%); accent-color: var(--brand); }
+[data-lista-candidatos] { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+[data-masiva-filas] [data-picker] { min-width: 220px; }
