@@ -1,0 +1,214 @@
+<title>FacturaWeb para la dirección</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: documento para leer y decidir, sobrio
+   IDEA un informe de directorio: conclusión arriba, luego el mapa de cómo funciona la nube
+   PICTURE diagrama grande: el sitio master de O&S alimentando las instalaciones de cada cliente, con ARCA, Mercado Pago y el VFP alrededor
+   COLOUR blanco, tinta #101418, azul profundo #12355b dominante, amarillo #ffd84a solo para lo clave
+   TYPE Manrope 800 títulos + Manrope texto
+   LAYOUT laptop: título y conclusión arriba, diagrama a todo el ancho, cifras debajo; celular: todo apilado */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1318);--ink:light-dark(#101418,#e8edf2);--mute:light-dark(#4a5560,#9aa7b3);--line:light-dark(#d9dee4,#2a333c);--blue:light-dark(#12355b,#7fb2ea);--blueb:light-dark(#12355b,#1b3a5c);--soft:light-dark(#eef3f9,#151d26);--yel:#ffd84a;--yelink:#1a1a1a;--ok:light-dark(#1d7a46,#6fd39b);--warn:light-dark(#9a5b00,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1140px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.015em;margin:0 0 12px;font-weight:800}
+h3{font-size:18px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:19px;max-width:62ch}
+.lead mark{background:var(--yel);color:var(--yelink);padding:0 4px}
+.meta{color:var(--mute);font-size:14px;margin-bottom:22px}
+.hero{background:var(--soft);border-bottom:1px solid var(--line)}
+.diag{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-top:26px;align-items:stretch}
+.col{display:grid;gap:10px;align-content:center}
+.node{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 14px}
+.node b{display:block;font-size:15px}
+.node span{font-size:14px;color:var(--mute)}
+.master{background:var(--blueb);color:#fff;border-radius:14px;padding:20px;display:grid;gap:12px;position:relative}
+.master h3{font-size:20px}
+.master p{font-size:14px;margin:0;color:#dbe7f5}
+.clients{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cli{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:8px;font-size:13px}
+.cli b{display:block;font-size:14px}
+.cli.new{border-style:dashed;color:#cfe0f3}
+.arrow{font-size:13px;color:var(--mute);text-align:center}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-top:22px}
+.fig{border-top:3px solid var(--blue);padding-top:10px}
+.fig strong{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:800}
+.fig.key strong{background:var(--yel);color:var(--yelink);display:inline-block;padding:0 6px}
+.fig span{font-size:14px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px}
+.mod{border:1px solid var(--line);border-radius:10px;padding:14px}
+.mod p{font-size:15px;margin:0;color:var(--mute)}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:16px}
+.st{padding:14px;border-left:4px solid var(--blue);background:var(--soft)}
+.st:nth-child(3){border-left-color:var(--warn)}.st:nth-child(4){border-left-color:#b3261e}
+.st b{display:block}.st span{font-size:14px;color:var(--mute)}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.wait{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.alt{background:var(--soft)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0}
+dt{font-weight:700}dd{margin:0;color:var(--mute)}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:860px){.diag{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.clients{grid-template-columns:repeat(2,minmax(0,1fr))}.flow{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:8px}table{font-size:14px}th,td{padding:8px 4px}}
+</style>
+
+<section class="band hero"><div class="wrap">
+  <h1>FacturaWeb: el facturador de O&amp;S, en la nube y por suscripción</h1>
+  <p class="meta">Documento para la dirección · Organización &amp; Sistemas · diciembre de 2026 · versión del sistema 0.69</p>
+  <p class="lead">El facturador que hoy vive en una PC con Visual FoxPro pasa a un sitio web. <mark>Ya emite facturas electrónicas reales en ARCA para OYS</mark>, se instala por cliente en minutos y se actualiza para todos desde un solo lugar. Lo que se vende es un abono mensual, no una instalación.</p>
+
+  <div class="diag" aria-label="Cómo funciona FacturaWeb en la nube">
+    <div class="col">
+      <div class="node"><b>El cliente y su gente</b><span>Entran con usuario y clave desde la PC, la notebook o el celular. No instalan nada.</span></div>
+      <div class="node"><b>Los clientes del cliente</b><span>Reciben la factura por mail o WhatsApp y bajan sus comprobantes del portal.</span></div>
+      <div class="arrow">navegador →</div>
+    </div>
+    <div class="master">
+      <h3>Sitio master de O&amp;S</h3>
+      <p>Un solo código para todos. Desde acá se dan de alta los clientes, se cobra la suscripción, se encienden módulos, se atienden los tickets de soporte y se pasan las mejoras.</p>
+      <div class="clients">
+        <div class="cli"><b>OYS</b>facturando en ARCA</div>
+        <div class="cli"><b>Gogolinas</b>instalación propia</div>
+        <div class="cli new"><b>Cliente nuevo</b>alta desde el panel</div>
+      </div>
+      <p>Cada cliente tiene su dirección, su base de datos, su logo y sus colores. Los datos nunca se mezclan.</p>
+    </div>
+    <div class="col">
+      <div class="node"><b>ARCA (ex AFIP)</b><span>Pide el CAE de cada factura y trae los datos del cliente desde el CUIT.</span></div>
+      <div class="node"><b>Mercado Pago</b><span>Cobro con QR o link y aviso de cada ingreso de dinero.</span></div>
+      <div class="node"><b>El sistema viejo (VFP)</b><span>Un agente en la PC del cliente pasa los datos en los dos sentidos mientras conviven.</span></div>
+    </div>
+  </div>
+
+  <div class="figs">
+    <div class="fig key"><strong>En producción</strong><span>Facturas y notas de crédito reales aprobadas por ARCA (OYS)</span></div>
+    <div class="fig"><strong>3.371</strong><span>comprobantes históricos de OYS migrados y controlados al centavo</span></div>
+    <div class="fig"><strong>15 años</strong><span>de historia de OYS (2010–2025) disponibles en la web</span></div>
+    <div class="fig"><strong>0 instalación</strong><span>en las PC del cliente: alcanza un navegador</span></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2>Por qué conviene pasar a la nube</h2>
+    <p>Hoy cada cliente depende de una PC, de una red local y de que alguien de O&amp;S vaya a instalar o corregir. Con FacturaWeb:</p>
+    <ul>
+      <li><b>Se trabaja desde cualquier lugar</b>: oficina, mostrador, casa o celular.</li>
+      <li><b>Una mejora llega a todos</b> los clientes a la vez, sin visitar a nadie.</li>
+      <li><b>Los datos quedan en el servidor</b>, no en una PC que se rompe o se pierde.</li>
+      <li><b>Se puede instalar como app</b> en el celular o la PC, con el ícono del cliente.</li>
+      <li><b>Ingreso mensual recurrente</b> para O&amp;S, con control de pago integrado.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Por qué es una venta fácil</h2>
+    <p>El cliente de O&amp;S ya conoce la lógica del facturador: los nombres, los códigos y los listados son los del sistema de siempre. No tiene que aprender otro programa ni perder su historia.</p>
+    <ul>
+      <li>Su histórico <b>se migra completo</b> desde las tablas del VFP.</li>
+      <li>Un cliente que no viene del VFP <b>importa sus datos desde Excel</b>.</li>
+      <li>Puede <b>convivir con el sistema viejo</b> mientras se acostumbra.</li>
+      <li>Cada cliente ve <b>su marca</b> arriba; O&amp;S firma al pie.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Qué hace el sistema hoy</h2>
+  <p>Todo lo que sigue está hecho y probado. Algunas partes se encienden solo para los clientes que las contratan.</p>
+  <div class="mods">
+    <div class="mod"><h3>Facturación electrónica</h3><p>Facturas, notas de crédito y débito A, B y C con CAE de ARCA. PDF, mail, WhatsApp, ticket de 80 o 50 mm. Fecha distinta a hoy dentro de los límites de ARCA.</p></div>
+    <div class="mod"><h3>Mostrador y kiosco</h3><p>Pantalla de tarjetas con carrito, lectura con pistola, vuelto calculado, varias formas de pago en una venta, presupuestos y cambio de mercadería.</p></div>
+    <div class="mod"><h3>Caja</h3><p>Turnos por cajero con arqueo, ingresos y egresos, reporte diario impreso fácil de leer y auditoría que detecta cualquier cambio.</p></div>
+    <div class="mod"><h3>Cuenta corriente</h3><p>Recibos, imputaciones, ajustes, cheques en cartera, retenciones y deuda por cliente.</p></div>
+    <div class="mod"><h3>Stock y precios</h3><p>Varios depósitos, reservas mientras se vende, fotos de productos, precios por margen sobre el costo y aumentos masivos con «deshacer».</p></div>
+    <div class="mod"><h3>Compras y gastos</h3><p>Proveedores, carga desde el QR de la factura, órdenes de pago, centros de costos, presupuesto contra real y resultado del mes.</p></div>
+    <div class="mod"><h3>Impuestos</h3><p>Subdiario de IVA ventas y compras, Libro IVA Digital listo para subir al portal de ARCA y control contra «Mis Comprobantes».</p></div>
+    <div class="mod"><h3>Tablero e informes</h3><p>Inicio con gráficos de ventas, cobros y deuda. Estadística, rentabilidad y costos. Toda grilla se baja a Excel.</p></div>
+    <div class="mod"><h3>Facturación masiva</h3><p>Se sube un Excel o se pega una lista de clientes y se emiten muchas facturas de una vez, revisándolas antes.</p></div>
+    <div class="mod"><h3>Mercado Pago</h3><p>Cobro con QR o link; la venta se emite recién cuando el pago se acredita. Campanita con cada ingreso.</p></div>
+    <div class="mod"><h3>Portal de clientes</h3><p>El cliente del cliente entra con un link a su mail y baja sus facturas y su saldo.</p></div>
+    <div class="mod"><h3>Soporte</h3><p>El cliente abre tickets desde el sistema, con captura de pantalla. O&amp;S los responde desde una bandeja única.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Cómo se maneja el negocio desde el master</h2>
+  <p>O&amp;S administra todo desde su propio sitio, sin entrar a los servidores ni a las PC de los clientes.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Tarea</th><th>Cómo se hace</th></tr></thead>
+    <tbody>
+      <tr><td>Dar de alta un cliente</td><td>Desde «Instalaciones de clientes»: dirección propia, base propia y módulos contratados.</td></tr>
+      <tr><td>Cobrar el abono</td><td>Licencia mensual firmada. Si no paga, el sistema avisa, después deja de emitir y por último se bloquea.</td></tr>
+      <tr><td>Vender módulos extra</td><td>Compras, facturación masiva y otros se encienden por cliente con un clic.</td></tr>
+      <tr><td>Pasar mejoras</td><td>Todo cambio se prueba primero en el master; a los clientes llega con «Pasar a clientes». La base de cada uno se actualiza sola.</td></tr>
+      <tr><td>Atender consultas</td><td>Bandeja de tickets de todos los clientes, notas internas y aviso por mail.</td></tr>
+      <tr><td>Recuperar un acceso</td><td>Se resetea la clave de un usuario del cliente desde el master, con registro de quién lo hizo.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin-top:28px">Si el cliente no paga, el corte es gradual</h3>
+  <div class="flow">
+    <div class="st"><b>Al día</b><span>Funciona todo.</span></div>
+    <div class="st"><b>Aviso</b><span>Ve un cartel de pago pendiente.</span></div>
+    <div class="st"><b>Sin emitir</b><span>Consulta, pero no factura.</span></div>
+    <div class="st"><b>Bloqueada</b><span>No entra hasta regularizar.</span></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap grid2">
+  <div>
+    <h2>Seguridad y control</h2>
+    <ul>
+      <li>Cada usuario tiene un rol y ve solo lo que su rol permite; el servidor lo controla en cada pantalla.</li>
+      <li>Contraseñas guardadas cifradas; el acceso por mail al portal vence en 30 minutos.</li>
+      <li>El certificado de ARCA y las claves quedan fuera de la parte pública del sitio.</li>
+      <li>La caja lleva una auditoría encadenada: si alguien toca un movimiento, se nota.</li>
+      <li>Nada se borra a escondidas: las facturas se corrigen con notas de crédito, la caja con contra-asientos.</li>
+      <li>La numeración es segura aunque dos cajeros facturen al mismo tiempo, y un doble clic no genera dos facturas.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Estado y próximos pasos</h2>
+    <div class="scroll"><table>
+      <tbody>
+        <tr><td>Facturación electrónica en ARCA</td><td><span class="pill ok">en uso</span></td></tr>
+        <tr><td>Caja, stock, cuenta corriente, kiosco</td><td><span class="pill ok">hecho</span></td></tr>
+        <tr><td>Compras y Libro IVA</td><td><span class="pill ok">hecho</span></td></tr>
+        <tr><td>Libro IVA subido al portal de ARCA</td><td><span class="pill wait">primera prueba a fin de mes</span></td></tr>
+        <tr><td>Pase de la web al VFP con el agente</td><td><span class="pill wait">primera prueba real en curso</span></td></tr>
+        <tr><td>Mercado Pago con cuenta real</td><td><span class="pill wait">falta probar</span></td></tr>
+        <tr><td>Factura de exportación (E)</td><td><span class="pill wait">etapa aparte</span></td></tr>
+        <tr><td>Pase completo de OYS y capacitación</td><td><span class="pill wait">pendiente</span></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Palabras que van a escuchar</h2>
+  <dl>
+    <dt>Nube</dt><dd>El sistema corre en un servidor en internet. Se usa desde el navegador, como el homebanking.</dd>
+    <dt>Instalación</dt><dd>La copia del sistema de un cliente: su dirección web, sus datos y su configuración.</dd>
+    <dt>Master</dt><dd>El sitio de O&amp;S que administra a todos los clientes y recibe primero cada mejora.</dd>
+    <dt>ARCA</dt><dd>La ex AFIP. Aprueba cada factura electrónica.</dd>
+    <dt>CAE</dt><dd>El código que da ARCA y hace válida la factura.</dd>
+    <dt>Suscripción</dt><dd>El abono mensual que paga el cliente por usar el sistema.</dd>
+    <dt>Agente</dt><dd>Un programa chico en la PC del cliente que conecta el sistema viejo con la web.</dd>
+    <dt>Módulo</dt><dd>Una parte del sistema que se enciende o apaga por cliente (por ejemplo, Compras).</dd>
+  </dl>
+</div></section>
+
+<footer class="band"><div class="wrap">FacturaWeb · Organización &amp; Sistemas. Estado al 2 de diciembre de 2026. Los clientes nombrados son instalaciones reales en marcha; no se incluyen precios del abono.</div></footer>

@@ -1,0 +1,154 @@
+<title>FacturaWeb guía del cliente</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: folleto y manual de bolsillo para un comerciante
+   IDEA el recorrido real de una venta en el mostrador: vendés, ARCA aprueba, cobrás, cerrás la caja
+   PICTURE tira grande de cuatro pasos con una factura dibujada con su CAE
+   COLOUR blanco, tinta #101418, azul #1f5fbf dominante, amarillo #ffd84a para lo importante
+   TYPE Manrope 800 + Manrope
+   LAYOUT laptop: título arriba, tira de pasos a todo el ancho; luego beneficios, primeros pasos numerados, trucos y preguntas; celular apilado */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1318);--ink:light-dark(#101418,#e8edf2);--mute:light-dark(#4a5560,#9aa7b3);--line:light-dark(#d9dee4,#2a333c);--blue:light-dark(#1f5fbf,#86b6f2);--deep:light-dark(#163f80,#132c4d);--soft:light-dark(#eef4fc,#141c26);--yel:#ffd84a;--yelink:#1a1a1a;--paper:#ffffff;--paperink:#1a1f24}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1140px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.06;letter-spacing:-.02em;margin:0 0 14px;font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.015em;margin:0 0 14px;font-weight:800}
+h3{font-size:18px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:66ch}
+.lead{font-size:19px;max-width:60ch}
+.hero{background:var(--deep);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(32px,5vw,64px))}
+.hero .lead{color:#dce8f8}
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:center}
+.ticket{background:var(--paper);color:var(--paperink);border-radius:6px;padding:18px 20px;font-size:14px;box-shadow:0 2px 0 rgba(0,0,0,.25);transform:rotate(1.5deg);max-width:340px;justify-self:end;width:100%}
+.ticket .h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1a1f24;padding-bottom:6px;margin-bottom:8px}
+.ticket .h b{font-size:18px}.ticket .l{font-size:30px;font-weight:800;border:2px solid #1a1f24;width:42px;text-align:center;line-height:40px}
+.ticket .r{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.ticket .tot{border-top:1px dashed #9aa3ab;margin-top:6px;padding-top:6px;font-weight:800;font-size:17px}
+.ticket .cae{margin-top:10px;display:flex;gap:10px;align-items:center;font-size:12px}
+.qr{width:54px;height:54px;flex:none;background:repeating-conic-gradient(#1a1f24 0 25%,#fff 0 50%) 0 0/12px 12px;border:3px solid #1a1f24}
+.ticket .cae b{background:var(--yel);padding:0 4px}
+.nw{white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:34px;counter-reset:s}
+.step{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:16px}
+.step::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--yel);color:var(--yelink);font-weight:800;margin-bottom:8px}
+.step b{display:block;font-size:17px}.step span{font-size:14px;color:#cfdff4}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.alt{background:var(--soft)}
+ol.guide{list-style:none;margin:0;padding:0;display:grid;gap:14px;counter-reset:g}
+ol.guide li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+ol.guide li::before{counter-increment:g;content:counter(g);font-size:34px;font-weight:800;color:var(--blue);line-height:1}
+ol.guide p{margin:0 0 6px}
+.path{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:14px;font-weight:600;white-space:nowrap}
+.alt .path{background:var(--bg)}
+.tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tip{border-left:4px solid var(--blue);padding:4px 0 4px 14px}
+.tip p{margin:0;color:var(--mute)}
+details{border-bottom:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:700;font-size:17px}
+details p{margin:8px 0 0;color:var(--mute)}
+.help{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.box{background:var(--yel);color:var(--yelink);border-radius:12px;padding:20px}
+.box p{margin:0 0 8px}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.ticket{justify-self:start;transform:none}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.tips,.help{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}ol.guide li{grid-template-columns:36px minmax(0,1fr)}ol.guide li::before{font-size:26px}}
+</style>
+
+<section class="band hero"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>FacturaWeb: facturá, cobrá y controlá tu caja desde el navegador</h1>
+      <p class="lead">Un sistema de facturación electrónica que se usa desde la computadora, la notebook o el celular. No hay que instalar nada ni saber de computación: entrás con tu usuario y empezás a vender.</p>
+    </div>
+    <div class="ticket" aria-label="Ejemplo de factura">
+      <div class="h"><div><b>Tu Comercio</b><br><span>Factura N° 0007-00001234</span></div><div class="l">B</div></div>
+      <div class="r"><span>2 × Remera algodón</span><span class="nw">$ 36.000</span></div>
+      <div class="r"><span>1 × Gorra</span><span class="nw">$ 12.500</span></div>
+      <div class="r tot"><span>Total</span><span class="nw">$ 48.500</span></div>
+      <div class="cae"><div class="qr" aria-hidden="true"></div><div>Aprobada por ARCA<br>CAE <b>76412345678901</b><br><span style="color:#5a636c">ejemplo</span></div></div>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="step"><b>Vendés</b><span>Buscás el producto por nombre, código o con la pistola.</span></div>
+    <div class="step"><b>ARCA aprueba</b><span>La factura sale con su CAE en segundos.</span></div>
+    <div class="step"><b>Cobrás</b><span>Efectivo, tarjeta, transferencia, Mercado Pago o cuenta corriente.</span></div>
+    <div class="step"><b>Cerrás la caja</b><span>Un reporte claro de lo que entró y a dónde fue.</span></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Qué podés hacer con FacturaWeb</h2>
+  <div class="cards">
+    <div class="card"><h3>Facturas electrónicas</h3><p>A, B y C con CAE de ARCA. Notas de crédito y débito. Las mandás por mail o WhatsApp en un clic.</p></div>
+    <div class="card"><h3>Venta rápida en mostrador</h3><p>Modo Kiosco con tarjetas de productos y carrito. Calcula el vuelto solo.</p></div>
+    <div class="card"><h3>Caja ordenada</h3><p>Cada cajero abre y cierra su turno. Al final del día, un reporte impreso fácil de entender.</p></div>
+    <div class="card"><h3>Clientes y deudas</h3><p>Cuenta corriente, recibos y cheques. Sabés quién te debe y cuánto.</p></div>
+    <div class="card"><h3>Stock y precios</h3><p>Stock por depósito, fotos de productos y aumentos de precios de toda la lista de una vez.</p></div>
+    <div class="card"><h3>Alta de clientes con el CUIT</h3><p>Escribís el CUIT y el sistema trae el nombre, la dirección y la condición de IVA.</p></div>
+    <div class="card"><h3>Informes y gráficos</h3><p>Ventas del día y del mes, lo más vendido, mejores clientes. Todo se baja a Excel.</p></div>
+    <div class="card"><h3>Para tu contador</h3><p>Subdiario de IVA y el Libro IVA Digital listo para subir a ARCA.</p></div>
+  </div>
+  <p style="margin-top:16px;color:var(--mute);font-size:14px">Compras y gastos, facturación masiva y Mercado Pago son opcionales: se activan si los contratás.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Primeros pasos</h2>
+  <p>Seguí este orden la primera vez. Cada paso lleva pocos minutos.</p>
+  <ol class="guide">
+    <li><div><h3>Entrá al sistema</h3><p>Abrí la dirección que te dio O&amp;S (por ejemplo, <span class="path">tucomercio.orgysis.site</span>) y entrá con tu usuario. Si te dieron una contraseña temporal, te pide cambiarla.</p><p>Tip: en el celular o la PC podés <b>instalarlo como app</b> y queda con un ícono, como cualquier aplicación.</p></div></li>
+    <li><div><h3>Poné tu logo y tus colores</h3><p>En <span class="path">Sistema → Configuración → Apariencia</span> subís el logo y elegís el color. Se ve en las pantallas y en tus facturas.</p></div></li>
+    <li><div><h3>Cargá tus clientes</h3><p>En <span class="path">Maestros → Clientes</span>. Con el CUIT, el sistema trae los datos de ARCA. Si ya tenés una lista en Excel, O&amp;S te ayuda a importarla.</p></div></li>
+    <li><div><h3>Cargá tus productos y precios</h3><p>En <span class="path">Maestros → Artículos</span>: código, descripción, precio y, si querés, código de barras y foto. Para subir precios a toda la lista usá <span class="path">Maestros → Actualización de precios</span>.</p></div></li>
+    <li><div><h3>Abrí la caja</h3><p>En <span class="path">Caja → Mi caja</span> abrís tu turno con el efectivo que hay en el cajón.</p></div></li>
+    <li><div><h3>Hacé tu primera factura</h3><p>En <span class="path">Facturación → Nueva factura</span>: elegís el cliente, agregás los productos, tocás «Emitir» y elegís cómo te pagan. La letra (A, B o C) la pone el sistema solo.</p></div></li>
+    <li><div><h3>Cerrá el día</h3><p>En <span class="path">Caja → Mi caja</span> cerrás el turno contando el efectivo. En <span class="path">Listados → Caja diaria</span> imprimís el reporte del día.</p></div></li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Trucos que ahorran tiempo</h2>
+  <div class="tips">
+    <div class="tip"><h3>Enter pasa al campo siguiente</h3><p>Como en el sistema de siempre. La factura se graba recién cuando tocás el botón.</p></div>
+    <div class="tip"><h3>La lupa abre la lista</h3><p>Al lado de cada buscador de clientes o productos hay una lupa para ver la lista completa y elegir.</p></div>
+    <div class="tip"><h3>El sistema nunca adivina</h3><p>Si escribís parte de un nombre, te muestra las opciones y vos elegís. Así no se factura al cliente equivocado.</p></div>
+    <div class="tip"><h3>Calendario en las fechas</h3><p>Todo campo de fecha tiene calendario y atajos como «este mes» o «mes pasado».</p></div>
+    <div class="tip"><h3>Todo va a Excel</h3><p>Cada listado tiene un botón para bajarlo y se ordena tocando el título de la columna.</p></div>
+    <div class="tip"><h3>Presupuestos</h3><p>Podés hacer un presupuesto y, cuando el cliente confirma, convertirlo en factura sin cargar todo de nuevo.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Preguntas frecuentes</h2>
+  <details><summary>¿Necesito instalar algo?</summary><p>No. Alcanza con un navegador (Chrome, Edge, Safari) y conexión a internet.</p></details>
+  <details><summary>¿Mis datos están seguros?</summary><p>Tu información está en un servidor, no en una PC que se puede romper o perder. Cada comercio tiene su propia base de datos, separada de las demás. Cada usuario ve solo lo que su rol le permite.</p></details>
+  <details><summary>¿Puedo usarlo desde el celular?</summary><p>Sí. Las pantallas se acomodan al celular y podés instalarlo como app.</p></details>
+  <details><summary>Me equivoqué en una factura, ¿la borro?</summary><p>Una factura aprobada por ARCA no se borra. Se corrige con una nota de crédito desde <span class="path">Facturación → Nueva nota de crédito</span>.</p></details>
+  <details><summary>¿Puedo facturar con una fecha anterior?</summary><p>Sí, dentro de lo que permite ARCA: hasta 5 días para productos y 10 para servicios.</p></details>
+  <details><summary>¿Varias personas pueden facturar a la vez?</summary><p>Sí. Cada una con su usuario y su caja; la numeración no se pisa.</p></details>
+  <details><summary>¿Qué pasa si se corta internet?</summary><p>Sin internet no se puede facturar, porque ARCA también necesita conexión para dar el CAE. Al volver la conexión, seguís donde estabas.</p></details>
+  <details><summary>¿Mis clientes pueden bajar sus facturas solos?</summary><p>Sí, si activás el portal de clientes: les llega un link al mail y ven sus comprobantes y su saldo.</p></details>
+  <details><summary>¿Cómo se actualiza el sistema?</summary><p>Solo. O&amp;S agrega mejoras y te llegan sin que tengas que hacer nada.</p></details>
+</div></section>
+
+<section class="band"><div class="wrap help">
+  <div>
+    <h2>¿Necesitás ayuda?</h2>
+    <p>Desde el mismo sistema, en <span class="path">Ayuda → Soporte</span>, abrís un pedido, contás qué pasó y podés adjuntar una captura de la pantalla. Te avisamos por mail cuando respondemos y seguís la conversación ahí mismo.</p>
+    <p>Si olvidaste tu contraseña, pedile al administrador de tu comercio que te genere una nueva, o escribinos.</p>
+  </div>
+  <div class="box">
+    <h3>Antes de llamar, tené a mano</h3>
+    <p>• Tu usuario (nunca la contraseña).</p>
+    <p>• Qué pantalla estabas usando.</p>
+    <p>• El número de la factura o del cliente, si aplica.</p>
+    <p>• Una captura del mensaje que te apareció.</p>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">FacturaWeb · un sistema de Organización &amp; Sistemas. La factura de arriba es un ejemplo. Algunas funciones dependen del plan contratado.</div></footer>
