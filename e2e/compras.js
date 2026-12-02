@@ -1,6 +1,7 @@
 // Recorrido de navegador de compras y centros de costos (0.43.0): tablero, proveedor, compra con reparto, pago, listados, celular y permisos.
 //   node e2e/compras.js   levanta su propio servidor en el puerto 8083
 const { chromium, devices } = require('playwright');
+const { diaAR } = require('./fecha-ar'); // hoy en Argentina, como el servidor
 const { spawn, execFileSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -152,7 +153,7 @@ async function sinDesborde(page, texto) {
 
     // QR de la factura: el enlace pegado abre la compra con los datos (en una compu sin cámara queda pegar el enlace)
     await page.goto(BASE + '/compras/qr');
-    const qrDatos = { ver: 1, fecha: new Date().toISOString().slice(0, 10), cuit: Number(cuitProv.replace(/\D/g, '')), ptoVta: 12, tipoCmp: 6, nroCmp: 4567,
+    const qrDatos = { ver: 1, fecha: diaAR(), cuit: Number(cuitProv.replace(/\D/g, '')), ptoVta: 12, tipoCmp: 6, nroCmp: 4567,
       importe: 2420, moneda: 'PES', ctz: 1, tipoDocRec: 80, nroDocRec: 0, tipoCodAut: 'E', codAut: 70417054367476 };
     await page.fill('[data-qr-texto]', 'https://www.afip.gob.ar/fe/qr/?p=' + Buffer.from(JSON.stringify(qrDatos)).toString('base64'));
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Abrir la compra")')]);
