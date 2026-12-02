@@ -12,7 +12,7 @@ use App\Modules\Importacion\Lector;
  * el Excel o subida. Se adivinan las columnas, se reconoce cada cliente por el nombre (Coincidencias) y se muestra una grilla para terminar de arreglar
  * todo; recién al confirmar se arman las pre-facturas (con la misma lectura de la planilla de siempre: Planilla + PreFacturasService::cargarPlanilla).
  *
- * DECISIÓN D-162 (Claude, a confirmar por Hernán): una pre-factura por fila con un solo renglón: el artículo elegido para todas (se recuerda para la próxima),
+ * DECISIÓN D-162 (Claude, aprobada por Hernán el 02/12/2026): una pre-factura por fila con un solo renglón: el artículo elegido para todas (se recuerda para la próxima),
  * cantidad 1 y el importe de la fila (final con IVA, o neto si se elige así). El mail sale de la ficha del cliente. Las filas sin importe, con importe en
  * cero o que dicen «total» quedan sin tildar; las filas cuyo importe no es un número se toman como títulos y no se muestran.
  */

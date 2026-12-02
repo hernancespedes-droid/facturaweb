@@ -12,7 +12,7 @@ const CAPTURAS = path.join(__dirname, 'capturas');
 const CLAVE = 'E2e-Prueba-2026';
 let fallas = 0;
 const ok = (cond, texto) => { console.log((cond ? '  OK    ' : '  FALLA ') + texto); if (!cond) fallas++; };
-const dia = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const dia = n => require('./fecha-ar').diaAR(n); // en la hora de Argentina, como el servidor (en UTC, de 21 a 24 h ya es mañana)
 const dma = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
 
 function cuitAlAzar() {

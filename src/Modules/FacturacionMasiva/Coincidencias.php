@@ -9,7 +9,7 @@ use PDO;
 /**
  * Reconoce al cliente por el nombre como lo escribe la planilla («Nuevo chacho», «RECOPILTAE», «procesadora avellaneda»…).
  *
- * DECISIÓN D-161 (Claude, a confirmar por Hernán): cómo se reconoce.
+ * DECISIÓN D-161 (Claude, aprobada por Hernán el 02/12/2026): cómo se reconoce.
  *  1. Un nombre que ya se eligió antes en la grilla de revisión (prefacturas_alias) → ese cliente («recordado»).
  *  2. Razón social o nombre de fantasía igual, sin importar mayúsculas, acentos, signos ni «SA», «SRL», «SAS»… → ese cliente («igual»).
  *  3. Si no, se busca el parecido por palabras: si hay uno claramente mejor que los demás queda propuesto, marcado «parecido: revisalo»;
