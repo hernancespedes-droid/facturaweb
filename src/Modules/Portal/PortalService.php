@@ -13,7 +13,11 @@ use PDO;
  * comprobantes de los clientes que tienen ese mail en la ficha (un contador con varios clientes los ve a todos, de a uno).
  *
  * DECISIÓN D-36 (Claude, a confirmar por Hernán): en el portal se ven solo los comprobantes vigentes y fiscales (no los de prueba) y el saldo de
- * cuenta corriente; los mails que valen son los de «Mails para las facturas» y «Mails para listados» de la ficha del cliente.
+ * cuenta corriente.
+ * DECISIÓN D-163 (Claude, a confirmar por Hernán; reemplaza la parte de los mails de D-36, 02/12/2026): cada cliente ve solo lo suyo. Abre el portal
+ * únicamente un mail que esté en «Mails para las facturas» de la ficha (los de «resúmenes y listados» no: suelen ser copias internas, como el mail del
+ * dueño en todas las fichas), y nunca el de un usuario del sistema ni el de la empresa (Parámetros): ellos ven todo desde el sistema. Un mail cargado en
+ * las facturas de varios clientes (un contador) ve esos clientes, que son los que ya recibe por mail.
  */
 final class PortalService
 {
@@ -38,24 +42,47 @@ final class PortalService
         return mb_strtolower(trim($mail));
     }
 
-    /** Clientes activos que tienen ese mail en la ficha. @return array<int,array<string,mixed>> */
+    /** Clientes activos que tienen ese mail en «Mails para las facturas» (D-163); ninguno si es un mail del personal o de la empresa. @return array<int,array<string,mixed>> */
     public function clientesDe(string $mail): array
     {
         $mail = self::normalizar($mail);
-        if (filter_var($mail, FILTER_VALIDATE_EMAIL) === false) {
+        if (filter_var($mail, FILTER_VALIDATE_EMAIL) === false || $this->esDeLaEmpresa($mail)) {
             return [];
         }
         $like = '%' . addcslashes($mail, '%_\\') . '%';
-        $st = $this->pdo->prepare('SELECT codigo, razon_social, cuit, emailfc, emaillis FROM clientes WHERE activo = 1 AND (LOWER(emailfc) LIKE ? OR LOWER(emaillis) LIKE ?) ORDER BY razon_social');
-        $st->execute([$like, $like]);
+        $st = $this->pdo->prepare('SELECT codigo, razon_social, cuit, emailfc FROM clientes WHERE activo = 1 AND LOWER(emailfc) LIKE ? ORDER BY razon_social');
+        $st->execute([$like]);
         $out = [];
         foreach ($st->fetchAll() as $c) { // el LIKE es un filtro rápido; acá se compara mail por mail
-            $lista = preg_split('/[;,\s]+/', mb_strtolower((string) $c['emailfc'] . ';' . (string) $c['emaillis'])) ?: [];
-            if (in_array($mail, $lista, true)) {
+            if (in_array($mail, self::lista((string) $c['emailfc']), true)) {
                 $out[] = $c;
             }
         }
         return $out;
+    }
+
+    /** ¿Ese mail puede ver en el portal los comprobantes de ese cliente? (para avisar del portal solo a quien puede entrar) */
+    public function puedeEntrar(string $mail, int $cliente): bool
+    {
+        return in_array($cliente, array_map(static fn ($c) => (int) $c['codigo'], $this->clientesDe($mail)), true);
+    }
+
+    /** Mail de un usuario del sistema o de la empresa (Parámetros): no entra al portal, ve todo desde el sistema. */
+    private function esDeLaEmpresa(string $mail): bool
+    {
+        $st = $this->pdo->prepare('SELECT 1 FROM usuarios WHERE LOWER(TRIM(email)) = ? LIMIT 1');
+        $st->execute([$mail]);
+        if ($st->fetchColumn() !== false) {
+            return true;
+        }
+        $p = $this->pdo->query('SELECT mail FROM parametros WHERE id = 1')->fetchColumn();
+        return in_array($mail, self::lista((string) $p), true);
+    }
+
+    /** @return string[] los mails de un campo «a@x.com; b@y.com», en minúsculas */
+    private static function lista(string $mails): array
+    {
+        return array_values(array_filter(preg_split('/[;,\s]+/', mb_strtolower($mails)) ?: []));
     }
 
     /**
