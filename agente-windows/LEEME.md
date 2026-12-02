@@ -4,6 +4,9 @@ Manda a la web los comprobantes, clientes y artículos del sistema VFP. **No ins
 Solo lee los DBF del VFP (no los modifica) y se conecta él a la web por HTTPS; no hace falta abrir puertos.
 
 ## Instalación (una vez)
+**Lo más fácil:** en la web, **Sistema → Agente de sincronización → Crear clave y descargar** (nombre «PC del VFP» y la carpeta del VFP). Baja `FacturaWebAgente.zip` con todo listo
+(dirección, clave, `probar.cmd`, `ejecutar.cmd` y el importador del VFP): se descomprime en `C:\` y se sigue `EMPEZAR.txt`. A mano:
+
 1. En la web: **Sistema → Agente de sincronización → Crear clave** (nombre: «PC del VFP»). **Copiá la clave** (se muestra una sola vez).
 2. En la PC del VFP, copiá esta carpeta `agente` a `C:\FacturaWebAgente\`.
 3. Copiá `config.ejemplo.json` como `config.json` y completá:
