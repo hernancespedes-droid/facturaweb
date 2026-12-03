@@ -53,6 +53,10 @@ function limpiar() {
 
     await page.goto(BASE + '/articulos/actualizacion');
     ok(await page.isHidden('[data-solo-costo]'), 'con «Una lista» no se muestra la nota del costo');
+    await page.waitForLoadState('load');
+    for (const x of ['desde', 'hasta']) {
+      ok(await page.locator('.field:has(input[name=codigo_' + x + ']) button').count() === 1, 'una sola lupa en código ' + x);
+    }
     // lupa de «Desde»: abre la lista y al elegir completa el código
     await page.click('.field:has(input[name=codigo_desde]) [data-lista-desde-hasta]');
     await page.waitForSelector('dialog.ventana-lista[open]');
