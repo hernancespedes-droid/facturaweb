@@ -43,6 +43,12 @@ $base = [
         'pos_id'         => env('MP_POS_ID', ''),
         'expira_minutos' => (int) env('MP_EXPIRA_MINUTOS', '30'),
     ],
+    // Lectura de fotos con IA (Facturación masiva → «Facturar desde una foto»). modo: apagado | simulado | produccion. La clave de la API de Anthropic va en config/local.php.
+    'ia' => [
+        'modo'   => env('IA_MODO', 'apagado'),
+        'clave'  => env('IA_CLAVE', ''),
+        'modelo' => env('IA_MODELO', 'claude-sonnet-5-5'),
+    ],
     'mail' => [
         'host'      => env('MAIL_HOST', ''),
         'port'      => (int) env('MAIL_PORT', '587'),

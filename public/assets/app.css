@@ -1697,6 +1697,8 @@ tr.mp-no-visto td { background: color-mix(in srgb, var(--ok) 10%, transparent); 
 /* Facturación masiva (0.66.0) */
 .masiva-barra { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
 .masiva-barra p { margin: 0; }
+.foto-vista { max-width: 100%; max-height: 18rem; border-radius: 8px; border: 1px solid var(--line, #ddd); }
+.masiva-concepto { width: 100%; min-width: 14rem; font: inherit; }
 .masiva-avance { flex-basis: 100%; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
 .masiva-avance progress { width: min(320px, 100%); accent-color: var(--brand); }
 [data-lista-candidatos] { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }

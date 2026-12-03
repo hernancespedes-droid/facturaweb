@@ -285,3 +285,9 @@ Nota `docs/entregas/0.68.0-masiva-lista-clientes.md`.
 ## Descargar el agente (0.69.0, 02/12/2026)
 Hernán facturó en la web con el **mismo punto de venta del VFP (4)** y hay que pasar esos comprobantes al VFP de `X:\orgisys` (primera prueba real de web → VFP; los recibos todavía no viajan).
 Para instalarlo pidió que el agente se baje desde el sistema: Sistema → Agente → «Crear clave y descargar» (zip con clave y dirección puestas, `probar.cmd`/`ejecutar.cmd`, `IMPORTAR_WEB.PRG`; D-164). Nota `docs/entregas/0.69.0-descargar-agente.md`.
+
+## Facturar desde una foto (0.70.0, 02/12/2026)
+
+Hernán anota a mano la lista de lo que factura a cada cliente (nombre, trabajos, importe «+ IVA») y quiere facturar desde la foto. Facturación masiva → «Desde una foto»: `LectorFoto` manda la imagen
+a la API de Claude (config `ia`, clave de Anthropic de Hernán) y lo leído entra a la grilla de «Pegar lista» con **Concepto por fila** (va como descripción del renglón). Nota `docs/entregas/0.70.0-facturar-desde-foto.md`, D-165.
+Pendiente: que Hernán cargue la clave en `config/local.php` del master y lo pruebe con una foto real.

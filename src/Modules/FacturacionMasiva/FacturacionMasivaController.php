@@ -98,7 +98,36 @@ final class FacturacionMasivaController
     /** Paso 1: pegar desde el Excel o subir la planilla propia (nombres de empresas e importes, con los títulos donde estén). */
     public static function pegar(Request $req, array $params): Response
     {
-        return Response::html(View::render('masiva/pegar', ['title' => 'Pegar lista de clientes', 'nav' => 'masiva']));
+        return Response::html(View::render('masiva/pegar', ['title' => 'Pegar lista de clientes', 'nav' => 'masiva', 'foto' => LectorFoto::disponible()]));
+    }
+
+    /** «Facturar desde una foto» (0.70.0): la IA lee la lista y la deja en la misma grilla para revisar (LectorFoto). */
+    public static function leerFoto(Request $req, array $params): Response
+    {
+        $volver = Response::redirect(url('/facturacion-masiva/pegar'));
+        $f = $req->files['foto'] ?? null;
+        if (!is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_file((string) $f['tmp_name'])) {
+            Session::flash('error', ($f['error'] ?? 0) === UPLOAD_ERR_INI_SIZE ? 'La foto es muy pesada para el servidor: mandá una más chica o una captura.' : 'Elegí la foto de la lista.');
+            return $volver;
+        }
+        $nombre = basename(str_replace('\\', '/', (string) ($f['name'] ?? 'foto')));
+        @set_time_limit(150);
+        try {
+            if ((int) ($f['size'] ?? 0) > LectorFoto::MAX_BYTES) {
+                throw new \RuntimeException('La foto puede tener hasta 15 MB.');
+            }
+            $r = (new LectorFoto())->leer((string) $f['tmp_name'], $nombre);
+        } catch (\RuntimeException $e) {
+            Session::flash('error', $e->getMessage());
+            return $volver;
+        }
+        $token = bin2hex(random_bytes(10));
+        $lista = array_slice((array) Session::get(self::SESION_LISTA, []), -2, null, true);
+        $lista[$token] = ['nombre' => 'Foto ' . date('d/m/Y H:i'), 'filas' => $r['filas'], 'notas' => $r['notas'],
+            'columnas' => ['cliente' => 0, 'importe' => 2, 'concepto' => 1], 'precio' => $r['neto'] ? 'neto' : 'final', 'foto' => true];
+        Session::set(self::SESION_LISTA, $lista);
+        Session::flash('info', 'Se leyeron ' . $r['cantidad'] . ' fila(s) de la foto. Revisá cada cliente, el concepto y el importe contra la foto antes de armar las pre-facturas.');
+        return Response::redirect(url('/facturacion-masiva/lista') . '?t=' . $token);
     }
 
     public static function leerLista(Request $req, array $params): Response
@@ -159,7 +188,7 @@ final class FacturacionMasivaController
         foreach ((array) ($req->post['filas'] ?? []) as $i => $f) {
             if (is_array($f)) {
                 $filas[(int) $i] = ['texto' => (string) ($f['texto'] ?? ''), 'cliente' => (string) ($f['cliente'] ?? ''), 'importe' => (string) ($f['importe'] ?? ''),
-                    'incluir' => ($f['incluir'] ?? '') === '1'];
+                    'incluir' => ($f['incluir'] ?? '') === '1', 'concepto' => (string) ($f['concepto'] ?? '')];
             }
         }
         $op = array_map(static fn ($v) => is_string($v) ? $v : '', array_intersect_key($req->post, array_flip(['articulo', 'descripcion', 'texto', 'precio', 'fecha', 'cobro', 'sucursal', 'recordar'])));
@@ -183,22 +212,29 @@ final class FacturacionMasivaController
     private static function grillaLista(string $token, array $x, array $in, ?array $enviado, int $status = 200): Response
     {
         $adiv = Preparacion::adivinar($x['filas']);
-        $colCli = isset($in['col_cliente']) && ctype_digit((string) $in['col_cliente']) && (int) $in['col_cliente'] < $adiv['ancho'] ? (int) $in['col_cliente'] : $adiv['cliente'];
+        $adiv = array_replace($adiv, (array) ($x['columnas'] ?? [])); // la foto ya sabe qué columna es cada cosa
+        $colCli = isset($in['col_cliente']) && ctype_digit((string) $in['col_cliente']) && (int) $in['col_cliente'] < $adiv['ancho'] ? (int) $in['col_cliente'] : (int) $adiv['cliente'];
         $colImp = $adiv['importe'];
         if (isset($in['col_importe']) && is_string($in['col_importe'])) {
             $colImp = ctype_digit($in['col_importe']) && (int) $in['col_importe'] < $adiv['ancho'] ? (int) $in['col_importe'] : null;
         }
-        $filas = Preparacion::filas($x['filas'], $colCli, $colImp);
+        $colCon = isset($adiv['concepto']) ? (int) $adiv['concepto'] : null;
+        if (isset($in['col_concepto']) && is_string($in['col_concepto'])) {
+            $colCon = ctype_digit($in['col_concepto']) && (int) $in['col_concepto'] < $adiv['ancho'] ? (int) $in['col_concepto'] : null;
+        }
+        $filas = Preparacion::filas($x['filas'], $colCli, $colImp, $colCon);
+        $notas = (array) ($x['notas'] ?? []);
         $rec = (new Coincidencias())->reconocer(array_column($filas, 'texto'));
         $clientes = new ClientesService();
         foreach ($filas as $i => &$f) {
             $c = $rec[$f['texto']] ?? ['estado' => 'ninguno', 'cliente' => null, 'candidatos' => []];
-            $f += ['estado' => $c['estado'], 'cliente' => $c['cliente'], 'candidatos' => $c['candidatos'], 'error' => null,
+            $f += ['estado' => $c['estado'], 'cliente' => $c['cliente'], 'candidatos' => $c['candidatos'], 'error' => null, 'nota' => (string) ($notas[$f['n']] ?? ''),
                 'importe_txt' => $f['importe'] !== null ? number_format($f['importe'], 2, ',', '.') : ''];
             if ($enviado !== null && isset($enviado['filas'][$i])) { // lo que el usuario ya había arreglado
                 $e = $enviado['filas'][$i];
                 $f['incluir'] = $e['incluir'];
                 $f['importe_txt'] = $e['importe'];
+                $f['concepto'] = $e['concepto'];
                 $cod = (int) $e['cliente'];
                 if ($cod !== (int) ($f['cliente']['codigo'] ?? 0)) {
                     $cli = $cod > 0 ? $clientes->obtener($cod) : null;
@@ -213,6 +249,9 @@ final class FacturacionMasivaController
         $op = [];
         foreach (['articulo', 'descripcion', 'texto', 'precio', 'cobro'] as $k) {
             $op[$k] = isset($in[$k]) && is_string($in[$k]) ? $in[$k] : $pref[$k];
+        }
+        if (!isset($in['precio']) && isset($x['precio'])) {
+            $op['precio'] = (string) $x['precio']; // lo que dice la foto («+ IVA» → neto)
         }
         $op['fecha'] = isset($in['fecha']) && is_string($in['fecha']) ? $in['fecha'] : '';
         $op['sucursal'] = isset($in['sucursal']) && is_string($in['sucursal']) ? $in['sucursal'] : '';
@@ -229,6 +268,7 @@ final class FacturacionMasivaController
         }
         return Response::html(View::render('masiva/lista', [
             'title' => 'Revisar la lista', 'nav' => 'masiva', 't' => $token, 'nombre' => $x['nombre'], 'filas' => $filas, 'colCliente' => $colCli, 'colImporte' => $colImp,
+            'colConcepto' => $colCon, 'esFoto' => (bool) ($x['foto'] ?? false),
             'ejemplos' => $ejemplos, 'op' => $op, 'artDesc' => $artDesc, 'errores' => $enviado['errores'] ?? [], 'formas' => Planilla::formasDePago(),
             'sucursales' => (new ComprobantesService())->sucursales(), 'mailConfigurado' => \App\Core\Mailer::configurado(),
         ]), $status);

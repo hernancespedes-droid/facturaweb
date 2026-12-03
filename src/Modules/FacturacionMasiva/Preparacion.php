@@ -112,10 +112,11 @@ final class Preparacion
     }
 
     /**
-     * Las filas para la grilla: nombre e importe. Se saltean las que no tienen nombre y las de títulos (importe que no es un número).
-     * @param array<int,array{n:int,celdas:string[]}> $filas @return array<int,array{n:int,texto:string,importe:?float,incluir:bool}>
+     * Las filas para la grilla: nombre, importe y (si se eligió esa columna) el concepto propio de cada una. Se saltean las que no tienen nombre y las de títulos
+     * (importe que no es un número).
+     * @param array<int,array{n:int,celdas:string[]}> $filas @return array<int,array{n:int,texto:string,importe:?float,incluir:bool,concepto:string}>
      */
-    public static function filas(array $filas, int $colCliente, ?int $colImporte): array
+    public static function filas(array $filas, int $colCliente, ?int $colImporte, ?int $colConcepto = null): array
     {
         $out = [];
         foreach ($filas as $f) {
@@ -133,9 +134,21 @@ final class Preparacion
                 continue;
             }
             $total = preg_match('/^(sub ?)?total(es)?\b/', $norm) === 1;
-            $out[] = ['n' => $f['n'], 'texto' => mb_substr($texto, 0, 150), 'importe' => $imp, 'incluir' => !$total && $imp !== null && $imp > 0.004];
+            $concepto = $colConcepto !== null && $colConcepto !== $colCliente ? mb_substr(trim((string) ($f['celdas'][$colConcepto] ?? '')), 0, 255) : '';
+            $out[] = ['n' => $f['n'], 'texto' => mb_substr($texto, 0, 150), 'importe' => $imp, 'incluir' => !$total && $imp !== null && $imp > 0.004, 'concepto' => $concepto];
         }
         return $out;
+    }
+
+    /** ¿Hay alguna fila tildada sin concepto propio? (entonces hace falta el artículo o la descripción general) @param array<int,array<string,mixed>> $filas */
+    private static function algunaSinConcepto(array $filas): bool
+    {
+        foreach ($filas as $f) {
+            if (($f['incluir'] ?? false) && trim((string) ($f['concepto'] ?? '')) === '') {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ preferencias (lo elegido la última vez)
@@ -165,8 +178,9 @@ final class Preparacion
     // ------------------------------------------------------------------ confirmar
 
     /**
-     * Valida la grilla y arma las pre-facturas. $filas: las de la grilla con lo elegido (texto, cliente, importe, incluir).
-     * @param array<int,array{texto:string,cliente:string,importe:string,incluir:bool}> $filas
+     * Valida la grilla y arma las pre-facturas. $filas: las de la grilla con lo elegido (texto, cliente, importe, incluir y, opcional, el concepto de la fila:
+     * va como descripción del renglón en lugar de la general).
+     * @param array<int,array{texto:string,cliente:string,importe:string,incluir:bool,concepto?:string}> $filas
      * @param array<string,string> $op articulo, descripcion, texto, precio (final|neto), fecha, cobro, sucursal, recordar
      * @param array{credito:bool,stock:bool} $permisos
      * @return array{ok:bool,errores:array<string,string>,filas_error:array<int,string>,resultado:?array}
@@ -184,7 +198,7 @@ final class Preparacion
             } else {
                 $art = (string) $h[0]['codigo'];
             }
-        } elseif ($desc === '') {
+        } elseif ($desc === '' && self::algunaSinConcepto($filas)) {
             $err['articulo'] = 'Elegí el artículo que se factura (o escribí la descripción).';
         }
         if (mb_strlen($desc) > 255) {
@@ -211,8 +225,10 @@ final class Preparacion
                 $errFila[$i] = 'Elegí el cliente.';
             } elseif ($imp === null || $imp <= 0.004) {
                 $errFila[$i] = 'El importe tiene que ser mayor que cero.';
+            } elseif (mb_strlen(trim((string) ($f['concepto'] ?? ''))) > 255) {
+                $errFila[$i] = 'El concepto admite hasta 255 letras.';
             } else {
-                $elegidas[$i] = ['texto' => $f['texto'], 'cliente' => $cli, 'importe' => round($imp, 2)];
+                $elegidas[$i] = ['texto' => $f['texto'], 'cliente' => $cli, 'importe' => round($imp, 2), 'concepto' => trim((string) ($f['concepto'] ?? ''))];
             }
         }
         if ($elegidas === [] && $errFila === []) {
@@ -225,7 +241,7 @@ final class Preparacion
         $hoja = ['titulos' => ['Referencia', 'Cliente', 'Artículo', 'Descripción', 'Texto adicional', 'Cantidad', $precio, 'Fecha'], 'filas' => []];
         $n = 1;
         foreach ($elegidas as $i => $e) {
-            $hoja['filas'][] = ['n' => ++$n, 'celdas' => [mb_substr($e['texto'], 0, 40) . ' · ' . ($i + 1), (string) $e['cliente'], $art, $desc, trim((string) ($op['texto'] ?? '')),
+            $hoja['filas'][] = ['n' => ++$n, 'celdas' => [mb_substr($e['texto'], 0, 40) . ' · ' . ($i + 1), (string) $e['cliente'], $art, $e['concepto'] !== '' ? $e['concepto'] : $desc, trim((string) ($op['texto'] ?? '')),
                 '1', number_format($e['importe'], 2, ',', ''), $fecha]];
         }
         $r = (new PreFacturasService())->cargarPlanilla($hoja, $nombre, ['cobro' => $cobro, 'sucursal' => (string) ($op['sucursal'] ?? '')], $usuarioId, $permisos);
