@@ -46,7 +46,7 @@ return [
     'ia' => [
         'modo'   => 'apagado',            // apagado | simulado | produccion
         'clave'  => '',
-        'modelo' => 'claude-sonnet-5-5',
+        'modelo' => 'claude-sonnet-5-5',  // probado con letra manuscrita real: Sonnet la lee bien; Haiku inventa nombres e importes, no usarlo acá
     ],
     'db' => [
         'host' => 'localhost',
