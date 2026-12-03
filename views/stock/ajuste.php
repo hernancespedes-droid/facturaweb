@@ -3,7 +3,8 @@ $m = static fn ($x) => number_format((float) $x, 2, ',', '.');
 $v = static fn (string $k, string $d = '') => e($datos[$k] ?? $d);
 $dep = (int) ($datos['deposito'] ?? $principal);
 ?>
-<div class="page-head"><div><p class="eyebrow">Stock</p><h1>Ingreso, egreso o ajuste</h1></div></div>
+<div class="page-head"><div><p class="eyebrow">Stock</p><h1>Ingreso, egreso o ajuste</h1></div>
+    <?php if (\App\Core\Ia::disponible()): ?><div class="acciones"><a class="btn btn-ghost" href="<?= e(url('/stock/desde-factura')) ?>">Desde la factura del proveedor (foto o PDF)</a></div><?php endif; ?></div>
 <?php if ($error): ?><div class="alerta alerta-error" role="alert"><?= e($error) ?></div><?php endif; ?>
 <form method="post" action="<?= e(url('/stock/ajuste')) ?>" class="card form-grid"><?= csrf_field() ?>
     <label class="field"><span>Artículo * (código, código de barras o SKU)</span><input name="articulo" value="<?= $v('articulo') ?>" required autocomplete="off" autofocus placeholder="Escribí código, código de barras, SKU o parte de la descripción" data-buscador-url="<?= e(url('/stock/buscar-articulo')) ?>"></label>

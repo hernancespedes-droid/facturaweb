@@ -63,6 +63,13 @@ igual sin SA/SRL → parecido por palabras, D-161, D-162). Vista `views/masiva/l
 + notas + si es neto, y se guardan en la misma lista de sesión con `columnas`/`notas`/`precio`. La grilla suma la columna **Concepto** (`Preparacion::filas(..., $colConcepto)`; en `confirmar` el concepto de la fila
 va como descripción del renglón). `public/assets/masiva-foto.js` achica la foto en el navegador. e2e: `e2e/masiva-foto.js` (IA simulada).
 
+## Stock desde la factura del proveedor (0.71.0)
+
+Stock → «Ingreso desde factura de proveedor» (`/stock/desde-factura`, `stock.mover`, visible solo con `Core\Ia::disponible()`, D-166, D-167): `Core\Ia` (lo común de la IA: modo, preparar foto/PDF,
+`pedir`, `json`; `LectorFoto` también lo usa) → `Stock/LectorFacturaProveedor` (cabecera + renglones, `$transporte` para pruebas) → `Stock/IngresoFactura` (`reconocer` con `stock_facturas_alias` por proveedor,
+`validar`, `grabar` en una transacción con origen `FACTPROV` y grupo `factura:<id>`, `stock_facturas` contra duplicados, `datosCompra` para «Nueva compra»). Vistas `views/stock/factura*.php` +
+`public/assets/stock-factura.js`. e2e: `e2e/stock-factura.js` (IA simulada).
+
 ## Descargar el agente (0.69.0)
 
 Sistema → Agente → «Descargar el agente» (`/agente/descargar`, `agente.administrar`, D-164): `Agente/PaqueteAgente::zip()` arma `FacturaWebAgente.zip` con los archivos de `agente-windows/` y `vfp-importador/`

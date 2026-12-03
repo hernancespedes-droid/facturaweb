@@ -6,7 +6,7 @@ $n = static fn ($v) => rtrim(rtrim(number_format((float) $v, 3, ',', '.'), '0'),
 ?>
 <div class="page-head">
     <div><p class="eyebrow">Stock</p><h1>Saldos de stock</h1></div>
-    <?php if ($puedeMover): ?><div class="acciones"><a class="btn" href="<?= e(url('/stock/ajuste')) ?>">Ingreso / ajuste</a><a class="btn btn-ghost" href="<?= e(url('/stock/transferir')) ?>">Transferir</a></div><?php endif; ?>
+    <?php if ($puedeMover): ?><div class="acciones"><a class="btn" href="<?= e(url('/stock/ajuste')) ?>">Ingreso / ajuste</a><?php if (\App\Core\Ia::disponible()): ?><a class="btn btn-ghost" href="<?= e(url('/stock/desde-factura')) ?>">Desde la factura del proveedor</a><?php endif; ?><a class="btn btn-ghost" href="<?= e(url('/stock/transferir')) ?>">Transferir</a></div><?php endif; ?>
 </div>
 <?php if (!$activo): ?>
     <div class="alerta alerta-info">El control de stock está <b>apagado</b>: las facturas todavía no descuentan. Se activa en Sistema → Configuración (<code>stock.controlar</code>).

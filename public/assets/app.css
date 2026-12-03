@@ -1703,3 +1703,11 @@ tr.mp-no-visto td { background: color-mix(in srgb, var(--ok) 10%, transparent); 
 .masiva-avance progress { width: min(320px, 100%); accent-color: var(--brand); }
 [data-lista-candidatos] { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
 [data-masiva-filas] [data-picker] { min-width: 220px; }
+
+/* Stock desde la factura del proveedor (0.71.0) */
+.factura-cabecera { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem 1.25rem; }
+.factura-cabecera .field-ancho { grid-column: 1 / -1; margin: 0; }
+.factura-archivos { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
+.factura-archivos li { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; max-width: 10rem; font-size: .85rem; word-break: break-all; }
+.factura-archivos .foto-vista { max-height: 8rem; }
+[data-factura-filas] select { min-width: 7.5rem; }

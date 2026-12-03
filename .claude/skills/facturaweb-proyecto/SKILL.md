@@ -291,3 +291,10 @@ Para instalarlo pidió que el agente se baje desde el sistema: Sistema → Agent
 Hernán anota a mano la lista de lo que factura a cada cliente (nombre, trabajos, importe «+ IVA») y quiere facturar desde la foto. Facturación masiva → «Desde una foto»: `LectorFoto` manda la imagen
 a la API de Claude (config `ia`, clave de Anthropic de Hernán) y lo leído entra a la grilla de «Pegar lista» con **Concepto por fila** (va como descripción del renglón). Nota `docs/entregas/0.70.0-facturar-desde-foto.md`, D-165.
 Pendiente: que Hernán cargue la clave en `config/local.php` del master y lo pruebe con una foto real.
+
+## Ingreso de stock desde la factura del proveedor (0.71.0, 03/12/2026)
+
+Pedido de Hernán: con la misma lógica que facturar desde una foto, cargar el stock desde la foto, imagen o PDF de la factura de un proveedor (también desde el celular).
+Stock → «Ingreso desde factura de proveedor»: la IA lee cabecera y renglones, el usuario elige su artículo en cada renglón (se recuerda por proveedor), cantidades y costos, y «Cargar al stock»
+(no duplica la misma factura; costo opcional y pregunta de precios) o, con Compras, «Cargar como compra». D-166, D-167 a confirmar. Nota `docs/entregas/0.71.0-stock-desde-factura.md`.
+

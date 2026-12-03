@@ -69,6 +69,7 @@ final class Menu
         $o['stock_existencias'] = ['texto' => 'Existencias por depósito', 'ruta' => '/stock/existencias', 'permiso' => 'stock.ver', 'grupo' => 'Stock'];
         $o['stock_ventas_sin_stock'] = ['texto' => 'Ventas sin stock', 'ruta' => '/stock/ventas-sin-stock', 'permiso' => 'stock.ver', 'grupo' => 'Stock'];
         $o['stock_ajuste'] = ['texto' => 'Ingreso, egreso o ajuste', 'ruta' => '/stock/ajuste', 'permiso' => 'stock.mover', 'grupo' => 'Stock'];
+        $o['stock_factura'] = ['texto' => 'Ingreso desde factura de proveedor', 'ruta' => '/stock/desde-factura', 'permiso' => 'stock.mover', 'grupo' => 'Stock'];
         $o['stock_transferir'] = ['texto' => 'Transferencia entre depósitos', 'ruta' => '/stock/transferir', 'permiso' => 'stock.mover', 'grupo' => 'Stock'];
         $o['stock_depositos'] = ['texto' => 'Depósitos', 'ruta' => '/stock/depositos', 'permiso' => 'stock.administrar', 'grupo' => 'Stock'];
         $o['usuarios'] = ['texto' => 'Usuarios', 'ruta' => '/usuarios', 'permiso' => 'usuarios.administrar', 'grupo' => 'Sistema'];
@@ -121,6 +122,7 @@ final class Menu
         'lista' => '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
         'calendario' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
         'torta' => '<path d="M11 4a8 8 0 1 0 9 9h-9z"/><path d="M14 2.5A8 8 0 0 1 21.5 10H14z"/>',
+        'camara' => '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="4"/>',
         'qr' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M18 21h3v-4"/>',
         'tabla' => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',
         'capas' => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
@@ -157,7 +159,7 @@ final class Menu
         'compras_pagos' => 'billete', 'compras_cuenta' => 'billetera', 'compras_analisis' => 'torta', 'compras_presupuesto' => 'tendencia',
         'compras_iva' => 'porcentaje', 'compras_arca' => 'edificio', 'compras_resultado' => 'monedas', 'proveedores' => 'camion', 'compras_centros' => 'torta',
         'stock' => 'capas', 'stock_movimientos' => 'flechas', 'stock_existencias' => 'deposito', 'stock_ventas_sin_stock' => 'alerta',
-        'stock_ajuste' => 'ajustes', 'stock_transferir' => 'flechas', 'stock_depositos' => 'deposito',
+        'stock_ajuste' => 'ajustes', 'stock_factura' => 'camara', 'stock_transferir' => 'flechas', 'stock_depositos' => 'deposito',
         'usuarios' => 'usuarios', 'roles' => 'llave', 'configuracion' => 'ajustes', 'importar' => 'subir', 'agente' => 'sincronizar',
         'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
     ];
@@ -195,6 +197,9 @@ final class Menu
         }
         if (($clave === 'mp' || $clave === 'mp_ingresos') && !\App\Modules\MercadoPago\MercadoPago::activo()) {
             return false; // Mercado Pago se enciende en config/local.php
+        }
+        if ($clave === 'stock_factura' && !\App\Core\Ia::disponible()) {
+            return false; // la lectura con IA se enciende con la sección «ia» de la configuración
         }
         if ($clave === 'cambios' && !\App\Modules\Cambios\CambiosService::habilitado()) {
             return false; // el modo ticket de cambio se enciende en Parámetros

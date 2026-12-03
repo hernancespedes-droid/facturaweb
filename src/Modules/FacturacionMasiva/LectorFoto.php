@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Modules\FacturacionMasiva;
 
-use App\Core\Config;
+use App\Core\Ia;
 
 /**
  * «Facturar desde una foto» (0.70.0): una foto o captura de una lista de lo que hay que facturar (anotada a mano, un papel, una pantalla) se manda a la
@@ -22,26 +22,19 @@ use App\Core\Config;
  */
 final class LectorFoto
 {
-    private const API = 'https://api.anthropic.com/v1/messages';
-    public const MAX_BYTES = 15 * 1024 * 1024;
-    private const LADO_MAX = 1600;
-    private const TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    public const MAX_BYTES = Ia::MAX_BYTES;
 
     /** @var null|callable(string $url, string[] $cabeceras, string $cuerpo): array{status:int,body:string} para pruebas */
     public static $transporte = null;
 
     public static function modo(): string
     {
-        $m = (string) Config::get('ia.modo', 'apagado');
-        if ($m === 'produccion' && trim((string) Config::get('ia.clave', '')) === '') {
-            return 'apagado';
-        }
-        return in_array($m, ['simulado', 'produccion'], true) ? $m : 'apagado';
+        return Ia::modo();
     }
 
     public static function disponible(): bool
     {
-        return self::modo() !== 'apagado';
+        return Ia::disponible();
     }
 
     /**
@@ -101,72 +94,22 @@ final class LectorFoto
         return mb_substr(trim((string) preg_replace('/\s+/u', ' ', $s)), 0, $max);
     }
 
-    /** Controla el tipo y la achica (las fotos del celular pesan varios MB; la API acepta hasta 5 MB). @return array{0:string,1:string} [mime, bytes] */
+    /** Controla el tipo y la achica (Ia::preparar, solo imágenes). @return array{0:string,1:string} [mime, bytes] */
     public static function preparar(string $archivo, string $nombre): array
     {
-        $info = @getimagesize($archivo);
-        $mime = is_array($info) ? (string) ($info['mime'] ?? '') : '';
-        if (!in_array($mime, self::TIPOS, true)) {
-            $ext = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
-            throw new \RuntimeException(in_array($ext, ['heic', 'heif'], true)
-                ? 'Las fotos HEIC del iPhone no se pueden leer: sacala en JPG (Ajustes → Cámara → Formatos → «Más compatible») o mandá una captura de pantalla.'
-                : 'Subí una imagen JPG, PNG o WEBP.');
-        }
-        $bytes = (string) file_get_contents($archivo);
-        [$ancho, $alto] = [(int) $info[0], (int) $info[1]];
-        if (function_exists('imagecreatefromstring') && (max($ancho, $alto) > self::LADO_MAX || strlen($bytes) > 4 * 1024 * 1024)) {
-            $img = @imagecreatefromstring($bytes);
-            if ($img !== false) {
-                $f = min(1, self::LADO_MAX / max($ancho, $alto));
-                $nuevo = imagescale($img, max(1, (int) round($ancho * $f)), max(1, (int) round($alto * $f)));
-                if ($nuevo !== false) {
-                    ob_start();
-                    imagejpeg($nuevo, null, 85);
-                    $bytes = (string) ob_get_clean();
-                    $mime = 'image/jpeg';
-                }
-            }
-        }
-        if (strlen($bytes) > 5 * 1024 * 1024) {
-            throw new \RuntimeException('La imagen es muy pesada: mandá una foto más chica o una captura.');
-        }
-        return [$mime, $bytes];
+        return Ia::preparar($archivo, $nombre);
     }
 
     /** @return array<int,array<string,mixed>> */
     private function preguntar(string $mime, string $bytes): array
     {
-        $cuerpo = (string) json_encode([
-            'model' => (string) Config::get('ia.modelo', 'claude-sonnet-5-5') ?: 'claude-sonnet-5-5',
-            'max_tokens' => 4000,
-            'system' => self::instrucciones(),
-            'messages' => [['role' => 'user', 'content' => [
-                ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $mime, 'data' => base64_encode($bytes)]],
-                ['type' => 'text', 'text' => 'Leé esta lista de lo que hay que facturar y devolvé solo el JSON pedido.'],
-            ]]],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $cab = ['x-api-key: ' . trim((string) Config::get('ia.clave', '')), 'anthropic-version: 2023-06-01', 'content-type: application/json'];
-        $r = self::$transporte !== null ? (self::$transporte)(self::API, $cab, $cuerpo) : self::curl($cab, $cuerpo);
-        $d = json_decode($r['body'], true);
-        if ($r['status'] < 200 || $r['status'] >= 300) {
-            $msg = is_array($d) ? (string) ($d['error']['message'] ?? '') : '';
-            throw new \RuntimeException('No se pudo leer la foto (la IA respondió ' . $r['status'] . ($msg !== '' ? ': ' . mb_substr($msg, 0, 160) : '') . ').');
-        }
-        $texto = '';
-        foreach ((array) ($d['content'] ?? []) as $c) {
-            if (is_array($c) && ($c['type'] ?? '') === 'text') {
-                $texto .= (string) $c['text'];
-            }
-        }
-        return self::interpretar($texto);
+        return self::interpretar(Ia::pedir(self::instrucciones(), [[$mime, $bytes]], 'Leé esta lista de lo que hay que facturar y devolvé solo el JSON pedido.', 4000, self::$transporte));
     }
 
     /** El JSON de la respuesta (tolera texto o ```json alrededor). @return array<int,array<string,mixed>> */
     public static function interpretar(string $texto): array
     {
-        $i = strpos($texto, '{');
-        $j = strrpos($texto, '}');
-        $d = $i !== false && $j !== false && $j > $i ? json_decode(substr($texto, $i, $j - $i + 1), true) : null;
+        $d = Ia::json($texto);
         if (!is_array($d) || !is_array($d['filas'] ?? null)) {
             throw new \RuntimeException('No se pudo entender la lectura de la foto. Probá de nuevo o con una foto más clara.');
         }
@@ -200,24 +143,5 @@ TXT;
             ['cliente' => 'Capri', 'concepto' => 'Instalación modificación AFIP IVA receptor', 'importe' => 280000, 'iva' => 'mas_iva', 'nota' => ''],
             ['cliente' => 'Squash', 'concepto' => 'Modificación AFIP IVA receptor · Actualización versión', 'importe' => 250000, 'iva' => 'mas_iva', 'nota' => ''],
         ];
-    }
-
-    /** @param string[] $cabeceras @return array{status:int,body:string} */
-    private static function curl(array $cabeceras, string $cuerpo): array
-    {
-        if (!function_exists('curl_init')) {
-            throw new \RuntimeException('Este servidor no tiene curl: no se puede leer la foto.');
-        }
-        $ch = curl_init(self::API);
-        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_HTTPHEADER => $cabeceras, CURLOPT_POSTFIELDS => $cuerpo, CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 90]);
-        $body = curl_exec($ch);
-        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        $err = curl_error($ch);
-        curl_close($ch);
-        if ($body === false) {
-            throw new \RuntimeException('No se pudo conectar con el servicio que lee la foto' . ($err !== '' ? ' (' . $err . ')' : '') . '.');
-        }
-        return ['status' => $status, 'body' => (string) $body];
     }
 }
