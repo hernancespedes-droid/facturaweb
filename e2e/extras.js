@@ -25,6 +25,7 @@ const RECORRIDOS = [
   'mail-salida.js',
   'masiva-lista.js',
   'agente-descargar.js',
+  'masiva-foto.js',
 ];
 
 for (const archivo of RECORRIDOS) {

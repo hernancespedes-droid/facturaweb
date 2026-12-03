@@ -3,8 +3,12 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Core\Config;
+use App\Core\Csrf;
 use App\Core\Db;
+use App\Http\Request;
 use App\Modules\FacturacionMasiva\Coincidencias;
+use App\Modules\FacturacionMasiva\LectorFoto;
 use App\Modules\FacturacionMasiva\Preparacion;
 
 /** Facturación masiva → «Pegar lista de clientes»: reconocer al cliente por el nombre, adivinar columnas, revisar en la grilla y armar las pre-facturas. */
@@ -37,6 +41,8 @@ final class MasivaListaTest extends ComprobantesTestCase
             $pdo->exec("DELETE FROM {$t}");
         }
         $pdo->exec("DELETE FROM configuracion WHERE clave = 'interno.masiva_preparar'");
+        Config::set('ia', ['modo' => 'apagado', 'clave' => '', 'modelo' => '']);
+        LectorFoto::$transporte = null;
         parent::tearDown();
     }
 
@@ -156,5 +162,116 @@ final class MasivaListaTest extends ComprobantesTestCase
         $this->assertStringContainsString('/facturacion-masiva?lote=', (string) ($ok->headers['Location'] ?? ''));
         $this->assertSame(2, (int) Db::pdo()->query("SELECT COUNT(*) FROM prefacturas WHERE estado = 'pendiente'")->fetchColumn());
         $this->assertSame(302, $this->get('/facturacion-masiva/lista', ['t' => $m[1]])->status, 'la lista ya usada no se puede volver a confirmar');
+    }
+
+    // ---------------------------------------------------------------- desde una foto (0.70.0)
+
+    private function assertThrows(callable $f, string $clase): void
+    {
+        try {
+            $f();
+        } catch (\Throwable $e) {
+            $this->assertTrue($e instanceof $clase, 'tira ' . get_class($e));
+            return;
+        }
+        $this->assertTrue(false, 'tendría que tirar ' . $clase);
+    }
+
+    /** Una imagen de verdad (PNG chico) para subir. */
+    private function foto(): string
+    {
+        $img = imagecreatetruecolor(40, 30);
+        imagefill($img, 0, 0, (int) imagecolorallocate($img, 255, 255, 255));
+        $f = (string) tempnam(sys_get_temp_dir(), 'foto');
+        imagepng($img, $f);
+        return $f;
+    }
+
+    public function testLaLecturaDeLaIaSeConvierteEnFilasConConceptoYNotas(): void
+    {
+        $items = LectorFoto::interpretar("Acá está:\n```json\n" . json_encode(['filas' => [
+            ['cliente' => 'Recopiltae', 'concepto' => 'Facturación electrónica IVA receptor', 'importe' => 220000, 'iva' => 'mas_iva', 'nota' => ''],
+            ['cliente' => 'Frare', 'concepto' => 'Soporte remoto', 'importe' => '250.000', 'iva' => 'mas_iva', 'nota' => 'importe tachado: se tomó 250.000'],
+            ['cliente' => '', 'concepto' => 'sin cliente', 'importe' => 1],
+            ['cliente' => 'Becher', 'concepto' => 'Horas', 'importe' => null, 'iva' => ''],
+        ]], JSON_UNESCAPED_UNICODE) . "\n```");
+        $r = LectorFoto::aFilas($items);
+        $this->assertSame(3, $r['cantidad'], 'la fila sin cliente no entra');
+        $this->assertTrue($r['neto'], 'la mayoría dice + IVA: importe neto');
+        $this->assertSame([3 => 'importe tachado: se tomó 250.000'], $r['notas']);
+        $f = Preparacion::filas($r['filas'], 0, 2, 1);
+        $this->assertSame(['Recopiltae', 'Frare', 'Becher'], array_column($f, 'texto'), 'los títulos no son filas');
+        $this->assertSame([220000.0, 250000.0, null], array_column($f, 'importe'));
+        $this->assertSame('Facturación electrónica IVA receptor', $f[0]['concepto']);
+        $this->assertFalse($f[2]['incluir'], 'sin importe: sin tildar');
+        $this->assertThrows(static fn () => LectorFoto::interpretar('no pude leer nada'), \RuntimeException::class);
+        $this->assertThrows(static fn () => LectorFoto::aFilas([['cliente' => '']]), \RuntimeException::class);
+    }
+
+    public function testEnProduccionLlamaALaApiConLaFotoYLaClave(): void
+    {
+        Config::set('ia', ['modo' => 'produccion', 'clave' => 'sk-prueba', 'modelo' => 'modelo-x']);
+        $visto = null;
+        LectorFoto::$transporte = static function (string $url, array $cab, string $cuerpo) use (&$visto): array {
+            $visto = ['url' => $url, 'cab' => $cab, 'cuerpo' => json_decode($cuerpo, true)];
+            return ['status' => 200, 'body' => (string) json_encode(['content' => [['type' => 'text', 'text' => '{"filas":[{"cliente":"Capri","concepto":"Modificación AFIP","importe":280000,"iva":"mas_iva","nota":""}]}']]])];
+        };
+        $r = (new LectorFoto())->leer($this->foto(), 'lista.png');
+        $this->assertSame(1, $r['cantidad']);
+        $this->assertSame(['Capri', 'Modificación AFIP', '280.000,00'], $r['filas'][1]['celdas']);
+        $this->assertStringContainsString('anthropic.com', $visto['url']);
+        $this->assertContains('x-api-key: sk-prueba', $visto['cab']);
+        $this->assertSame('modelo-x', $visto['cuerpo']['model']);
+        $this->assertSame(['image', 'image/png'], [$visto['cuerpo']['messages'][0]['content'][0]['type'], $visto['cuerpo']['messages'][0]['content'][0]['source']['media_type']]);
+
+        LectorFoto::$transporte = static fn () => ['status' => 401, 'body' => '{"error":{"message":"invalid x-api-key"}}'];
+        $this->assertThrows(fn () => (new LectorFoto())->leer($this->foto(), 'lista.png'), \RuntimeException::class);
+        Config::set('ia', ['modo' => 'produccion', 'clave' => '']);
+        $this->assertFalse(LectorFoto::disponible(), 'sin clave no se ofrece');
+    }
+
+    public function testConceptoPorFilaVaComoDescripcionDelRenglon(): void
+    {
+        $filas = [
+            ['texto' => 'RECOPILTAE', 'cliente' => '990010', 'importe' => '220.000,00', 'incluir' => true, 'concepto' => 'Facturación electrónica IVA receptor'],
+            ['texto' => 'FRARE', 'cliente' => '990011', 'importe' => '250.000,00', 'incluir' => true, 'concepto' => ''],
+        ];
+        $op = ['articulo' => '', 'descripcion' => '', 'texto' => '', 'precio' => 'neto', 'fecha' => '', 'cobro' => 'CC', 'sucursal' => '99', 'recordar' => ''];
+        $mal = (new Preparacion())->confirmar($filas, $op, 'Foto', 0, self::PERM);
+        $this->assertFalse($mal['ok'], 'una fila sin concepto necesita el artículo o la descripción general');
+        $this->assertTrue(isset($mal['errores']['articulo']));
+        $op['descripcion'] = 'Servicios informáticos';
+        $r = (new Preparacion())->confirmar($filas, $op, 'Foto', 0, self::PERM);
+        $this->assertTrue($r['ok']);
+        $p = Db::pdo()->query('SELECT datos, total FROM prefacturas ORDER BY id')->fetchAll();
+        $this->assertSame('Facturación electrónica IVA receptor', json_decode((string) $p[0]['datos'], true)['items'][0]['descripcion']);
+        $this->assertSame('Servicios informáticos', json_decode((string) $p[1]['datos'], true)['items'][0]['descripcion']);
+        $this->assertSame('266200.00', $p[0]['total'], 'neto + 21 %');
+    }
+
+    public function testPantallaDesdeUnaFotoEnModoSimulado(): void
+    {
+        $this->loginComo($this->crearUsuario('t_adm', 'admin'));
+        $this->assertStringNotContainsString('Desde una foto', $this->get('/facturacion-masiva/pegar')->body, 'apagado: no se ofrece');
+        Config::set('ia', ['modo' => 'simulado', 'clave' => '', 'modelo' => '']);
+        $this->assertStringContainsString('Desde una foto', $this->get('/facturacion-masiva/pegar')->body);
+        $f = $this->foto();
+        $r = $this->app->handle(Request::make('POST', '/facturacion-masiva/foto', [Csrf::CAMPO => Csrf::token()], [],
+            ['foto' => ['name' => 'lista.png', 'tmp_name' => $f, 'size' => filesize($f), 'error' => UPLOAD_ERR_OK, 'type' => 'image/png']]));
+        $this->assertSame(302, $r->status);
+        $this->assertTrue(preg_match('/lista\?t=([0-9a-f]{20})$/', (string) ($r->headers['Location'] ?? ''), $m) === 1);
+        $g = $this->get('/facturacion-masiva/lista', ['t' => $m[1]]);
+        $this->assertSame(200, $g->status);
+        foreach (['En la foto', 'Concepto', 'Becher', 'Generación certificado digital locales', 'Calculado: 23 hs × 30.000', '690.000,00'] as $txt) {
+            $this->assertStringContainsString($txt, $g->body);
+        }
+        $this->assertTrue(preg_match('/value="neto"\s+checked/', $g->body) === 1, 'la foto dice + IVA: arranca en neto');
+        // una imagen que no es imagen
+        $txt = (string) tempnam(sys_get_temp_dir(), 'txt');
+        file_put_contents($txt, 'hola');
+        $mal = $this->app->handle(Request::make('POST', '/facturacion-masiva/foto', [Csrf::CAMPO => Csrf::token()], [],
+            ['foto' => ['name' => 'IMG_1.HEIC', 'tmp_name' => $txt, 'size' => 4, 'error' => UPLOAD_ERR_OK, 'type' => 'image/heic']]));
+        $this->assertSame(302, $mal->status);
+        $this->assertTrue(str_ends_with((string) ($mal->headers['Location'] ?? ''), '/facturacion-masiva/pegar'));
     }
 }

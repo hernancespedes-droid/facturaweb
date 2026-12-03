@@ -4,6 +4,8 @@
 /** @var array<int,array<string,mixed>> $filas */
 /** @var int $colCliente */
 /** @var ?int $colImporte */
+/** @var ?int $colConcepto */
+/** @var bool $esFoto */
 /** @var array<int,string> $ejemplos */
 /** @var array<string,string> $op */
 /** @var string $artDesc */
@@ -35,6 +37,9 @@ $sinCliente = count(array_filter($filas, static fn ($f) => $f['cliente'] === nul
     <label class="field"><span>Columna del importe</span>
         <select name="col_importe"><option value="" <?= $colImporte === null ? 'selected' : '' ?>>Sin importe (lo cargo en la grilla)</option>
             <?php foreach ($ejemplos as $i => $ej): ?><option value="<?= $i ?>" <?= $i === $colImporte ? 'selected' : '' ?>><?= e($ej) ?></option><?php endforeach; ?></select></label>
+    <label class="field"><span>Columna del concepto</span>
+        <select name="col_concepto"><option value="" <?= $colConcepto === null ? 'selected' : '' ?>>Sin concepto (el mismo para todos)</option>
+            <?php foreach ($ejemplos as $i => $ej): ?><option value="<?= $i ?>" <?= $i === $colConcepto ? 'selected' : '' ?>><?= e($ej) ?></option><?php endforeach; ?></select></label>
     <button class="btn btn-ghost" type="submit">Cambiar columnas</button>
     <small class="muted">Cambiar las columnas vuelve a armar la grilla (se pierde lo que arreglaste abajo).</small>
 </form>
@@ -43,14 +48,16 @@ $sinCliente = count(array_filter($filas, static fn ($f) => $f['cliente'] === nul
 <form method="post" action="<?= e(url('/facturacion-masiva/lista')) ?>" id="form-masiva-lista" data-masiva-lista><?= csrf_field() ?>
     <input type="hidden" name="t" value="<?= e($t) ?>">
     <input type="hidden" name="col_cliente" value="<?= $colCliente ?>"><input type="hidden" name="col_importe" value="<?= $colImporte ?? '' ?>">
+    <input type="hidden" name="col_concepto" value="<?= $colConcepto ?? '' ?>">
     <section class="card">
         <h2 class="field-ancho">Qué se factura a todos</h2>
         <div class="grid-2 field-ancho">
-        <label class="field<?= isset($errores['articulo']) ? ' has-error' : '' ?>"><span>Artículo *</span>
+        <label class="field<?= isset($errores['articulo']) ? ' has-error' : '' ?>"><span>Artículo<?= $colConcepto === null ? ' *' : '' ?></span>
             <input name="articulo" value="<?= e($op['articulo']) ?>" autocomplete="off" placeholder="Código, código de barras, SKU o descripción" data-buscador-url="<?= e(url('/comprobantes/buscar-articulo')) ?>">
             <?php if ($artDesc !== ''): ?><small class="muted" data-buscador-etiqueta><?= e($artDesc) ?></small><?php endif; ?><?= $err('articulo') ?></label>
         <label class="field<?= isset($errores['descripcion']) ? ' has-error' : '' ?>"><span>Descripción en la factura</span>
-            <input name="descripcion" value="<?= e($op['descripcion']) ?>" maxlength="255" placeholder="Vacía: la del artículo"><?= $err('descripcion') ?></label>
+            <input name="descripcion" value="<?= e($op['descripcion']) ?>" maxlength="255" placeholder="<?= $colConcepto !== null ? 'Para las filas sin concepto' : 'Vacía: la del artículo' ?>"><?= $err('descripcion') ?>
+            <?php if ($colConcepto !== null): ?><small class="muted">Cada fila lleva su concepto como descripción del renglón (lo podés corregir en la grilla).</small><?php endif; ?></label>
         <label class="field"><span>Texto adicional (se imprime debajo)</span>
             <input name="texto" value="<?= e($op['texto']) ?>" maxlength="255" placeholder="Por ejemplo: Período diciembre <?= date('Y') ?>"></label>
         <fieldset class="field"><legend><span>El importe de la planilla es</span></legend>
@@ -77,13 +84,17 @@ $sinCliente = count(array_filter($filas, static fn ($f) => $f['cliente'] === nul
     </div>
     <div class="table-wrap">
         <table class="table table-cards" data-masiva-filas>
-            <thead><tr><th><input type="checkbox" data-lista-todas aria-label="Tildar todas" title="Tildar todas las que tienen importe"></th><th>Fila</th><th>En la planilla</th><th>Cliente</th><th>Mail (de la ficha)</th><th class="num">Importe</th></tr></thead>
+            <thead><tr><th><input type="checkbox" data-lista-todas aria-label="Tildar todas" title="Tildar todas las que tienen importe"></th><th>Fila</th><th><?= $esFoto ? 'En la foto' : 'En la planilla' ?></th><?php if ($colConcepto !== null): ?><th>Concepto</th><?php endif; ?><th>Cliente</th><th>Mail (de la ficha)</th><th class="num">Importe</th></tr></thead>
             <tbody>
             <?php foreach ($filas as $i => $f): [$clase, $txt, $ayuda] = $estados[$f['estado']] ?? $estados['ninguno']; $cli = $f['cliente']; ?>
                 <tr data-lista-fila class="<?= $f['error'] !== null || ($f['incluir'] && $cli === null) ? 'fila-error' : '' ?>">
                     <td data-label="Facturar"><input type="checkbox" name="filas[<?= $i ?>][incluir]" value="1" <?= $f['incluir'] ? 'checked' : '' ?> data-lista-incluir aria-label="Facturar <?= e($f['texto']) ?>"></td>
                     <td data-label="Fila" class="muted"><?= (int) $f['n'] ?></td>
-                    <td data-label="En la planilla"><b><?= e($f['texto']) ?></b><input type="hidden" name="filas[<?= $i ?>][texto]" value="<?= e($f['texto']) ?>"></td>
+                    <td data-label="<?= $esFoto ? 'En la foto' : 'En la planilla' ?>"><b><?= e($f['texto']) ?></b><input type="hidden" name="filas[<?= $i ?>][texto]" value="<?= e($f['texto']) ?>">
+                        <?php if (($f['nota'] ?? '') !== ''): ?><br><small class="badge badge-warn" title="Lo marcó la lectura de la foto: controlalo">Ojo: <?= e($f['nota']) ?></small><?php endif; ?></td>
+                    <?php if ($colConcepto !== null): ?>
+                    <td data-label="Concepto"><textarea name="filas[<?= $i ?>][concepto]" rows="2" maxlength="255" class="masiva-concepto" aria-label="Concepto de <?= e($f['texto']) ?>"><?= e($f['concepto']) ?></textarea></td>
+                    <?php endif; ?>
                     <td data-label="Cliente">
                         <div class="has-picker" data-picker data-url="<?= e(url('/comprobantes/buscar-cliente')) ?>">
                             <div class="campo-con-boton">

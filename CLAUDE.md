@@ -59,6 +59,10 @@ D-156…D-158). La pantalla factura de a una por JSON (`public/assets/facturacio
 `filas`, `confirmar` arma una hoja para `Planilla` → `cargarPlanilla`; preferencias en `configuracion` `interno.masiva_preparar`) y `Coincidencias` (cliente por nombre: alias `prefacturas_alias` →
 igual sin SA/SRL → parecido por palabras, D-161, D-162). Vista `views/masiva/lista.php` + `public/assets/masiva-lista.js` (buscador de clientes por fila con `cliente-picker.js`). e2e: `e2e/masiva-lista.js`.
 
+**Desde una foto (0.70.0, D-165):** `/facturacion-masiva/foto` → `LectorFoto` (API de Claude, config `ia.modo` apagado|simulado|produccion + `ia.clave`, `LectorFoto::$transporte` para pruebas) devuelve filas `[cliente, concepto, importe]`
++ notas + si es neto, y se guardan en la misma lista de sesión con `columnas`/`notas`/`precio`. La grilla suma la columna **Concepto** (`Preparacion::filas(..., $colConcepto)`; en `confirmar` el concepto de la fila
+va como descripción del renglón). `public/assets/masiva-foto.js` achica la foto en el navegador. e2e: `e2e/masiva-foto.js` (IA simulada).
+
 ## Descargar el agente (0.69.0)
 
 Sistema → Agente → «Descargar el agente» (`/agente/descargar`, `agente.administrar`, D-164): `Agente/PaqueteAgente::zip()` arma `FacturaWebAgente.zip` con los archivos de `agente-windows/` y `vfp-importador/`
