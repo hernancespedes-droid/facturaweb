@@ -101,6 +101,28 @@ final class MercadoPagoRecibosTest extends ComprobantesTestCase
         $this->assertSame(1, $this->recibos());
     }
 
+    public function testElPresupuestoSeCobraConMercadoPagoAlEmitirloOConElRecibo(): void
+    {
+        // 1) al emitirlo: «Cobrar con Mercado Pago» en la revisión, el presupuesto sale recién al acreditarse
+        $r = $this->mp->iniciar($this->pedido(['tipo' => 'PR', 'forma_pago' => null]), $this->ana);
+        $this->assertTrue($r['ok'], json_encode($r['errores']));
+        $this->assertSame(0, (int) Db::pdo()->query("SELECT COUNT(*) FROM subdiario WHERE tipo = 'PR'")->fetchColumn(), 'sin acreditación no hay presupuesto');
+        $this->assertTrue($this->mp->confirmar($r['cobro']['token'], $this->aprobado($r['cobro']))['ok']);
+        $pr = $this->fila("SELECT fe_clave FROM subdiario WHERE tipo = 'PR'");
+        $this->assertSame('MP', $this->fila('SELECT p_fpago FROM caja WHERE subdiario_id = ?', [$pr['fe_clave']])['p_fpago']);
+        // 2) un presupuesto que quedó a cuenta corriente se cobra después con el recibo y Mercado Pago
+        $pr2 = $this->emitir($this->pedido(['tipo' => 'PR']));
+        $ct = (int) $this->fila('SELECT fe_clave FROM ctact WHERE subdiario_id = ?', [$pr2['id']])['fe_clave'];
+        $deuda = $this->saldo($ct);
+        $this->assertTrue($deuda > 0, 'el presupuesto quedó debiéndose');
+        $ini = $this->mp->iniciarRecibo($this->datosRecibo($ct, number_format($deuda, 2, ',', '')), $this->ana);
+        $this->assertTrue($ini['ok'], json_encode($ini['errores']));
+        $c = $ini['cobro'];
+        $this->assertSame($deuda, $this->saldo($ct), 'hasta que se acredita el presupuesto se sigue debiendo');
+        $this->assertTrue($this->mp->confirmar($c['token'], $this->aprobado($c))['ok']);
+        $this->assertSame(0.0, $this->saldo($ct), 'el recibo canceló el presupuesto');
+    }
+
     public function testACuentaSinDeudaYErroresDelRecibo(): void
     {
         $r = $this->mp->iniciarRecibo(['cliente' => '990001', 'fecha' => date('d/m/Y'), 'sucursal' => '99', 'anticipo' => '500'], $this->ana);
