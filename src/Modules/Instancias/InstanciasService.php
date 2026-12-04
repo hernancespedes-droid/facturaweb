@@ -275,6 +275,20 @@ final class InstanciasService
     }
 
     /**
+     * Cambia solo el estado de la suscripción de un cliente (lo usa el cobro con Mercado Pago, D-169). Limpia las fechas de avance:
+     * un pago cobrado vuelve a «activa» y un aviso automático no fija fechas de suspensión (eso lo decide el master a mano).
+     */
+    public static function fijarSuscripcion(string $host, string $estado, string $mensaje = ''): void
+    {
+        if (!isset(Suscripcion::ESTADOS[$estado])) {
+            throw new \InvalidArgumentException('Estado de suscripción inválido.');
+        }
+        $c = self::config($host);
+        $c['suscripcion'] = ['estado' => $estado, 'mensaje' => mb_substr($mensaje, 0, 300), 'desde' => date('Y-m-d'), 'sin_emision_desde' => '', 'bloqueo_desde' => ''];
+        self::escribirPhp(self::raiz() . '/' . $host . '/config.php', $c);
+    }
+
+    /**
      * Soporte (0.44.0): cada cliente necesita la dirección del master y su clave para mandar tickets ('soporte' => ['url', 'clave'] en su config).
      * Se completa sola al entrar al panel o a la bandeja de soporte; la clave no cambia una vez creada. Devuelve cuántos configs se escribieron.
      */

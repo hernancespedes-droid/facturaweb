@@ -142,6 +142,14 @@ qué se vendió, cómo se cobró y a dónde fue cada peso (`ReporteCaja::DESTINO
 antes de `confirmar`) y por `consultarSiToca()` (una por minuto, turno tomado con UPDATE condicionado sobre `interno.mp_ingresos_consulta`; la disparan `/mercadopago/ingresos/novedades` y `bin/mp-ingresos.php`).
 Campanita y carteles: `views/layout.php` + `public/assets/mp-ingresos.js` (con `mercadopago.ingresos`); vistos por usuario en `mp_ingresos_vistos`. Mail opcional a `configuracion.mercadopago.ingresos_mails`.
 
+## Cobro de la suscripción con Mercado Pago (0.72.0)
+
+`Instancias/CobroSuscripcion` (solo en el master, Administrar → `#cobro-mp`, rutas `/instancias/cobro/*`): suscripción de Mercado Pago **sin plan y con pago pendiente**
+(`MercadoPago::crearSuscripcion` → `POST /preapproval` `status: pending`, el cliente adhiere la tarjeta en el `init_point`; nunca datos de tarjeta acá). Tablas `mp_suscripciones` y `mp_suscripciones_cuotas` (base del master).
+El webhook de siempre deriva `subscription_preapproval` → `sincronizar` y `subscription_authorized_payment` → `notificacionCuota` (consulta `/authorized_payments/{id}`). `registrarCuota` es idempotente
+y mueve el estado con `InstanciasService::fijarSuscripcion` (cobrada → activa D-168; rechazada final → aviso D-169). Una viva por instalación (D-170). Simulado: `/instancias/cobro/simulador`.
+Puesta en marcha: `docs/MERCADOPAGO-SUSCRIPCIONES.md`. e2e: `e2e/cobro-suscripcion.js`.
+
 ## Alta de clientes desde el CUIT (0.37.0)
 
 `Arca/Padron` consulta la constancia de inscripción (`ws_sr_constancia_inscripcion`, `getPersona_v2`, mismo certificado y `Arca::afip()->wsaa`) y la normaliza (condición de IVA → `clientes.iva`, D-70); guarda cada respuesta en `padron_consultas` (caché `afip.padron_dias`, 30). `ArcaSimulador::padron` contesta sin internet (ver los CUIT de ejemplo en su docblock; `Padron::$transporte` para pruebas).

@@ -199,6 +199,14 @@ final class MercadoPagoController
             return Response::json(['ok' => false, 'motivo' => 'firma'], 401);
         }
         try {
+            // Suscripciones de FacturaWeb (solo en el master, que es donde se crean): se consulta a Mercado Pago, nunca se usa el cuerpo.
+            if (in_array($tipo, ['subscription_preapproval', 'preapproval', 'subscription_authorized_payment', 'authorized_payment'], true)) {
+                if (\App\Modules\Instancias\InstanciasService::disponible()) {
+                    $cobro = new \App\Modules\Instancias\CobroSuscripcion();
+                    str_contains($tipo, 'authorized_payment') ? $cobro->notificacionCuota($id) : $cobro->sincronizar($id);
+                }
+                return Response::json(['ok' => true]);
+            }
             $pago = match ($tipo) {
                 'payment' => MercadoPago::pago($id),
                 'merchant_order' => MercadoPago::pagoDeOrden($id),
