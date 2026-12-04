@@ -27,6 +27,7 @@ const RECORRIDOS = [
   'agente-descargar.js',
   'masiva-foto.js',
   'cobro-suscripcion.js',
+  'compras-subidas.js',
 ];
 
 for (const archivo of RECORRIDOS) {

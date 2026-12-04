@@ -51,6 +51,7 @@ final class Menu
         $o['lista_costos'] = ['texto' => 'Costos y márgenes', 'ruta' => '/listados/costos', 'permiso' => 'listados.costos', 'grupo' => 'Listados'];
         $o['compras'] = ['texto' => 'Tablero de compras', 'ruta' => '/compras', 'permiso' => 'compras.ver', 'grupo' => 'Compras'];
         $o['compras_nueva'] = ['texto' => 'Nueva compra o gasto', 'ruta' => '/compras/nueva', 'permiso' => 'compras.cargar', 'grupo' => 'Compras'];
+        $o['compras_subidas'] = ['texto' => 'Subir facturas de compra', 'ruta' => '/compras/subidas', 'permiso' => 'compras.subir', 'grupo' => 'Compras'];
         $o['compras_qr'] = ['texto' => 'Cargar desde el QR', 'ruta' => '/compras/qr', 'permiso' => 'compras.cargar', 'grupo' => 'Compras'];
         $o['compras_lista'] = ['texto' => 'Compras cargadas', 'ruta' => '/compras/lista', 'permiso' => 'compras.ver', 'grupo' => 'Compras'];
         $o['compras_apagar'] = ['texto' => 'A pagar y vencimientos', 'ruta' => '/compras/a-pagar', 'permiso' => 'compras.ver', 'grupo' => 'Compras'];
@@ -157,7 +158,7 @@ final class Menu
         'caja' => 'caja', 'caja_turnos' => 'reloj', 'caja_auditoria' => 'escudo',
         'caja_diaria' => 'calendario', 'ventas_diarias' => 'tendencia', 'iva_ventas' => 'porcentaje', 'libro_iva' => 'libro',
         'estadistica' => 'barras', 'rentabilidad' => 'monedas', 'lista_costos' => 'etiqueta',
-        'compras' => 'barras', 'compras_nueva' => 'doc_mas', 'compras_qr' => 'qr', 'compras_lista' => 'lista', 'compras_apagar' => 'calendario',
+        'compras' => 'barras', 'compras_nueva' => 'doc_mas', 'compras_qr' => 'qr', 'compras_subidas' => 'camara', 'compras_lista' => 'lista', 'compras_apagar' => 'calendario',
         'compras_pagos' => 'billete', 'compras_cuenta' => 'billetera', 'compras_analisis' => 'torta', 'compras_presupuesto' => 'tendencia',
         'compras_iva' => 'porcentaje', 'compras_arca' => 'edificio', 'compras_resultado' => 'monedas', 'proveedores' => 'camion', 'compras_centros' => 'torta',
         'stock' => 'capas', 'stock_movimientos' => 'flechas', 'stock_existencias' => 'deposito', 'stock_ventas_sin_stock' => 'alerta',
