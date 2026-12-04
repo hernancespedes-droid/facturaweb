@@ -35,6 +35,8 @@ En la aplicación → **Webhooks** → **Configurar notificaciones** → modo **
 
 ## 4. Configuración del master (fuera del repositorio)
 
+> **Desde la 0.73.0:** Sistema → **Mercado Pago** en el master (modo, Access Token y clave secreta; el token se prueba al guardar). Tiene prioridad sobre `config/local.php`, que queda como alternativa:
+
 En `config/local.php` del master (si ya cobra ventas con Mercado Pago, es la misma sección):
 
 ```php

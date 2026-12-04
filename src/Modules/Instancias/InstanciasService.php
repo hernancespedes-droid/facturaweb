@@ -286,7 +286,7 @@ final class InstanciasService
      * @param array<string,mixed> $antes
      * @return array<string,mixed> la sección 'mp' o ['error' => [campo => mensaje]]
      */
-    private static function mpDe(array $d, array $antes): array
+    public static function mpDe(array $d, array $antes): array
     {
         if (!array_key_exists('mp_modo', $d)) {
             return $antes; // formulario de una versión anterior: no se toca

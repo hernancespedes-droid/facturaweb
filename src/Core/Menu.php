@@ -81,6 +81,7 @@ final class Menu
         $o['arca'] = ['texto' => 'ARCA', 'ruta' => '/arca', 'permiso' => 'arca.administrar', 'grupo' => 'Sistema'];
         $o['sistema'] = ['texto' => 'Sistema', 'ruta' => '/sistema', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['mail_salida'] = ['texto' => 'Mail de salida', 'ruta' => '/sistema/mail', 'permiso' => null, 'grupo' => 'Sistema'];
+        $o['mp_master'] = ['texto' => 'Mercado Pago', 'ruta' => '/sistema/mercadopago', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['instancias'] = ['texto' => 'Instalaciones de clientes', 'ruta' => '/instancias', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['soporte_bandeja'] = ['texto' => 'Tickets de soporte', 'ruta' => '/soporte/bandeja', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['soporte'] = ['texto' => 'Soporte de O&S (tickets)', 'ruta' => '/soporte', 'permiso' => 'soporte.usar', 'grupo' => 'Ayuda'];
@@ -162,7 +163,7 @@ final class Menu
         'stock' => 'capas', 'stock_movimientos' => 'flechas', 'stock_existencias' => 'deposito', 'stock_ventas_sin_stock' => 'alerta',
         'stock_ajuste' => 'ajustes', 'stock_transferir' => 'flechas', 'stock_depositos' => 'deposito',
         'usuarios' => 'usuarios', 'roles' => 'llave', 'configuracion' => 'ajustes', 'importar' => 'subir', 'agente' => 'sincronizar',
-        'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
+        'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'mp_master' => 'billetera', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
     ];
 
     /** SVG del ícono de una opción (o del de su grupo si no tiene propio). Es código fijo: se imprime sin escapar. */
@@ -210,6 +211,9 @@ final class Menu
         }
         if ($clave === 'instancias') {
             return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // solo en la principal
+        }
+        if ($clave === 'mp_master') {
+            return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // la cuenta del sitio master (los clientes: en Instalaciones)
         }
         if ($clave === 'mail_salida') {
             return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // el mail del sitio master (los clientes: en Instalaciones)

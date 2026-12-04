@@ -154,7 +154,9 @@ Puesta en marcha: `docs/MERCADOPAGO-SUSCRIPCIONES.md`. e2e: `e2e/cobro-suscripci
 
 Administrar → `#mp-cliente` (mismo formulario y botón Guardar): `InstanciasService::mpDe` graba `mp` en el config del cliente (modo, `access_token`, `webhook_secret`, `user_id`, `pos_id`; conserva el resto,
 p. ej. `expira_minutos`). Claves vacías = se conservan; nunca se muestran. Token nuevo → `MercadoPago::probarCredencial` (`GET /users/me`, sin guardar) y completa `user_id` si falta. Sin `mp_modo` en el POST
-(formulario viejo) no toca nada. D-171. Pruebas: `tests/MpClienteTest.php` (las credenciales de prueba se arman en el código: el hook del plugin de Mercado Pago bloquea literales con forma de token).
+(formulario viejo) no toca nada. D-171. **Master:** Sistema → Mercado Pago (`Sistema/MercadoPagoController`, `/sistema/mercadopago`, menú `mp_master`, solo Master en la principal) graba con el mismo `mpDe`
+en `storage/mercadopago.php` (`MercadoPago::archivo()`, `$archivo` para pruebas). **Todo lo que lea la config de Mercado Pago pasa por `MercadoPago::cfg()`**, nunca `Config::get('mp.…')`: en la principal
+la pantalla gana sobre `local.php`; en un cliente solo cuenta su config. Pruebas: `tests/MpClienteTest.php` (las credenciales de prueba se arman en el código: el hook del plugin de Mercado Pago bloquea literales con forma de token).
 
 ## Alta de clientes desde el CUIT (0.37.0)
 
