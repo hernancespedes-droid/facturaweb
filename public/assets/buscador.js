@@ -61,6 +61,9 @@
     lista.style.top = (r.bottom + 2) + 'px';
     lista.style.minWidth = Math.max(r.width, 320) + 'px';
     lista.hidden = false;
+    // si no entra abajo (un renglón cerca del pie de la pantalla), se abre hacia arriba
+    var alto = lista.offsetHeight;
+    if (r.bottom + 2 + alto > window.innerHeight && r.top - 2 - alto >= 0) lista.style.top = (r.top - 2 - alto) + 'px';
   }
   function buscar(inp, exacto) {
     var n = ++pedido;

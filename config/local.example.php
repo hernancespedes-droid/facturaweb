@@ -42,7 +42,7 @@ return [
         'pos_id'         => '',          // external_id de la caja (POS) creada en Mercado Pago (para el QR)
         'expira_minutos' => 30,
     ],
-    // Lectura con IA: «Facturar desde una foto» (Facturación masiva) y «Subir facturas de compra» (Compras). Clave de la API de Anthropic (console.anthropic.com → API Keys), SOLO acá.
+    // Lectura con IA: «Facturar desde una foto» (Facturación masiva) y «Subir facturas de compra», «Cargar stock desde una imagen» (Compras). Clave de la API de Anthropic (console.anthropic.com → API Keys), SOLO acá.
     'ia' => [
         'modo'   => 'apagado',            // apagado | simulado | produccion
         'clave'  => '',

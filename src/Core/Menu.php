@@ -73,6 +73,7 @@ final class Menu
         $o['stock_ventas_sin_stock'] = ['texto' => 'Ventas sin stock', 'ruta' => '/stock/ventas-sin-stock', 'permiso' => 'stock.ver', 'grupo' => 'Stock'];
         $o['stock_ajuste'] = ['texto' => 'Ingreso, egreso o ajuste', 'ruta' => '/stock/ajuste', 'permiso' => 'stock.mover', 'grupo' => 'Stock'];
         $o['stock_transferir'] = ['texto' => 'Transferencia entre depósitos', 'ruta' => '/stock/transferir', 'permiso' => 'stock.mover', 'grupo' => 'Stock'];
+        $o['stock_imagen'] = ['texto' => 'Cargar stock desde una imagen', 'ruta' => '/stock/desde-imagen', 'permiso' => 'stock.mover', 'grupo' => 'Stock'];
         $o['stock_depositos'] = ['texto' => 'Depósitos', 'ruta' => '/stock/depositos', 'permiso' => 'stock.administrar', 'grupo' => 'Stock'];
         $o['usuarios'] = ['texto' => 'Usuarios', 'ruta' => '/usuarios', 'permiso' => 'usuarios.administrar', 'grupo' => 'Sistema'];
         $o['roles'] = ['texto' => 'Roles', 'ruta' => '/roles', 'permiso' => 'usuarios.administrar', 'grupo' => 'Sistema'];
@@ -162,7 +163,7 @@ final class Menu
         'compras_pagos' => 'billete', 'compras_cuenta' => 'billetera', 'compras_analisis' => 'torta', 'compras_presupuesto' => 'tendencia',
         'compras_iva' => 'porcentaje', 'compras_arca' => 'edificio', 'compras_resultado' => 'monedas', 'proveedores' => 'camion', 'compras_centros' => 'torta',
         'stock' => 'capas', 'stock_movimientos' => 'flechas', 'stock_existencias' => 'deposito', 'stock_ventas_sin_stock' => 'alerta',
-        'stock_ajuste' => 'ajustes', 'stock_transferir' => 'flechas', 'stock_depositos' => 'deposito',
+        'stock_ajuste' => 'ajustes', 'stock_transferir' => 'flechas', 'stock_imagen' => 'camara', 'stock_depositos' => 'deposito',
         'usuarios' => 'usuarios', 'roles' => 'llave', 'configuracion' => 'ajustes', 'importar' => 'subir', 'agente' => 'sincronizar',
         'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'mp_master' => 'billetera', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
     ];
@@ -201,7 +202,7 @@ final class Menu
         if (($clave === 'mp' || $clave === 'mp_ingresos') && !\App\Modules\MercadoPago\MercadoPago::activo()) {
             return false; // Mercado Pago se enciende en config/local.php
         }
-        if ($clave === 'masiva_foto' && !\App\Modules\FacturacionMasiva\LectorFoto::disponible()) {
+        if (($clave === 'masiva_foto' || $clave === 'stock_imagen') && !\App\Core\Ia::disponible()) {
             return false; // la lectura de fotos necesita la sección «ia» en la config
         }
         if ($clave === 'cambios' && !\App\Modules\Cambios\CambiosService::habilitado()) {

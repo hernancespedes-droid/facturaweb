@@ -313,3 +313,9 @@ Pedido de Hernán: que el cliente suba sus facturas de compra, como módulo apar
 (proveedor, comprobante, importes por alícuota, percepciones, renglones) y «Cargar» abre la compra para revisar con la factura a la vista; al grabar queda como adjunto. Sin IA sirve como bandeja.
 Permiso nuevo `compras.subir` (subir sin poder cargar). D-172 a D-174 a confirmar. Nota `docs/entregas/0.74.0-subir-facturas-compra.md`.
 Lo que sigue (pedido de Hernán): **cargar stock desde una imagen**, módulo aparte; puede reutilizar los renglones que ya guarda la lectura (`compras_subidas.lectura.items`).
+
+## Cargar stock desde una imagen (0.75.0, 04/12/2026)
+Pedido de Hernán: cargar el stock desde una imagen, como módulo aparte (`stock_imagen`, grupo Stock). Stock → «Cargar stock desde una imagen»: foto o PDF de un remito, factura, pedido o planilla de conteo
+(hasta 5 páginas); la IA lee los renglones y la grilla propone el artículo de cada uno (elegido antes / por código / parecido / sin coincidencias), el usuario revisa y «Cargar al stock» (ingreso suma y
+puede cambiar el costo; conteo deja el stock en lo contado). Lo elegido se recuerda. Desde la bandeja de facturas subidas, «Al stock» usa los renglones ya leídos. D-175 a D-178 a confirmar.
+Nota `docs/entregas/0.75.0-stock-desde-imagen.md`.

@@ -78,6 +78,14 @@ archivo en la base, hash, estado P/L/E/C/D, `lectura` JSON; `subir`, `leer`, `da
 `LectorFactura` (foto o PDF → lectura normalizada con renglones; simulado = `LectorFactura::ejemplo()`). `ComprasController::grabar` con `subida_id` suma el archivo como adjunto y cierra la subida.
 **La API de Claude va siempre por `Core\Ia`** (`modo`, `preguntar`, `json`, `$transporte`; `LectorFoto` y `LectorFactura` la usan). `public/assets/compras-subidas.js` achica fotos y lee de a una. e2e: `e2e/compras-subidas.js`.
 
+## Cargar stock desde una imagen (0.75.0)
+
+Módulo `stock_imagen` (requiere `stock`, no hereda, grupo Stock; sin la sección `ia` no aparece en el menú), permiso `stock.mover` (costo con `articulos.precios`), D-175…D-178. `/stock/desde-imagen`:
+`LectorStock` (hasta 5 fotos/PDF de un mismo documento → renglones código/barras/descripción/cantidad/bultos/costo; simulado = `LectorStock::ejemplo()`), `CoincidenciasArticulos` (alias `stock_imagen_alias`
+→ código/EAN/DUN/SKU → parecido por palabras con `FacturacionMasiva\Coincidencias::puntaje`), `StockImagenService` (`armar` = lote en sesión `stock_imagen`; `grabar` en una transacción: INGRESO suma y
+cambia el costo con `Precios::aplicar`, CONTEO deja el saldo en lo contado; origen `IMAGEN`, un `grupo`, registro en `stock_cargas_imagen`; `lecturaDeSubida` arma el lote desde `compras_subidas.lectura`
+→ botón «Al stock» de la bandeja de subidas). Vistas `views/stock/imagen*.php`, `public/assets/stock-imagen.js`. e2e: `e2e/stock-imagen.js`.
+
 ## Descargar el agente (0.69.0)
 
 Sistema → Agente → «Descargar el agente» (`/agente/descargar`, `agente.administrar`, D-164): `Agente/PaqueteAgente::zip()` arma `FacturaWebAgente.zip` con los archivos de `agente-windows/` y `vfp-importador/`
