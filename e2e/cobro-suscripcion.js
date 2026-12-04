@@ -51,6 +51,7 @@ async function login(page, usuario) {
     await page.goto(BASE + '/instancias/editar?host=' + inst.host);
     const seccion = page.locator('#cobro-mp');
     ok(await seccion.count() === 1, 'Administrar tiene «Cobro con Mercado Pago»');
+    ok((await page.textContent('#mp-cliente [data-mp-url-webhook]')).includes(inst.host + '/api/v1/mercadopago/webhook'), 'Administrar tiene «Mercado Pago del cliente» con su URL de notificaciones');
     await seccion.locator('input[name=mail]').fill('cliente@ejemplo.com');
     await seccion.locator('input[name=importe]').fill('15000');
     await Promise.all([page.waitForNavigation(), seccion.locator('[data-mp-subscription-cta]').click()]);

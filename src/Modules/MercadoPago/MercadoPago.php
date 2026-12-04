@@ -229,6 +229,21 @@ final class MercadoPago
         return $out;
     }
 
+    /**
+     * Prueba un Access Token sin guardarlo (GET /users/me): lo usa el master al cargar las credenciales de un cliente (0.73.0).
+     * @return array{id:string,nombre:string} la cuenta dueña del token
+     */
+    public static function probarCredencial(string $token): array
+    {
+        $cab = ['Authorization: Bearer ' . $token, 'Accept: application/json'];
+        $r = self::$transporte !== null ? (self::$transporte)('GET', self::API . '/users/me', $cab, null) : self::curl('GET', self::API . '/users/me', $cab, null);
+        $d = json_decode($r['body'], true);
+        if ($r['status'] < 200 || $r['status'] >= 300 || !is_array($d) || !isset($d['id'])) {
+            throw new MercadoPagoError('Mercado Pago no acepta ese Access Token (respuesta ' . $r['status'] . '). Revisá que sea el de producción, completo.');
+        }
+        return ['id' => (string) $d['id'], 'nombre' => (string) ($d['nickname'] ?? $d['email'] ?? '')];
+    }
+
     // ---------------------------------------------------------------- suscripciones (cobro mensual de FacturaWeb a los clientes, desde el master)
 
     /**

@@ -3,6 +3,7 @@
 /** @var array<string,mixed> $datos */
 /** @var array<string,string> $errores */
 /** @var bool $tieneClaveMail */
+/** @var array<string,mixed> $mpCliente */
 /** @var string $rutaAfipSugerida */
 /** @var array<string,mixed> $info */
 /** @var array<string,mixed>|null $mpSuscripcion */
@@ -85,6 +86,25 @@ $cliente = (int) ($info['cliente'] ?? 0);
             <label class="field"><span>Contraseña</span><input name="mail_pass" type="password" autocomplete="new-password" placeholder="<?= $tieneClaveMail ? '(sin cambios)' : '' ?>"></label>
             <label class="field"><span>Remitente</span><input name="mail_from" value="<?= $v('mail_from') ?>"></label>
             <label class="field"><span>Nombre del remitente</span><input name="mail_from_name" value="<?= $v('mail_from_name') ?>"></label>
+        </div>
+    </section>
+    <section class="card" id="mp-cliente">
+        <h2>Mercado Pago del cliente</h2>
+        <p class="small">Para que el cliente cobre con QR o link en su FacturaWeb (módulo «Mercado Pago»). Los datos salen de la aplicación de Mercado Pago <b>del cliente</b>
+            (Tus integraciones → su aplicación). En esa aplicación, en Webhooks, cargá esta URL con el evento «Pagos»:<br>
+            <code data-mp-url-webhook>https://<?= e($host) ?>/api/v1/mercadopago/webhook</code></p>
+        <div class="grid-2">
+            <label class="field"><span>Modo</span><select name="mp_modo">
+                <?php foreach (['apagado' => 'Apagado', 'simulado' => 'Simulado (pruebas, no cobra)', 'produccion' => 'Producción (cobra de verdad)'] as $k => $t): ?>
+                    <option value="<?= $k ?>" <?= ($datos['mp_modo'] ?? 'apagado') === $k ? 'selected' : '' ?>><?= $t ?></option><?php endforeach; ?></select><?= $err('mp_modo') ?></label>
+            <span></span>
+            <label class="field"><span>Access Token (Credenciales de producción)</span>
+                <input name="mp_access_token" type="password" autocomplete="new-password" placeholder="<?= ($mpCliente['access_token'] ?? '') !== '' ? '(cargado, sin cambios)' : 'APP_USR-…' ?>"><?= $err('mp_access_token') ?>
+                <small>Al guardar se prueba con Mercado Pago. Vacío = queda el que estaba.</small></label>
+            <label class="field"><span>Clave secreta (Webhooks)</span>
+                <input name="mp_webhook_secret" type="password" autocomplete="new-password" placeholder="<?= ($mpCliente['webhook_secret'] ?? '') !== '' ? '(cargada, sin cambios)' : '' ?>"><?= $err('mp_webhook_secret') ?></label>
+            <label class="field"><span>Id de la cuenta (para el QR)</span><input name="mp_user_id" value="<?= $v('mp_user_id') ?>" inputmode="numeric" placeholder="se completa solo con el Access Token"></label>
+            <label class="field"><span>Caja (POS) del QR</span><input name="mp_pos_id" value="<?= $v('mp_pos_id') ?>" placeholder="external_id de la caja; vacío = solo link de pago"></label>
         </div>
     </section>
     <button class="btn" type="submit">Guardar</button>
