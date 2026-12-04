@@ -34,6 +34,9 @@ final class CuentaCorrienteService
 
     private PDO $pdo;
 
+    /** Solo lo pone MercadoPagoService (D-185): la forma «MERCADO PAGO» vale únicamente en un recibo que Mercado Pago ya acreditó o que se está iniciando. */
+    public bool $cobroMercadoPago = false;
+
     public function __construct(?PDO $pdo = null)
     {
         $this->pdo = $pdo ?? Db::pdo();
@@ -305,6 +308,10 @@ final class CuentaCorrienteService
             $fp = (string) ($p['fpago'] ?? '');
             if (!isset($formas[$fp])) {
                 $err['pagos'] = 'Elegí la forma de pago de cada renglón.';
+                continue;
+            }
+            if (!$this->cobroMercadoPago && \App\Modules\MercadoPago\MercadoPago::formaSoloConBoton($fp)) { // D-185
+                $err['pagos'] = \App\Modules\MercadoPago\MercadoPago::AVISO_FORMA;
                 continue;
             }
             if ($imp === null || $imp <= 0) {

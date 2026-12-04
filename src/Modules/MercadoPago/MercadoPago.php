@@ -60,6 +60,27 @@ final class MercadoPago
         return self::modo() !== 'apagado';
     }
 
+    /**
+     * D-185: con Mercado Pago encendido, «MERCADO PAGO» no se elige a mano en ninguna forma de pago (venta, kiosco, cambio, recibo, facturación masiva):
+     * se cobra solo con el botón «Cobrar con Mercado Pago», que espera la acreditación. Apagado, sigue como una forma más (la anotan a mano).
+     * @param array<int,array<string,mixed>> $formas @return array<int,array<string,mixed>>
+     */
+    public static function formasElegibles(array $formas): array
+    {
+        if (!self::activo()) {
+            return $formas;
+        }
+        return array_values(array_filter($formas, static fn ($f) => (string) ($f['codigo'] ?? '') !== MercadoPagoService::FORMA));
+    }
+
+    /** ¿Esta forma de pago elegida a mano se rechaza porque Mercado Pago está encendido? (D-185) */
+    public static function formaSoloConBoton(string $codigo): bool
+    {
+        return trim($codigo) === MercadoPagoService::FORMA && self::activo();
+    }
+
+    public const AVISO_FORMA = 'Mercado Pago se cobra con el botón «Cobrar con Mercado Pago»: el comprobante se emite cuando se acredita el pago.';
+
     /** 'S' simulado, 'P' producción. */
     public static function letraModo(): string
     {

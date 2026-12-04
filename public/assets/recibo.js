@@ -111,6 +111,11 @@
     if (ev.target.matches('[data-quitar-ret]')) { ev.target.closest('[data-ret-fila]').remove(); recalcular(); }
   });
   form.addEventListener('submit', function (ev) {
+    // Mercado Pago (D-185): los medios de pago no cuentan; el recibo sale por lo que se cobra cuando se acredita el pago
+    if (ev.submitter && ev.submitter.hasAttribute('data-recibo-mp')) {
+      if (!window.confirm('¿Cobrar ' + q('[data-t-neto]').textContent + ' con Mercado Pago? El recibo se emite cuando se acredite el pago.')) ev.preventDefault();
+      return;
+    }
     var corto = Array.prototype.filter.call(qa('[data-recibido]'), function (i) { return !i.closest('[data-recibido-caja]').hidden && i.getAttribute('aria-invalid') === 'true'; })[0];
     if (corto) { ev.preventDefault(); corto.scrollIntoView({ block: 'center' }); corto.focus({ preventScroll: true }); return; }
     var b = q('[data-confirmar-recibo]');

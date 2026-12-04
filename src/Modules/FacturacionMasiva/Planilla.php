@@ -241,7 +241,7 @@ final class Planilla
      */
     public static function formasDePago(): array
     {
-        return Db::pdo()->query('SELECT codigo, descripcion, tipo FROM forma_de_pagos WHERE tipo IN (1, 2, 3, 6, 10) ORDER BY tipo = 6 DESC, tipo, descripcion')->fetchAll();
+        return \App\Modules\MercadoPago\MercadoPago::formasElegibles(Db::pdo()->query('SELECT codigo, descripcion, tipo FROM forma_de_pagos WHERE tipo IN (1, 2, 3, 6, 10) ORDER BY tipo = 6 DESC, tipo, descripcion')->fetchAll());
     }
 
     /** Texto de cómo se cobra, para mostrar. @param array<string,mixed> $datos */

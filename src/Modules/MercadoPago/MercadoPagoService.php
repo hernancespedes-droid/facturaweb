@@ -8,6 +8,7 @@ use App\Core\Orden;
 use App\Modules\Caja\CajaService;
 use App\Modules\Comprobantes\ComprobantesService;
 use App\Modules\Comprobantes\Tipos;
+use App\Modules\CuentaCorriente\CuentaCorrienteService;
 use PDO;
 
 /**
@@ -23,6 +24,10 @@ use PDO;
 final class MercadoPagoService
 {
     public const FORMA = 'MP';
+    /** mp_cobros.origen de un recibo de cuenta corriente (D-185); '' es una venta y 'kiosco' una venta del kiosco. */
+    public const ORIGEN_RECIBO = 'recibo';
+    /** Lo del formulario del recibo que se guarda en el cobro (los medios de pago no: es todo Mercado Pago). */
+    private const CAMPOS_RECIBO = ['cliente', 'fecha', 'sucursal', 'imputar', 'anticipo', 'descuento', 'ret', 'observaciones'];
     public const ESTADOS = ['pendiente' => 'Pendiente de pago', 'emitido' => 'Cobrado y emitido', 'error_emision' => 'Cobrado, falta emitir', 'vencido' => 'Vencido', 'cancelado' => 'Cancelado'];
     /** Lo que no se guarda nunca en la base. */
     private const SECRETOS = ['autoriza_clave', 'autoriza_usuario', 'autoriza_yo', 'forma_pago', 'fpago', 'pagos', 'pago_nro', 'pago_banco', 'pago_vto', 'recibido', 'excede_ok', 'operacion'];
@@ -46,6 +51,7 @@ final class MercadoPagoService
     {
         $conPago = array_diff_key($datos, array_flip(['forma_pago', 'fpago', 'pagos', 'pago_nro', 'pago_banco', 'pago_vto', 'recibido', 'excede_ok'])) + ['forma_pago' => '1', 'pagos' => [['fpago' => self::FORMA, 'importe' => '']]];
         $svc = new ComprobantesService();
+        $svc->cobroMercadoPago = true;
         $r = $svc->armar($conPago, $puedeCredito, $usuarioId);
         if (!$r['ok']) {
             return ['ok' => false, 'errores' => $r['errores'], 'cbte' => null, 'cobro' => null];
@@ -65,6 +71,77 @@ final class MercadoPagoService
             ->execute([$token, MercadoPago::letraModo(), $importe, $desc, (string) ($datos['origen'] ?? ''), json_encode($guardar, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 $autorizo === null ? null : json_encode($autorizo), $usuarioId, $vence, $mp['link'], $mp['qr'], $mp['ref']]);
         return ['ok' => true, 'errores' => [], 'cbte' => $cbte, 'cobro' => $this->obtener($token)];
+    }
+
+    /**
+     * D-185: el recibo de cuenta corriente con Mercado Pago. Arma y valida el recibo (cliente, lo que se cancela, a cuenta, descuento y retenciones) con Mercado Pago
+     * por todo lo que se cobra y lo deja en un cobro «pendiente»: sin número, sin tocar la cuenta corriente ni la caja. Se emite cuando se acredita el pago.
+     *
+     * @param array<string,mixed> $datos lo cargado en el formulario del recibo (los medios de pago se ignoran)
+     * @return array{ok:bool,errores:array<string,string>,recibo:?array,cobro:?array}
+     */
+    public function iniciarRecibo(array $datos, int $usuarioId): array
+    {
+        $guardar = array_intersect_key($datos, array_flip(self::CAMPOS_RECIBO));
+        $r = $this->armarRecibo($guardar);
+        if ($r['errores'] !== []) {
+            return ['ok' => false, 'errores' => $r['errores'], 'recibo' => null, 'cobro' => null];
+        }
+        $rec = $r['recibo'];
+        $token = bin2hex(random_bytes(16));
+        $importe = (float) $rec['neto'];
+        $desc = mb_substr('Recibo a ' . (string) ($rec['cliente']['razon_social'] ?? ''), 0, 150);
+        $vence = date('Y-m-d H:i:s', time() + MercadoPago::expiraMinutos() * 60);
+        $mp = MercadoPago::crear(['token' => $token, 'importe' => $importe, 'descripcion' => $desc, 'vence_en' => $vence]); // si falla, no queda nada guardado
+        $this->pdo->prepare('INSERT INTO mp_cobros (token, estado, modo, importe, descripcion, origen, datos, autorizo, usuario_id, creado_en, vence_en, link, qr_data, mp_ref)
+            VALUES (?, \'pendiente\', ?, ?, ?, ?, ?, NULL, ?, NOW(), ?, ?, ?, ?)')
+            ->execute([$token, MercadoPago::letraModo(), $importe, $desc, self::ORIGEN_RECIBO, json_encode($guardar, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                $usuarioId, $vence, $mp['link'], $mp['qr'], $mp['ref']]);
+        return ['ok' => true, 'errores' => [], 'recibo' => $rec, 'cobro' => $this->obtener($token)];
+    }
+
+    /**
+     * Arma el recibo con Mercado Pago por todo el neto: primero sin medios de pago (para saber el neto) y después con «MERCADO PAGO» por ese importe.
+     * @param array<string,mixed> $datos @return array{errores:array<string,string>,recibo:array<string,mixed>}
+     */
+    private function armarRecibo(array $datos): array
+    {
+        $cc = new CuentaCorrienteService();
+        $cc->cobroMercadoPago = true;
+        $base = $cc->armarRecibo(array_diff_key($datos, ['pagos' => 1]));
+        $neto = (float) $base['recibo']['neto'];
+        $errores = array_diff_key($base['errores'], ['pagos' => 1]); // sin medios de pago siempre falta «cómo te pagan»
+        if ($errores !== []) {
+            return ['errores' => $errores, 'recibo' => $base['recibo']];
+        }
+        if ($neto <= 0) {
+            return ['errores' => ['pagos' => 'Con Mercado Pago tiene que haber algo para cobrar: el descuento y las retenciones cubren todo.'], 'recibo' => $base['recibo']];
+        }
+        return $cc->armarRecibo($datos + ['pagos' => [['fpago' => self::FORMA, 'importe' => number_format($neto, 2, ',', '')]]]);
+    }
+
+    /**
+     * Emite el recibo guardado, con los saldos de hoy (otro recibo pudo cancelar la misma factura mientras se esperaba el pago): si ya no se puede, queda «Cobrado, falta emitir».
+     * @param array<string,mixed> $c @param array<string,mixed> $datos @return array{ok:bool,mensaje:string,cobro:?array}
+     */
+    private function emitirRecibo(array $c, array $datos, int $uid): array
+    {
+        $r = $this->armarRecibo(array_intersect_key($datos, array_flip(self::CAMPOS_RECIBO)));
+        if ($r['errores'] !== []) {
+            $msg = implode(' ', array_values($r['errores']));
+            $this->marcar((int) $c['id'], 'error_emision', 'Cobrado, pero el recibo ya no se puede emitir: ' . $msg . ' Revisar la cuenta del cliente (se puede cargar el recibo a mano como anticipo o devolver el dinero).');
+            return ['ok' => false, 'mensaje' => $msg, 'cobro' => $this->obtener((string) $c['token'])];
+        }
+        if (abs((float) $r['recibo']['neto'] - (float) $c['importe']) > 0.004) {
+            $msg = 'el recibo hoy da ' . plata_dec((float) $r['recibo']['neto']) . ' y se cobraron ' . plata_dec((float) $c['importe']) . '.';
+            $this->marcar((int) $c['id'], 'error_emision', 'Cobrado, pero ' . $msg);
+            return ['ok' => false, 'mensaje' => $msg, 'cobro' => $this->obtener((string) $c['token'])];
+        }
+        $cc = new CuentaCorrienteService();
+        $cc->cobroMercadoPago = true;
+        $e = $cc->emitirRecibo($r['recibo'], (string) $c['token'], $uid); // el token es la clave de operación: dos avisos no emiten dos recibos
+        $this->pdo->prepare("UPDATE mp_cobros SET estado = 'emitido', recibo_id = ?, emitido_en = NOW(), error = NULL WHERE id = ?")->execute([(int) $e['id'], $c['id']]);
+        return ['ok' => true, 'mensaje' => 'Emitido.', 'cobro' => $this->obtener((string) $c['token'])];
     }
 
     // ---------------------------------------------------------------- leer
@@ -94,10 +171,38 @@ final class MercadoPagoService
     /** Dónde va el usuario cuando el cobro se emitió: al kiosco con el aviso o al comprobante. @param array<string,mixed> $c */
     public static function urlFinal(array $c): ?string
     {
-        if ($c['estado'] !== 'emitido' || $c['comprobante_id'] === null) {
+        if ($c['estado'] !== 'emitido') {
+            return null;
+        }
+        if ($c['origen'] === self::ORIGEN_RECIBO) {
+            return ($c['recibo_id'] ?? null) !== null ? url('/recibos/' . (int) $c['recibo_id']) : null;
+        }
+        if ($c['comprobante_id'] === null) {
             return null;
         }
         return $c['origen'] === 'kiosco' ? url('/kiosco') . '?hecho=' . (int) $c['comprobante_id'] : url('/comprobantes/' . (int) $c['comprobante_id']);
+    }
+
+    /** A dónde vuelve el usuario si cancela o el cobro ya no está vigente: el kiosco, un recibo nuevo del mismo cliente o una venta nueva. @param array<string,mixed> $c */
+    public static function urlVolver(array $c): string
+    {
+        if ($c['origen'] === 'kiosco') {
+            return url('/kiosco');
+        }
+        if ($c['origen'] === self::ORIGEN_RECIBO) {
+            $d = json_decode((string) $c['datos'], true);
+            return url('/recibos/nuevo') . (is_array($d) && (int) ($d['cliente'] ?? 0) > 0 ? '?cliente=' . (int) $d['cliente'] : '');
+        }
+        return url('/comprobantes/nuevo');
+    }
+
+    /** Dónde se ve lo emitido por el cobro (para el listado). @param array<string,mixed> $c */
+    public static function urlEmitido(array $c): ?string
+    {
+        if ($c['origen'] === self::ORIGEN_RECIBO) {
+            return ($c['recibo_id'] ?? null) !== null ? url('/recibos/' . (int) $c['recibo_id']) : null;
+        }
+        return $c['comprobante_id'] !== null ? url('/comprobantes/' . (int) $c['comprobante_id']) : null;
     }
 
     // ---------------------------------------------------------------- confirmar y emitir
@@ -171,7 +276,11 @@ final class MercadoPagoService
         $anterior = CajaService::$actor;
         CajaService::$actor = $uid; // la notificación llega sin sesión: el cobro queda a nombre de quien lo inició
         try {
+            if ($c['origen'] === self::ORIGEN_RECIBO) {
+                return $this->emitirRecibo($c, $datos, $uid);
+            }
             $svc = new ComprobantesService();
+            $svc->cobroMercadoPago = true;
             $r = $svc->armar($datos, false, $uid, is_array($autorizo) ? $autorizo : null);
             if (!$r['ok']) {
                 $msg = implode(' ', array_values($r['errores']));
@@ -240,7 +349,7 @@ final class MercadoPagoService
         $st->execute($args);
         $total = (int) $st->fetchColumn();
         $desde = max(0, ($pagina - 1) * $porPagina);
-        $st = $this->pdo->prepare('SELECT c.id, c.token, c.estado, c.modo, c.importe, c.descripcion, c.creado_en, c.acreditado_en, c.comprobante_id, c.mp_pago_id, c.error, u.nombre AS cajero
+        $st = $this->pdo->prepare('SELECT c.id, c.token, c.estado, c.modo, c.importe, c.descripcion, c.origen, c.datos, c.creado_en, c.acreditado_en, c.comprobante_id, c.recibo_id, c.mp_pago_id, c.error, u.nombre AS cajero
             FROM mp_cobros c LEFT JOIN usuarios u ON u.id = c.usuario_id WHERE ' . $w . ' ORDER BY ' . Orden::sql(self::ORDEN, (string) ($f['orden'] ?? ''), 'c.creado_en DESC, c.id DESC') . " LIMIT {$porPagina} OFFSET {$desde}");
         $st->execute($args);
         return ['filas' => $st->fetchAll(), 'total' => $total];

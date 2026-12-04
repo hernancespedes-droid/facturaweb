@@ -32,6 +32,9 @@ final class ComprobantesService
 
     private PDO $pdo;
 
+    /** Solo lo pone MercadoPagoService (D-185): la forma «MERCADO PAGO» vale únicamente en un cobro que Mercado Pago ya acreditó o que se está iniciando. */
+    public bool $cobroMercadoPago = false;
+
     public function __construct()
     {
         $this->pdo = Db::pdo();
@@ -749,6 +752,11 @@ final class ComprobantesService
             }
             if ($fp === false || !in_array((int) $fp['tipo'], $legacy ? self::TIPOS_PAGO_CONTADO : [...self::TIPOS_PAGO_CONTADO, 6], true)) {
                 $e['fpago'] = 'Elegí cómo se paga (efectivo, tarjeta, cheque...).';
+                $this->volcarErrorPago($e, $pre, $simple, $err, $msgs);
+                continue;
+            }
+            if (!$this->cobroMercadoPago && \App\Modules\MercadoPago\MercadoPago::formaSoloConBoton((string) $fp['codigo'])) { // D-185
+                $e['fpago'] = \App\Modules\MercadoPago\MercadoPago::AVISO_FORMA;
                 $this->volcarErrorPago($e, $pre, $simple, $err, $msgs);
                 continue;
             }

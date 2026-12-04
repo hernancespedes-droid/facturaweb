@@ -16,6 +16,7 @@ return function (Router $r): void {
     $r->post('/mercadopago/ingresos/vistos', Guard::permiso('mercadopago.ingresos', [I::class, 'vistos']));
     $r->post('/mercadopago/ingresos/simular', Guard::permiso('mercadopago.ingresos', [I::class, 'simular']));
     $r->get('/mercadopago', Guard::permiso('mercadopago.cobrar', [C::class, 'index']));
+    $r->post('/mercadopago/recibo', Guard::permiso('mercadopago.cobrar', [C::class, 'iniciarRecibo']));
     $r->post('/mercadopago/iniciar', Guard::permiso('mercadopago.cobrar', [C::class, 'iniciar']));
     $r->get('/mercadopago/cobro/{token}', Guard::permiso('mercadopago.cobrar', [C::class, 'cobro']));
     $r->get('/mercadopago/cobro/{token}/estado', Guard::permiso('mercadopago.cobrar', [C::class, 'estado']));
