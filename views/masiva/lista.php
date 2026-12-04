@@ -25,7 +25,7 @@ $sinCliente = count(array_filter($filas, static fn ($f) => $f['cliente'] === nul
 ?>
 <div class="page-head">
     <div><p class="eyebrow">Facturación masiva · <?= e($nombre) ?></p><h1>Revisar la lista</h1></div>
-    <div class="acciones"><a class="btn btn-ghost" href="<?= e(url('/facturacion-masiva/pegar')) ?>">Pegar otra</a></div>
+    <div class="acciones"><?php if ($esFoto): ?><a class="btn btn-ghost" href="<?= e(url('/facturacion-masiva/foto')) ?>">Otra foto</a><?php else: ?><a class="btn btn-ghost" href="<?= e(url('/facturacion-masiva/pegar')) ?>">Pegar otra</a><?php endif; ?></div>
 </div>
 <p class="small muted">Todavía no se armó nada. Revisá cada fila: el cliente (los marcados en color hay que confirmarlos o buscarlos), el importe y qué filas se facturan.
     Al final, «Armar las pre-facturas» las deja pendientes de aprobar en Facturación masiva.</p>

@@ -291,3 +291,8 @@ Para instalarlo pidió que el agente se baje desde el sistema: Sistema → Agent
 Hernán anota a mano la lista de lo que factura a cada cliente (nombre, trabajos, importe «+ IVA») y quiere facturar desde la foto. Facturación masiva → «Desde una foto»: `LectorFoto` manda la imagen
 a la API de Claude (config `ia`, clave de Anthropic de Hernán) y lo leído entra a la grilla de «Pegar lista» con **Concepto por fila** (va como descripción del renglón). Nota `docs/entregas/0.70.0-facturar-desde-foto.md`, D-165.
 Pendiente: que Hernán cargue la clave en `config/local.php` del master y lo pruebe con una foto real.
+
+## Módulos aparte: foto, pegar lista y compras por partes (0.71.0, 04/12/2026)
+Pedido de Hernán: vender «facturar desde una foto» y «pegar lista de clientes» como módulos aparte (página propia cada uno) y lo mismo con compras y gastos (por ejemplo el presupuesto).
+Instalaciones → Módulos agrupados; facturación masiva en tres (D-166) y compras en base + cinco partes (D-167); los clientes que ya tenían todo lo conservan. Nota `docs/entregas/0.71.0-modulos-por-separado.md`.
+Próximo anunciado por Hernán: **subir las facturas de compra del cliente** y **cargar stock desde una imagen**, cada uno como módulo aparte (misma mecánica).

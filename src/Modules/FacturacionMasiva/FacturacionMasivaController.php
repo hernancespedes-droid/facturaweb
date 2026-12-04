@@ -98,13 +98,19 @@ final class FacturacionMasivaController
     /** Paso 1: pegar desde el Excel o subir la planilla propia (nombres de empresas e importes, con los títulos donde estén). */
     public static function pegar(Request $req, array $params): Response
     {
-        return Response::html(View::render('masiva/pegar', ['title' => 'Pegar lista de clientes', 'nav' => 'masiva', 'foto' => LectorFoto::disponible()]));
+        return Response::html(View::render('masiva/pegar', ['title' => 'Pegar lista de clientes', 'nav' => 'masiva_pegar']));
+    }
+
+    /** «Facturar desde una foto»: pantalla propia (módulo masiva_foto, D-166). */
+    public static function foto(Request $req, array $params): Response
+    {
+        return Response::html(View::render('masiva/foto', ['title' => 'Facturar desde una foto', 'nav' => 'masiva_foto', 'disponible' => LectorFoto::disponible()]));
     }
 
     /** «Facturar desde una foto» (0.70.0): la IA lee la lista y la deja en la misma grilla para revisar (LectorFoto). */
     public static function leerFoto(Request $req, array $params): Response
     {
-        $volver = Response::redirect(url('/facturacion-masiva/pegar'));
+        $volver = Response::redirect(url('/facturacion-masiva/foto'));
         $f = $req->files['foto'] ?? null;
         if (!is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_file((string) $f['tmp_name'])) {
             Session::flash('error', ($f['error'] ?? 0) === UPLOAD_ERR_INI_SIZE ? 'La foto es muy pesada para el servidor: mandá una más chica o una captura.' : 'Elegí la foto de la lista.');
@@ -164,14 +170,21 @@ final class FacturacionMasivaController
         return is_array($x) && isset($x['filas']) ? $x : null;
     }
 
+    /** La lista de la sesión ya no está: de vuelta a donde se cargó (pegar o foto, la que tenga el cliente). */
+    private static function listaVencida(): Response
+    {
+        $pegar = \App\Core\Modulos::activo('masiva_lista');
+        Session::flash('error', $pegar ? 'Esa lista ya no está: pegala de nuevo.' : 'Esa lista ya no está: volvé a subir la foto.');
+        return Response::redirect(url($pegar ? '/facturacion-masiva/pegar' : '/facturacion-masiva/foto'));
+    }
+
     /** Paso 2: la grilla para terminar de arreglar (columnas, cliente de cada fila, importes y qué se factura). */
     public static function lista(Request $req, array $params): Response
     {
         $token = (string) ($req->query['t'] ?? '');
         $x = self::listaEnCurso($token);
         if ($x === null) {
-            Session::flash('error', 'Esa lista ya no está: pegala de nuevo.');
-            return Response::redirect(url('/facturacion-masiva/pegar'));
+            return self::listaVencida();
         }
         return self::grillaLista($token, $x, $req->query, null);
     }
@@ -181,8 +194,7 @@ final class FacturacionMasivaController
         $token = (string) ($req->post['t'] ?? '');
         $x = self::listaEnCurso($token);
         if ($x === null) {
-            Session::flash('error', 'Esa lista ya no está: pegala de nuevo.');
-            return Response::redirect(url('/facturacion-masiva/pegar'));
+            return self::listaVencida();
         }
         $filas = [];
         foreach ((array) ($req->post['filas'] ?? []) as $i => $f) {

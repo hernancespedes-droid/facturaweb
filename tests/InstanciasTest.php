@@ -369,6 +369,52 @@ final class InstanciasTest extends DbTestCase
         $this->assertSame(200, $this->get('/listados/ventas-diarias')->status);
     }
 
+    public function testFacturacionMasivaYComprasSeVendenPorPartes(): void
+    {
+        $this->loginComo($this->crearUsuario('t_mas', 'master'));
+        Config::set('instancia', ['host' => self::HOST, 'dir' => sys_get_temp_dir()]);
+        $M = \App\Core\Modulos::class;
+        // solo la foto: la grilla de pre-facturas y la de revisión sí; la planilla y pegar la lista no (D-166)
+        Config::set('modulos', ['facturacion_masiva' => false, 'masiva_lista' => false, 'masiva_foto' => true]);
+        $this->assertSame(200, $this->get('/facturacion-masiva')->status);
+        $this->assertSame(200, $this->get('/facturacion-masiva/foto')->status);
+        $this->assertSame(404, $this->get('/facturacion-masiva/pegar')->status);
+        $this->assertSame(404, $this->get('/facturacion-masiva/planilla')->status);
+        $this->assertNull($M::apagadoPorRuta('/facturacion-masiva/lista'));
+        $this->assertTrue(\App\Core\Menu::visible('masiva'));
+        $this->assertFalse(\App\Core\Menu::visible('masiva_pegar'));
+        $this->assertStringNotContainsString('Subir una planilla', $this->get('/facturacion-masiva')->body);
+        // nada de masiva: ni la grilla
+        Config::set('modulos', ['facturacion_masiva' => false, 'masiva_lista' => false, 'masiva_foto' => false]);
+        $this->assertSame(404, $this->get('/facturacion-masiva')->status);
+        $this->assertSame(404, $this->get('/facturacion-masiva/lista')->status);
+        $this->assertFalse(\App\Core\Menu::visible('masiva'));
+        // un cliente que ya tenía la masiva (config vieja, sin las claves nuevas) sigue con pegar y foto
+        Config::set('modulos', ['facturacion_masiva' => true]);
+        $this->assertTrue($M::activo('masiva_lista') && $M::activo('masiva_foto'));
+        $this->assertSame(200, $this->get('/facturacion-masiva/pegar')->status);
+
+        // compras por partes (D-167): config vieja con compras prendido → todas las partes; el presupuesto se apaga aparte
+        Config::set('modulos', ['compras' => true]);
+        $this->assertTrue($M::activo('compras_presupuesto') && $M::activo('compras_pagos'));
+        Config::set('modulos', ['compras' => true, 'compras_presupuesto' => false, 'compras_pagos' => false]);
+        $this->assertSame(200, $this->get('/compras/centros')->status);
+        $this->assertSame(404, $this->get('/compras/presupuesto')->status);
+        $this->assertNotNull($M::apagadoPorRuta('/compras/centros/presupuesto'));
+        $this->assertSame(404, $this->get('/compras/pagos')->status);
+        $this->assertStringNotContainsString('id="presupuesto"', $this->get('/compras/centros')->body);
+        $this->assertFalse(\App\Core\Menu::visible('compras_presupuesto'));
+        $this->assertTrue(\App\Core\Menu::visible('compras_centros'));
+        // una parte sin la base no anda aunque esté tildada
+        Config::set('modulos', ['compras' => false, 'compras_qr' => true]);
+        $this->assertFalse($M::activo('compras_qr'));
+        $this->assertSame(404, $this->get('/compras/qr')->status);
+        // lo que se tilda en Instalaciones: lo heredado de la config vieja
+        $t = $M::tildados(['compras' => true, 'facturacion_masiva' => false]);
+        $this->assertTrue($t['compras_presupuesto']);
+        $this->assertFalse($t['masiva_foto']);
+    }
+
     public function testPasarAClientesMueveLaRamaEstableAlCommitDelMaster(): void
     {
         $this->tmp = sys_get_temp_dir() . '/fw_git_' . bin2hex(random_bytes(4));

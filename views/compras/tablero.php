@@ -6,6 +6,8 @@ $meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agost
 $nombreMes = $meses[(int) substr($periodo, 5, 2) - 1] . ' ' . substr($periodo, 0, 4);
 $ant = date('Y-m', strtotime($periodo . '-01 -1 month'));
 $sig = date('Y-m', strtotime($periodo . '-01 +1 month'));
+$conPres = \App\Core\Modulos::activo('compras_presupuesto'); // D-167: partes de compras que se venden aparte
+$conAnalisis = \App\Core\Modulos::activo('compras_analisis');
 $hayDatos = $t['centros'] !== [] || abs($k['deuda']) > 0.005;
 ?>
 <div class="page-head">
@@ -22,7 +24,7 @@ $hayDatos = $t['centros'] !== [] || abs($k['deuda']) > 0.005;
     <section class="card">
         <h2>Para empezar</h2>
         <ol class="pasos-inicio">
-            <?php if ($puedeCentros): ?><li>Revisá los <a href="<?= e(url('/compras/centros')) ?>">centros de costos y conceptos</a>: vienen cinco de ejemplo que podés renombrar o desactivar, y si querés cargá un presupuesto por mes.</li><?php endif; ?>
+            <?php if ($puedeCentros): ?><li>Revisá los <a href="<?= e(url('/compras/centros')) ?>">centros de costos y conceptos</a>: vienen cinco de ejemplo que podés renombrar o desactivar<?= $conPres ? ', y si querés cargá un presupuesto por mes' : '' ?>.</li><?php endif; ?>
             <li>Cargá tus <a href="<?= e(url('/compras/proveedores')) ?>">proveedores</a> con su centro y concepto habitual: así cada compra se completa sola.</li>
             <?php if ($puedeCargar): ?><li>Cargá la primera <a href="<?= e(url('/compras/nueva')) ?>">compra o gasto</a>. Este tablero se arma con lo que vayas cargando.</li><?php endif; ?>
         </ol>
@@ -36,23 +38,23 @@ $hayDatos = $t['centros'] !== [] || abs($k['deuda']) > 0.005;
         <span class="small muted"><?= (int) $k['deuda_comprobantes'] ?> comprobantes<?= $k['vencido'] > 0.005 ? ' · <span class="pill pill-mal">' . e($p($k['vencido'])) . ' vencido</span>' : '' ?></span></div>
     <div class="kpi"><span>Vence en los próximos 7 días</span><b><?= e($p($k['semana'])) ?></b>
         <span class="small"><?= (int) $k['semana_cant'] > 0 ? '<span class="pill pill-warn">' . (int) $k['semana_cant'] . ' comprobantes</span>' : '<span class="muted">Nada por vencer</span>' ?></span></div>
-    <?php if ($k['con_presupuesto'] > 0): ?>
+    <?php if ($k['con_presupuesto'] > 0 && $conPres): ?>
         <div class="kpi"><span>Centros sobre el presupuesto</span><b><?= (int) $k['sobre'] ?> de <?= (int) $k['con_presupuesto'] ?></b>
             <span class="small"><?= $k['sobre'] > 0 ? '<span class="pill pill-mal">' . e(implode(', ', $k['sobre_nombres'])) . '</span>' : '<span class="pill pill-ok">Todos dentro del presupuesto</span>' ?></span></div>
     <?php else: ?>
         <div class="kpi"><span>Compras para revisar</span><b><a href="<?= e(url('/compras/lista?estado=revisar')) ?>"><?= (int) $k['revisar'] ?></a></b>
-            <span class="small muted"><?= $puedeCentros ? 'Sin presupuesto cargado: <a href="' . e(url('/compras/centros?periodo=' . $periodo . '#presupuesto')) . '">cargalo</a> para ver el semáforo' : 'Cargadas desde el celular o marcadas para revisar' ?></span></div>
+            <span class="small muted"><?= $puedeCentros && $conPres ? 'Sin presupuesto cargado: <a href="' . e(url('/compras/centros?periodo=' . $periodo . '#presupuesto')) . '">cargalo</a> para ver el semáforo' : 'Cargadas desde el celular o marcadas para revisar' ?></span></div>
     <?php endif; ?>
 </section>
 
 <div class="graficos">
     <section class="grafico" data-graf="presupuesto">
-        <h2><?= $k['con_presupuesto'] > 0 ? 'Presupuesto contra gastado' : 'Gastado por centro' ?>, <?= e($nombreMes) ?></h2>
-        <p class="sub"><?= $k['con_presupuesto'] > 0 ? 'La marca es el presupuesto; en rojo, lo que se pasó.' : 'Cargá un presupuesto por centro para ver la marca.' ?> <a href="<?= e(url('/compras/presupuesto?periodo=' . $periodo)) ?>">Ver el detalle</a></p>
+        <h2><?= $k['con_presupuesto'] > 0 && $conPres ? 'Presupuesto contra gastado' : 'Gastado por centro' ?>, <?= e($nombreMes) ?></h2>
+        <?php if ($conPres): ?><p class="sub"><?= $k['con_presupuesto'] > 0 ? 'La marca es el presupuesto; en rojo, lo que se pasó.' : 'Cargá un presupuesto por centro para ver la marca.' ?> <a href="<?= e(url('/compras/presupuesto?periodo=' . $periodo)) ?>">Ver el detalle</a></p><?php endif; ?>
     </section>
     <section class="grafico" data-graf="centros">
         <h2>Gasto por centro, mes a mes</h2>
-        <p class="sub">Los últimos seis meses. <a href="<?= e(url('/compras/analisis')) ?>">Ver el análisis</a></p>
+        <p class="sub">Los últimos seis meses.<?php if ($conAnalisis): ?> <a href="<?= e(url('/compras/analisis')) ?>">Ver el análisis</a><?php endif; ?></p>
         <div class="leyenda"></div>
     </section>
     <section class="grafico" data-graf="ventas">
@@ -62,7 +64,7 @@ $hayDatos = $t['centros'] !== [] || abs($k['deuda']) > 0.005;
     </section>
     <section class="grafico" data-graf="conceptos">
         <h2>En qué se gastó, <?= e($nombreMes) ?></h2>
-        <p class="sub">Por concepto de gasto. <a href="<?= e(url('/compras/analisis?' . http_build_query(['agrupar' => 'concepto', 'desde' => date('01/m/Y', strtotime($periodo . '-01')), 'hasta' => date('t/m/Y', strtotime($periodo . '-01'))]))) ?>">Ver el listado</a></p>
+        <p class="sub">Por concepto de gasto.<?php if ($conAnalisis): ?> <a href="<?= e(url('/compras/analisis?' . http_build_query(['agrupar' => 'concepto', 'desde' => date('01/m/Y', strtotime($periodo . '-01')), 'hasta' => date('t/m/Y', strtotime($periodo . '-01'))]))) ?>">Ver el listado</a><?php endif; ?></p>
     </section>
 </div>
 <script type="application/json" id="datos-tablero"><?= json_encode($t, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>

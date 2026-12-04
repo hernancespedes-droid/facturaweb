@@ -103,7 +103,19 @@ $pct = static fn ($a) => rtrim(rtrim(number_format((float) $a, 2, ',', ''), '0')
     </table></div>
 <?php endif; ?>
 
-<?php if ($vigente && $puedePagar && $c['forma'] === 'C' && (float) $c['saldo'] > 0.005): ?>
+<?php if ($vigente && $puedePagar && $c['forma'] === 'C' && (float) $c['saldo'] > 0.005 && !\App\Core\Modulos::activo('compras_pagos')): ?>
+    <?php if ($c['tipo'] !== 'NC'): // sin el módulo de órdenes de pago (D-167): pago simple de la compra ?>
+    <form method="post" action="<?= e(url('/compras/pagar')) ?>" class="card form-grid grid-campos"><?= csrf_field() ?>
+        <h2>Pagar</h2>
+        <input type="hidden" name="compra" value="<?= (int) $c['id'] ?>">
+        <label class="field"><span>Medio</span><select name="medio"><?php foreach (S::MEDIOS as $k => $t): ?><option value="<?= e($k) ?>"><?= e($t) ?></option><?php endforeach; ?></select></label>
+        <label class="field"><span>Importe</span><input name="importe" value="<?= e($m($c['saldo'])) ?>" inputmode="decimal" data-decimales="2"></label>
+        <label class="field"><span>Fecha</span><input name="fecha" value="<?= e(date('d/m/Y')) ?>" inputmode="numeric" data-fecha></label>
+        <label class="field"><span>Detalle</span><input name="detalle" maxlength="120" placeholder="Banco, número de operación…"></label>
+        <div class="acciones"><button class="btn" type="submit">Registrar pago</button></div>
+    </form>
+    <?php endif; ?>
+<?php elseif ($vigente && $puedePagar && $c['forma'] === 'C' && (float) $c['saldo'] > 0.005): ?>
     <div class="card">
         <h2><?= $c['tipo'] === 'NC' ? 'Descontar en un pago' : 'Pagar' ?></h2>
         <p class="small muted"><?= $c['tipo'] === 'NC' ? 'La nota de crédito se descuenta en la próxima orden de pago a este proveedor.' : 'Se paga con una orden de pago: podés sumar otras facturas del proveedor, descontar notas de crédito y pagar con efectivo, transferencia, cheques o retenciones.' ?></p>

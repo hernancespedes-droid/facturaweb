@@ -48,7 +48,7 @@ $sig = date('Y-m', strtotime($periodo . '-01 +1 month'));
             <th class="num"><?= e($m($t['perc_iva'])) ?></th><th class="num"><?= e($m($t['perc_iibb'])) ?></th><th class="num"><?= e($m($t['perc_otras'])) ?></th><th class="num"><?= e($m($t['total'])) ?></th></tr></tfoot>
     </table></div>
 <?php endif; ?>
-<?php if ($r['filas'] !== []): $lib = \App\Modules\Compras\LibroIvaCompras::generar($periodo); $ul = url('/compras/iva/libro') . '?periodo=' . $periodo . '&archivo='; ?>
+<?php if ($r['filas'] !== [] && \App\Core\Modulos::activo('compras_arca')): $lib = \App\Modules\Compras\LibroIvaCompras::generar($periodo); $ul = url('/compras/iva/libro') . '?periodo=' . $periodo . '&archivo='; ?>
 <section class="card">
     <h2>Libro IVA Digital (compras)</h2>
     <p class="small">Los dos archivos para importar en el Portal IVA de ARCA (Libro IVA Digital → Compras → Importar): <?= (int) $lib['cantidad'] ?> comprobantes del período.

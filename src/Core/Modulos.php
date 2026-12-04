@@ -13,27 +13,58 @@ namespace App\Core;
  */
 final class Modulos
 {
-    /** @var array<string,array{nombre:string,menu:string[],rutas:string[],por_omision:bool}> */
+    /**
+     * 'grupo' ordena la lista en Instalaciones de clientes. 'requiere': submódulo que solo funciona con el otro prendido (si el otro está apagado, este también).
+     * 'hereda': si la config del cliente no dice nada de este módulo, vale lo que diga ese otro (así un cliente que ya tenía la función entera no pierde la parte
+     * que pasó a venderse aparte). Una misma ruta o una misma opción de menú puede estar en varios módulos: queda habilitada si alguno de ellos está prendido
+     * (por ejemplo, la grilla de pre-facturas sirve a la planilla, a la lista pegada y a la foto).
+     * @var array<string,array{nombre:string,menu:string[],rutas:string[],por_omision:bool,grupo?:string,requiere?:string,hereda?:string}>
+     */
     public const LISTA = [
         'cuenta_corriente' => ['nombre' => 'Cuenta corriente, recibos y cheques', 'menu' => ['ctacte', 'recibos_nuevo', 'recibos', 'imputar', 'ctacte_ajuste', 'cheques'],
-            'rutas' => ['/cuenta-corriente', '/recibos', '/cheques'], 'por_omision' => true],
+            'rutas' => ['/cuenta-corriente', '/recibos', '/cheques'], 'por_omision' => true, 'grupo' => 'Ventas y cobranzas'],
         'stock' => ['nombre' => 'Stock', 'menu' => ['stock', 'stock_movimientos', 'stock_existencias', 'stock_ventas_sin_stock', 'stock_ajuste', 'stock_transferir', 'stock_depositos'],
-            'rutas' => ['/stock'], 'por_omision' => true],
+            'rutas' => ['/stock'], 'por_omision' => true, 'grupo' => 'Stock'],
         'caja' => ['nombre' => 'Caja (turnos, arqueos, caja diaria)', 'menu' => ['caja', 'caja_turnos', 'caja_auditoria', 'caja_diaria'],
-            'rutas' => ['/caja', '/listados/caja-diaria'], 'por_omision' => true],
+            'rutas' => ['/caja', '/listados/caja-diaria'], 'por_omision' => true, 'grupo' => 'Ventas y cobranzas'],
         'listados' => ['nombre' => 'Listados (ventas, IVA ventas, Libro IVA Digital, estadística, rentabilidad y costos)', 'menu' => ['ventas_diarias', 'iva_ventas', 'libro_iva', 'estadistica', 'rentabilidad', 'lista_costos'],
-            'rutas' => ['/listados'], 'por_omision' => true],
-        'kiosco' => ['nombre' => 'Modo Kiosco', 'menu' => ['kiosco'], 'rutas' => ['/kiosco'], 'por_omision' => true],
-        'cambios' => ['nombre' => 'Cambio de mercadería', 'menu' => ['cambios'], 'rutas' => ['/cambios'], 'por_omision' => true],
-        'compras' => ['nombre' => 'Compras y centros de costos', 'menu' => ['compras', 'compras_nueva', 'compras_qr', 'compras_lista', 'compras_apagar', 'compras_pagos', 'compras_cuenta', 'compras_analisis',
-            'compras_presupuesto', 'compras_iva', 'compras_arca', 'compras_resultado', 'proveedores', 'compras_centros'], 'rutas' => ['/compras'], 'por_omision' => false],
-        // DECISIÓN D-154: la facturación masiva desde Excel llega apagada a los clientes (no todos la usan) y se prende por cliente desde el master.
-        'facturacion_masiva' => ['nombre' => 'Facturación masiva desde Excel (pre-facturas)', 'menu' => ['masiva'], 'rutas' => ['/facturacion-masiva'], 'por_omision' => false],
-        'mercadopago' => ['nombre' => 'Mercado Pago (cobros e ingresos a la cuenta)', 'menu' => ['mp', 'mp_ingresos'], 'rutas' => ['/mercadopago', '/api/v1/mercadopago'], 'por_omision' => true],
-        'agente' => ['nombre' => 'Agente de sincronización con el VFP', 'menu' => ['agente'], 'rutas' => ['/agente', '/api/v1/vfp', '/api/v1/ping'], 'por_omision' => false],
+            'rutas' => ['/listados'], 'por_omision' => true, 'grupo' => 'Ventas y cobranzas'],
+        'kiosco' => ['nombre' => 'Modo Kiosco', 'menu' => ['kiosco'], 'rutas' => ['/kiosco'], 'por_omision' => true, 'grupo' => 'Ventas y cobranzas'],
+        'cambios' => ['nombre' => 'Cambio de mercadería', 'menu' => ['cambios'], 'rutas' => ['/cambios'], 'por_omision' => true, 'grupo' => 'Ventas y cobranzas'],
+        'mercadopago' => ['nombre' => 'Mercado Pago (cobros e ingresos a la cuenta)', 'menu' => ['mp', 'mp_ingresos'], 'rutas' => ['/mercadopago', '/api/v1/mercadopago'], 'por_omision' => true, 'grupo' => 'Ventas y cobranzas'],
+        'portal' => ['nombre' => 'Portal de clientes (bajan sus facturas)', 'menu' => [], 'rutas' => ['/portal'], 'por_omision' => true, 'grupo' => 'Ventas y cobranzas'],
+
+        // DECISIÓN D-154: la facturación masiva llega apagada a los clientes y se prende por cliente desde el master.
+        // DECISIÓN D-166: sus tres formas de cargar se venden por separado. La grilla de pre-facturas (/facturacion-masiva, aprobar, modificar, eliminar)
+        // es de las tres; subir la planilla es de la primera, pegar la lista de la segunda, la foto de la tercera y la grilla de revisión de la lista de las dos últimas.
+        'facturacion_masiva' => ['nombre' => 'Subir una planilla Excel con las facturas (pre-facturas)', 'menu' => ['masiva'], 'rutas' => ['/facturacion-masiva', '/facturacion-masiva/subir', '/facturacion-masiva/planilla'],
+            'por_omision' => false, 'grupo' => 'Facturación masiva'],
+        'masiva_lista' => ['nombre' => 'Pegar la lista de clientes', 'menu' => ['masiva', 'masiva_pegar'],
+            'rutas' => ['/facturacion-masiva', '/facturacion-masiva/pegar', '/facturacion-masiva/lista'], 'por_omision' => false, 'grupo' => 'Facturación masiva', 'hereda' => 'facturacion_masiva'],
+        'masiva_foto' => ['nombre' => 'Facturar desde una foto (IA)', 'menu' => ['masiva', 'masiva_foto'],
+            'rutas' => ['/facturacion-masiva', '/facturacion-masiva/foto', '/facturacion-masiva/lista'], 'por_omision' => false, 'grupo' => 'Facturación masiva', 'hereda' => 'facturacion_masiva'],
+
+        // DECISIÓN D-167: compras se vende por partes. 'compras' es la base (proveedores, cargar compras y gastos, a pagar, centros y conceptos para clasificar, subdiario de IVA compras);
+        // las demás partes la necesitan y, si el cliente ya tenía compras, siguen prendidas hasta que se apaguen a mano.
+        'compras' => ['nombre' => 'Compras y gastos (proveedores, carga, a pagar, centros de costos, IVA compras)',
+            'menu' => ['compras', 'compras_nueva', 'compras_lista', 'compras_apagar', 'compras_iva', 'proveedores', 'compras_centros'],
+            'rutas' => ['/compras'], 'por_omision' => false, 'grupo' => 'Compras y gastos'],
+        'compras_pagos' => ['nombre' => 'Órdenes de pago y cuenta corriente de proveedores', 'menu' => ['compras_pagos', 'compras_cuenta'],
+            'rutas' => ['/compras/pagos', '/compras/proveedores/cuenta'], 'por_omision' => false, 'grupo' => 'Compras y gastos', 'requiere' => 'compras', 'hereda' => 'compras'],
+        'compras_analisis' => ['nombre' => 'Análisis de gastos y resultado del mes', 'menu' => ['compras_analisis', 'compras_resultado'],
+            'rutas' => ['/compras/analisis', '/compras/resultado'], 'por_omision' => false, 'grupo' => 'Compras y gastos', 'requiere' => 'compras', 'hereda' => 'compras'],
+        'compras_presupuesto' => ['nombre' => 'Presupuesto mensual por centro (presupuesto contra real)', 'menu' => ['compras_presupuesto'],
+            'rutas' => ['/compras/presupuesto', '/compras/centros/presupuesto', '/compras/centros/copiar'], 'por_omision' => false, 'grupo' => 'Compras y gastos',
+            'requiere' => 'compras', 'hereda' => 'compras'],
+        'compras_qr' => ['nombre' => 'Cargar la factura desde el QR', 'menu' => ['compras_qr'], 'rutas' => ['/compras/qr'], 'por_omision' => false,
+            'grupo' => 'Compras y gastos', 'requiere' => 'compras', 'hereda' => 'compras'],
+        'compras_arca' => ['nombre' => 'Mis Comprobantes de ARCA y Libro IVA Digital de compras', 'menu' => ['compras_arca'],
+            'rutas' => ['/compras/mis-comprobantes', '/compras/desde-arca', '/compras/iva/libro'], 'por_omision' => false, 'grupo' => 'Compras y gastos',
+            'requiere' => 'compras', 'hereda' => 'compras'],
+
+        'agente' => ['nombre' => 'Agente de sincronización con el VFP', 'menu' => ['agente'], 'rutas' => ['/agente', '/api/v1/vfp', '/api/v1/ping'], 'por_omision' => false, 'grupo' => 'Sistema'],
         // DECISIÓN D-76: soporte prendido por omisión en todos los clientes; se apaga por cliente desde el master.
-        'soporte' => ['nombre' => 'Tickets de soporte a O&S', 'menu' => ['soporte'], 'rutas' => ['/soporte'], 'por_omision' => true],
-        'portal' => ['nombre' => 'Portal de clientes (bajan sus facturas)', 'menu' => [], 'rutas' => ['/portal'], 'por_omision' => true],
+        'soporte' => ['nombre' => 'Tickets de soporte a O&S', 'menu' => ['soporte'], 'rutas' => ['/soporte'], 'por_omision' => true, 'grupo' => 'Sistema'],
     ];
 
     /** ¿Es una instalación de cliente? (el master no tiene 'instancia.host'). */
@@ -47,34 +78,109 @@ final class Modulos
         if (!self::esCliente() || !isset(self::LISTA[$modulo])) {
             return true;
         }
-        $v = Config::get('modulos.' . $modulo);
-        return $v === null ? self::LISTA[$modulo]['por_omision'] : (bool) $v;
+        return self::valor((array) Config::get('modulos', []), $modulo);
     }
 
-    /** Módulo de una opción del menú, o null si es del núcleo. */
+    /**
+     * Si el módulo está prendido según la sección 'modulos' de una config de cliente (la usan activo() y la pantalla de Instalaciones).
+     * @param array<string,mixed> $config
+     */
+    public static function valor(array $config, string $modulo, int $vueltas = 0): bool
+    {
+        $d = self::LISTA[$modulo] ?? null;
+        if ($d === null || $vueltas > 5) {
+            return false;
+        }
+        if (isset($d['requiere']) && !self::valor($config, $d['requiere'], $vueltas + 1)) {
+            return false;
+        }
+        $v = $config[$modulo] ?? null;
+        if ($v === null) {
+            return isset($d['hereda']) ? self::valor($config, $d['hereda'], $vueltas + 1) : $d['por_omision'];
+        }
+        return (bool) $v;
+    }
+
+    /**
+     * Lo que se tilda en Instalaciones: lo guardado o, si no dice nada, lo heredado / por omisión (sin mirar 'requiere', para que se vea qué partes eligió).
+     * @param array<string,mixed> $config @return array<string,bool>
+     */
+    public static function tildados(array $config): array
+    {
+        $out = [];
+        foreach (self::LISTA as $m => $d) {
+            $v = $config[$m] ?? null;
+            $out[$m] = $v !== null ? (bool) $v : (isset($d['hereda']) ? (bool) ($config[$d['hereda']] ?? self::LISTA[$d['hereda']]['por_omision']) : $d['por_omision']);
+        }
+        return $out;
+    }
+
+    /** @return array<string,array<string,array<string,mixed>>> módulos por grupo, para la pantalla de Instalaciones */
+    public static function porGrupo(): array
+    {
+        $out = [];
+        foreach (self::LISTA as $m => $d) {
+            $out[$d['grupo'] ?? 'Otros'][$m] = $d;
+        }
+        return $out;
+    }
+
+    /** Módulo de una opción del menú (el primero que la declara), o null si es del núcleo. */
     public static function deMenu(string $clave): ?string
     {
-        foreach (self::LISTA as $m => $d) {
-            if (in_array($clave, $d['menu'], true)) {
-                return $m;
-            }
-        }
-        return null;
+        return self::modulosDeMenu($clave)[0] ?? null;
     }
 
-    /** Módulo apagado al que pertenece la ruta, o null si se puede entrar. Gana el prefijo más largo (/listados/caja-diaria es de caja). */
+    /** @return string[] módulos que declaran la opción del menú (se ve si alguno está prendido) */
+    public static function modulosDeMenu(string $clave): array
+    {
+        $out = [];
+        foreach (self::LISTA as $m => $d) {
+            if (in_array($clave, $d['menu'], true)) {
+                $out[] = $m;
+            }
+        }
+        return $out;
+    }
+
+    /** ¿La opción del menú pertenece solo a módulos apagados? */
+    public static function menuApagado(string $clave): bool
+    {
+        $mods = self::modulosDeMenu($clave);
+        foreach ($mods as $m) {
+            if (self::activo($m)) {
+                return false;
+            }
+        }
+        return $mods !== [];
+    }
+
+    /**
+     * Módulo apagado al que pertenece la ruta, o null si se puede entrar. Gana el prefijo más largo (/listados/caja-diaria es de caja);
+     * si varios módulos declaran ese mismo prefijo, alcanza con que uno esté prendido.
+     */
     public static function apagadoPorRuta(string $path): ?string
     {
-        $mejor = null;
+        $duenos = [];
         $largo = 0;
         foreach (self::LISTA as $m => $d) {
             foreach ($d['rutas'] as $r) {
-                if (($path === $r || str_starts_with($path, $r . '/')) && strlen($r) > $largo) {
-                    $mejor = $m;
+                if ($path !== $r && !str_starts_with($path, $r . '/')) {
+                    continue;
+                }
+                if (strlen($r) > $largo) {
+                    $duenos = [$m];
                     $largo = strlen($r);
+                } elseif (strlen($r) === $largo) {
+                    $duenos[] = $m;
                 }
             }
         }
-        return $mejor !== null && !self::activo($mejor) ? $mejor : null;
+        foreach ($duenos as $m) {
+            if (self::activo($m)) {
+                return null;
+            }
+        }
+        return $duenos[0] ?? null;
     }
 }

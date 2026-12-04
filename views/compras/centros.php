@@ -37,6 +37,7 @@ foreach ($pr['filas'] as $x) {
     <button class="btn" type="submit">Agregar</button>
 </form>
 
+<?php if (\App\Core\Modulos::activo('compras_presupuesto')): // D-167: el presupuesto mensual se vende aparte ?>
 <h2 id="presupuesto">Presupuesto de <?= e(substr($periodo, 5) . '/' . substr($periodo, 0, 4)) ?></h2>
 <div class="toolbar">
     <a class="btn btn-ghost btn-sm" href="<?= e($u . '?periodo=' . $ant . '#presupuesto') ?>">‹ Mes anterior</a>
@@ -57,6 +58,7 @@ foreach ($pr['filas'] as $x) {
     <p class="small muted">Vacío o 0 = sin presupuesto. Un centro principal suma el presupuesto propio y el de sus centros de segundo nivel.</p>
     <div class="acciones"><button class="btn" type="submit">Guardar presupuesto</button></div>
 </form>
+<?php endif; ?>
 
 <h2 id="conceptos">Conceptos de gasto</h2>
 <div class="table-wrap"><table class="table table-cards">

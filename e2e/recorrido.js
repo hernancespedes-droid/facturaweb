@@ -606,8 +606,8 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     await page.screenshot({ path: path.join(CAPTURAS, 'grilla-usuarios.png') });
     // agente de sincronización: crear una clave y verla una sola vez
     await page.goto(BASE + '/agente');
-    await page.fill('input[name=nombre]', 'T e2e agente');
-    await Promise.all([page.waitForNavigation(), page.click('button:has-text("Crear clave")')]);
+    await page.fill('form[action$="/agente"] input[name=nombre]', 'T e2e agente');
+    await Promise.all([page.waitForNavigation(), page.click('form[action$="/agente"] button[type=submit]')]);
     ok(/fwk_[a-f0-9]{48}/.test(await page.textContent('.alerta-clave')), 'el agente: se muestra la clave nueva');
     await page.goto(BASE + '/agente');
     ok(!/fwk_[a-f0-9]{48}/.test(await page.textContent('body')), 'la clave no se vuelve a mostrar');
