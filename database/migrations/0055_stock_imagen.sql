@@ -1,5 +1,5 @@
--- 0.75.0: Cargar stock desde una imagen (módulo stock_imagen, D-175…D-178). Aditiva e idempotente.
--- Lo que eligió el usuario para un código o una descripción leídos (se propone la próxima vez, D-176).
+-- 0.76.0: Cargar stock desde una imagen (módulo stock_imagen, D-185…D-188). Aditiva e idempotente.
+-- Lo que eligió el usuario para un código o una descripción leídos (se propone la próxima vez, D-186).
 CREATE TABLE IF NOT EXISTS stock_imagen_alias (
   clave          VARCHAR(150) NOT NULL COMMENT 'cod:<código leído> o des:<descripción normalizada>',
   texto_original VARCHAR(150) NOT NULL DEFAULT '',

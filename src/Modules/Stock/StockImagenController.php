@@ -13,7 +13,7 @@ use App\Modules\Articulos\ArticulosController;
 use App\Modules\Auth\Auth;
 use App\Modules\Compras\ComprasService;
 
-/** Stock → Cargar stock desde una imagen (0.75.0, módulo stock_imagen, D-175…D-178). */
+/** Stock → Cargar stock desde una imagen (0.76.0, módulo stock_imagen, D-185…D-188). */
 final class StockImagenController
 {
     private const SESION = 'stock_imagen';
@@ -56,7 +56,7 @@ final class StockImagenController
         return Response::redirect(url('/stock/desde-imagen/revisar'));
     }
 
-    /** Desde «Subir facturas de compra»: los renglones ya leídos de la factura (D-178). */
+    /** Desde «Subir facturas de compra»: los renglones ya leídos de la factura (D-188). */
     public static function desdeSubida(Request $req, array $params): Response
     {
         $svc = new StockImagenService();

@@ -6,7 +6,7 @@
 use App\Modules\Compras\SubidasController;
 use App\Modules\Compras\SubidasService as S;
 
-$alStock = \App\Core\Modulos::activo('stock_imagen') && \App\Core\Modulos::activo('stock') && puede('stock.mover'); // «Al stock» (D-178)
+$alStock = \App\Core\Modulos::activo('stock_imagen') && \App\Core\Modulos::activo('stock') && puede('stock.mover'); // «Al stock» (D-188)
 $pill = ['P' => 'pill-warn', 'L' => 'pill-ok', 'E' => 'pill-mal', 'C' => '', 'D' => ''];
 $leer = array_values(array_filter(array_map('intval', explode(',', (string) ($_GET['leer'] ?? '')))));
 ?>

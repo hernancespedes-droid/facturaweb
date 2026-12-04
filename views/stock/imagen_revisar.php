@@ -1,6 +1,6 @@
 <?php
 /**
- * Stock → Cargar stock desde una imagen → revisar (0.75.0, D-175…D-178). Cada renglón: lo leído, el artículo (buscador + lupa, el usuario elige), cantidad y costo.
+ * Stock → Cargar stock desde una imagen → revisar (0.76.0, D-185…D-188). Cada renglón: lo leído, el artículo (buscador + lupa, el usuario elige), cantidad y costo.
  * @var array<string,mixed> $lote @var array<int,array<string,mixed>> $filas @var ?string $error @var array<int,string> $errores @var ?array $post
  * @var array<string,float> $saldos @var array $depositos @var bool $puedeCosto @var bool $conSubidas
  */

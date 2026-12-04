@@ -1,4 +1,4 @@
-// Stock → Cargar stock desde una imagen (0.75.0).
+// Stock → Cargar stock desde una imagen (0.76.0).
 // 1) Subir: junta «Sacar una foto» (se puede repetir, una por página) y «Elegir fotos o PDF», muestra la lista y achica las fotos grandes (2000 px, JPG)
 //    antes de mandarlas (límite de 5 MB por archivo del hosting). Sin DataTransfer se mandan como están.
 // 2) Revisar: elegir un artículo propuesto con un clic, tildar el renglón al elegir uno y mostrar el costo solo en los ingresos.

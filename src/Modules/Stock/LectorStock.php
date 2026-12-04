@@ -8,10 +8,10 @@ use App\Core\Valida;
 use App\Modules\FacturacionMasiva\LectorFoto;
 
 /**
- * Cargar stock desde una imagen (0.75.0, módulo stock_imagen): lee con IA la foto o el PDF de un remito, una factura, una nota de pedido,
+ * Cargar stock desde una imagen (0.76.0, módulo stock_imagen): lee con IA la foto o el PDF de un remito, una factura, una nota de pedido,
  * una planilla de conteo o una lista escrita a mano y devuelve los renglones (código, código de barras, descripción, cantidad, bultos, costo).
  * Pasa siempre por Core\Ia. Nada se mueve por lo que leyó: los renglones van a la grilla de revisión (StockImagenService) y el usuario elige
- * cada artículo (D-176). Las imágenes no se guardan (como en «Facturar desde una foto», D-165).
+ * cada artículo (D-186). Las imágenes no se guardan (como en «Facturar desde una foto», D-165).
  */
 final class LectorStock
 {

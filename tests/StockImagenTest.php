@@ -12,7 +12,7 @@ use App\Modules\Stock\LectorStock;
 use App\Modules\Stock\StockImagenService;
 use App\Modules\Stock\StockService;
 
-/** Cargar stock desde una imagen (0.75.0, módulo stock_imagen, D-175…D-178). */
+/** Cargar stock desde una imagen (0.76.0, módulo stock_imagen, D-185…D-188). */
 final class StockImagenTest extends ComprobantesTestCase
 {
     private int $admin;

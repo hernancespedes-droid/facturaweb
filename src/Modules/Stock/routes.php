@@ -20,7 +20,7 @@ return function (Router $r): void {
     $r->post('/stock/ajuste', Guard::permiso('stock.mover', [C::class, 'ajuste']));
     $r->get('/stock/transferir', Guard::permiso('stock.mover', [C::class, 'transferirForm']));
     $r->post('/stock/transferir', Guard::permiso('stock.mover', [C::class, 'transferir']));
-    // Cargar stock desde una imagen (0.75.0, módulo stock_imagen, D-175…D-178): mueve stock, así que pide stock.mover
+    // Cargar stock desde una imagen (0.76.0, módulo stock_imagen, D-185…D-188): mueve stock, así que pide stock.mover
     $r->get('/stock/desde-imagen', Guard::permiso('stock.mover', [I::class, 'index']));
     $r->post('/stock/desde-imagen', Guard::permiso('stock.mover', [I::class, 'leer']));
     $r->get('/stock/desde-imagen/revisar', Guard::permiso('stock.mover', [I::class, 'revisar']));

@@ -10,16 +10,16 @@ use App\Modules\Compras\SubidasService;
 use PDO;
 
 /**
- * Cargar stock desde una imagen (0.75.0, módulo stock_imagen, D-175…D-178).
+ * Cargar stock desde una imagen (0.76.0, módulo stock_imagen, D-185…D-188).
  *
  * Una carga es un «lote» que vive en la sesión mientras se revisa: lo leído de la imagen (LectorStock) o de una factura subida
  * (compras_subidas.lectura), con el artículo reconocido de cada renglón (CoincidenciasArticulos). Al grabar, todo se mueve en una sola
  * transacción con origen IMAGEN y un mismo grupo, y queda registrado en stock_cargas_imagen.
  *
- * DECISIÓN D-175: la pantalla usa el permiso de siempre para mover stock (stock.mover); el costo, solo con articulos.precios.
- * DECISIÓN D-177: dos formas, como el «Ingreso» y el «Ajuste» manuales: «Ingreso» suma lo leído (remito, factura, lo que llegó) y «Conteo»
+ * DECISIÓN D-185: la pantalla usa el permiso de siempre para mover stock (stock.mover); el costo, solo con articulos.precios.
+ * DECISIÓN D-187: dos formas, como el «Ingreso» y el «Ajuste» manuales: «Ingreso» suma lo leído (remito, factura, lo que llegó) y «Conteo»
  *   deja el stock del depósito en lo contado (planilla de inventario). En conteo un artículo no puede estar en dos renglones.
- * DECISIÓN D-178: desde «Subir facturas de compra», «Al stock» arma la carga con los renglones ya leídos (sin volver a pagar la IA). El costo se
+ * DECISIÓN D-188: desde «Subir facturas de compra», «Al stock» arma la carga con los renglones ya leídos (sin volver a pagar la IA). El costo se
  *   propone solo de una factura A (el unitario es sin IVA); de una B o C queda vacío. Se avisa si esa factura ya se pasó al stock.
  */
 final class StockImagenService
@@ -61,7 +61,7 @@ final class StockImagenService
     }
 
     /**
-     * La lectura de una factura de «Subir facturas de compra», con la forma de LectorStock (D-178).
+     * La lectura de una factura de «Subir facturas de compra», con la forma de LectorStock (D-188).
      * @return array{ok:bool,error?:string,lectura?:array<string,mixed>,nombre?:string,ya?:array<string,mixed>|null}
      */
     public function lecturaDeSubida(int $id): array

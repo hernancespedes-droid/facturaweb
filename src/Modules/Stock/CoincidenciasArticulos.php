@@ -10,7 +10,7 @@ use PDO;
 /**
  * Reconoce el artículo de cada renglón leído de una imagen («Yerba mate 500 g», código del proveedor «PR-4471», EAN…).
  *
- * DECISIÓN D-176 (Claude, a confirmar por Hernán): cómo se reconoce, igual que los clientes de la lista pegada (D-161).
+ * DECISIÓN D-186 (Claude, a confirmar por Hernán): cómo se reconoce, igual que los clientes de la lista pegada (D-161).
  *  1. Lo que ya se eligió antes para ese código o esa descripción (stock_imagen_alias) → ese artículo («recordado»).
  *  2. Código, código de barras (EAN-13, DUN-14) o SKU igual a uno solo de los artículos activos → ese («por código»).
  *  3. Si no, parecido por palabras de la descripción: uno claramente mejor queda propuesto «parecido: revisalo»; varios parecidos se muestran

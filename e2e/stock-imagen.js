@@ -1,4 +1,4 @@
-// Recorrido de navegador: Stock → Cargar stock desde una imagen (0.75.0, D-175…D-178).
+// Recorrido de navegador: Stock → Cargar stock desde una imagen (0.76.0, D-185…D-188).
 //   node e2e/stock-imagen.js   levanta su propio servidor en el puerto 8093 con IA_MODO=simulado (la IA devuelve un remito fijo de cuatro renglones)
 //   E2E_CAPTURAS=<carpeta> guarda capturas (escritorio y celular).
 // Se sube una foto, la grilla muestra cada renglón con su artículo (por código, por código de barras, parecido, sin coincidencias), se elige uno de la

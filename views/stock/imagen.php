@@ -1,6 +1,6 @@
 <?php
 /**
- * Stock → Cargar stock desde una imagen (0.75.0, D-175…D-178).
+ * Stock → Cargar stock desde una imagen (0.76.0, D-185…D-188).
  * @var bool $disponible @var array $depositos @var int $principal @var bool $activo @var ?array $lote @var array<int,array<string,mixed>> $ultimas
  */
 use App\Modules\Stock\StockImagenService as S;
