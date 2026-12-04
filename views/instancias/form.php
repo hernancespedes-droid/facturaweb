@@ -33,12 +33,7 @@ $v = static fn (string $k, string $def = ''): string => e((string) ($datos[$k] ?
 
     <section class="card">
         <h2>Módulos que contrata</h2>
-        <input type="hidden" name="modulos_enviados" value="1">
-        <div class="grid-2">
-        <?php foreach (\App\Core\Modulos::LISTA as $k => $m): ?>
-            <label><input type="checkbox" name="modulos[<?= e($k) ?>]" value="1" <?= !empty($datos['modulos'][$k]) ? 'checked' : '' ?>> <?= e($m['nombre']) ?></label>
-        <?php endforeach; ?>
-        </div>
+        <?php require __DIR__ . '/_modulos.php'; ?>
         <p class="small muted">Facturación, clientes, artículos, tablas y ARCA van siempre. Se cambian después desde «Administrar».</p>
     </section>
 

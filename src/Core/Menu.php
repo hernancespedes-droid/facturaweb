@@ -28,6 +28,8 @@ final class Menu
         $o['comprobantes_nc'] = ['texto' => 'Nueva nota de crédito', 'ruta' => '/comprobantes/nuevo?tipo=NC', 'permiso' => 'comprobantes.emitir', 'grupo' => 'Facturación'];
         $o['comprobantes_nd'] = ['texto' => 'Nueva nota de débito', 'ruta' => '/comprobantes/nuevo?tipo=ND', 'permiso' => 'comprobantes.emitir', 'grupo' => 'Facturación'];
         $o['masiva'] = ['texto' => 'Facturación masiva', 'ruta' => '/facturacion-masiva', 'permiso' => 'comprobantes.masiva', 'grupo' => 'Facturación'];
+        $o['masiva_pegar'] = ['texto' => 'Facturar pegando una lista', 'ruta' => '/facturacion-masiva/pegar', 'permiso' => 'comprobantes.masiva', 'grupo' => 'Facturación'];
+        $o['masiva_foto'] = ['texto' => 'Facturar desde una foto', 'ruta' => '/facturacion-masiva/foto', 'permiso' => 'comprobantes.masiva', 'grupo' => 'Facturación'];
         $o['comprobantes'] = ['texto' => 'Comprobantes', 'ruta' => '/comprobantes', 'permiso' => 'comprobantes.ver', 'grupo' => 'Facturación'];
         $o['ctacte'] = ['texto' => 'Cuenta corriente', 'ruta' => '/cuenta-corriente', 'permiso' => 'ctacte.ver', 'grupo' => 'Cuenta corriente'];
         $o['recibos_nuevo'] = ['texto' => 'Nuevo recibo', 'ruta' => '/recibos/nuevo', 'permiso' => 'ctacte.cobrar', 'grupo' => 'Cuenta corriente'];
@@ -130,6 +132,7 @@ final class Menu
         'engranaje' => '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/>',
         'llave' => '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M18 5l2 2"/>',
         'subir' => '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v5h16v-5"/>',
+        'camara' => '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
         'sincronizar' => '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 21v-5h-5"/>',
         'edificio' => '<path d="M3 21h18M5 18v-8M10 18v-8M14 18v-8M19 18v-8"/><path d="M2 10l10-6 10 6z"/>',
         'sobre' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
@@ -148,7 +151,7 @@ final class Menu
     private const ICONO = [
         'inicio' => 'inicio', 'clientes' => 'usuario', 'articulos' => 'caja_art', 'articulos_precios' => 'etiqueta', 'articulos_actualizacion' => 'tendencia',
         'comprobantes_fc' => 'doc_mas', 'comprobantes_pr' => 'portapapeles', 'kiosco' => 'carrito', 'cambios' => 'cambio',
-        'comprobantes_nc' => 'doc_menos', 'comprobantes_nd' => 'doc_mas', 'comprobantes' => 'docs', 'masiva' => 'subir', 'mp_ingresos' => 'ingreso', 'mp' => 'celular',
+        'comprobantes_nc' => 'doc_menos', 'comprobantes_nd' => 'doc_mas', 'comprobantes' => 'docs', 'masiva' => 'subir', 'masiva_pegar' => 'lista', 'masiva_foto' => 'camara', 'mp_ingresos' => 'ingreso', 'mp' => 'celular',
         'ctacte' => 'billetera', 'recibos_nuevo' => 'doc_mas', 'recibos' => 'ticket', 'imputar' => 'enlace', 'ctacte_ajuste' => 'ajustes', 'cheques' => 'billete',
         'caja' => 'caja', 'caja_turnos' => 'reloj', 'caja_auditoria' => 'escudo',
         'caja_diaria' => 'calendario', 'ventas_diarias' => 'tendencia', 'iva_ventas' => 'porcentaje', 'libro_iva' => 'libro',
@@ -196,11 +199,13 @@ final class Menu
         if (($clave === 'mp' || $clave === 'mp_ingresos') && !\App\Modules\MercadoPago\MercadoPago::activo()) {
             return false; // Mercado Pago se enciende en config/local.php
         }
+        if ($clave === 'masiva_foto' && !\App\Modules\FacturacionMasiva\LectorFoto::disponible()) {
+            return false; // la lectura de fotos necesita la sección «ia» en la config
+        }
         if ($clave === 'cambios' && !\App\Modules\Cambios\CambiosService::habilitado()) {
             return false; // el modo ticket de cambio se enciende en Parámetros
         }
-        $modulo = Modulos::deMenu($clave);
-        if ($modulo !== null && !Modulos::activo($modulo)) {
+        if (Modulos::menuApagado($clave)) {
             return false; // módulo apagado para este cliente desde el sitio master
         }
         if ($clave === 'instancias') {

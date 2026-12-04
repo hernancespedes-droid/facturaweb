@@ -14,14 +14,20 @@ $pendientes = array_filter($filas, static fn ($p) => $p['estado'] === 'pendiente
 $listas = array_filter($pendientes, static fn ($p) => (string) $p['errores'] === '');
 $sumaListas = array_sum(array_map(static fn ($p) => (float) $p['total'], $listas));
 $hoy = date('Y-m-d');
+// D-166: cada forma de cargar es un módulo aparte; la grilla de pre-facturas es de las tres.
+$conPlanilla = \App\Core\Modulos::activo('facturacion_masiva');
+$conLista = \App\Core\Modulos::activo('masiva_lista');
+$conFoto = \App\Core\Modulos::activo('masiva_foto') && \App\Modules\FacturacionMasiva\LectorFoto::disponible();
 ?>
 <div class="page-head">
     <div><p class="eyebrow">Facturación · <?= e($etiquetaArca) ?></p><h1>Facturación masiva</h1></div>
-    <div class="acciones"><a class="btn" href="<?= e(url('/facturacion-masiva/pegar')) ?>">Pegar lista de clientes</a>
-        <?php if (\App\Modules\FacturacionMasiva\LectorFoto::disponible()): ?><a class="btn" href="<?= e(url('/facturacion-masiva/pegar')) ?>#foto">Desde una foto</a><?php endif; ?>
-        <a class="btn btn-ghost" href="<?= e(url('/facturacion-masiva/planilla')) ?>">Bajar planilla modelo</a></div>
+    <div class="acciones">
+        <?php if ($conLista): ?><a class="btn" href="<?= e(url('/facturacion-masiva/pegar')) ?>">Pegar lista de clientes</a><?php endif; ?>
+        <?php if ($conFoto): ?><a class="btn" href="<?= e(url('/facturacion-masiva/foto')) ?>">Desde una foto</a><?php endif; ?>
+        <?php if ($conPlanilla): ?><a class="btn btn-ghost" href="<?= e(url('/facturacion-masiva/planilla')) ?>">Bajar planilla modelo</a><?php endif; ?></div>
 </div>
 
+<?php if ($conPlanilla): ?>
 <details class="card" <?= $filas === [] ? 'open' : '' ?>>
     <summary><b>Subir una planilla con facturas</b> <span class="small muted">— quedan como pre-facturas: no descuentan stock, no van a la caja ni a la cuenta corriente y no van a ARCA hasta que las apruebes.</span></summary>
     <form method="post" action="<?= e(url('/facturacion-masiva/subir')) ?>" enctype="multipart/form-data" class="form-grid" id="form-masiva-subir"><?= csrf_field() ?>
@@ -48,6 +54,7 @@ $hoy = date('Y-m-d');
         <div class="acciones"><button class="btn" type="submit">Subir y armar las pre-facturas</button></div>
     </form>
 </details>
+<?php endif; ?>
 
 <form method="get" action="<?= e(url('/facturacion-masiva')) ?>" class="toolbar filtros">
     <select name="estado" aria-label="Estado"><?php foreach (['' => 'Pendientes', 'emitidas' => 'Facturadas', 'todas' => 'Todas'] as $k => $t): ?>
@@ -59,7 +66,7 @@ $hoy = date('Y-m-d');
 </form>
 
 <?php if ($filas === []): ?>
-    <p class="muted vacio"><?= ($f['estado'] ?? '') === '' ? 'No hay pre-facturas pendientes. Subí una planilla para cargarlas.' : 'No hay pre-facturas para ese filtro.' ?></p>
+    <p class="muted vacio"><?= ($f['estado'] ?? '') === '' ? 'No hay pre-facturas pendientes.' . ($conPlanilla ? ' Subí una planilla para cargarlas.' : '') : 'No hay pre-facturas para ese filtro.' ?></p>
 <?php else: ?>
 <form method="post" action="<?= e(url('/facturacion-masiva/procesar')) ?>" id="form-masiva" data-masiva data-url-procesar="<?= e(url('/facturacion-masiva/procesar')) ?>"
       data-url-comprobante="<?= e(url('/comprobantes')) ?>"><?= csrf_field() ?>

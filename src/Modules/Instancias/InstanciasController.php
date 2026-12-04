@@ -96,10 +96,7 @@ final class InstanciasController
         }
         $m = (array) ($c['mail'] ?? []);
         $sus = (array) ($c['suscripcion'] ?? []);
-        $mods = [];
-        foreach (\App\Core\Modulos::LISTA as $k => $d) {
-            $mods[$k] = ($c['modulos'][$k] ?? $d['por_omision']) ? '1' : '';
-        }
+        $mods = array_map(static fn (bool $b) => $b ? '1' : '', \App\Core\Modulos::tildados((array) ($c['modulos'] ?? [])));
         $datos = ['suscripcion' => (string) ($sus['estado'] ?? 'activa'), 'suscripcion_mensaje' => (string) ($sus['mensaje'] ?? ''),
             'sin_emision_desde' => (string) ($sus['sin_emision_desde'] ?? ''), 'bloqueo_desde' => (string) ($sus['bloqueo_desde'] ?? ''), 'modulos' => $mods,
             'efectivo' => Suscripcion::estado($sus),'afip_modo' => (string) ($c['afip']['modo'] ?? 'interno'), 'afip_config' => (string) ($c['afip']['config'] ?? ''),

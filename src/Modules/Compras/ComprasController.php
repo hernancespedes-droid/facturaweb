@@ -49,8 +49,12 @@ final class ComprasController
     public static function tablero(Request $req, array $params): Response
     {
         $periodo = self::periodo($req);
+        $t = ComprasListados::tablero($periodo);
+        if (!\App\Core\Modulos::activo('compras_presupuesto')) { // D-167: sin el presupuesto contratado, el gráfico queda en «gastado por centro»
+            $t['presupuesto'] = array_map(static fn (array $x) => ['presupuesto' => 0] + $x, $t['presupuesto']);
+        }
         return Response::html(View::render('compras/tablero', ['title' => 'Tablero de compras', 'nav' => 'compras', 'periodo' => $periodo,
-            't' => ComprasListados::tablero($periodo), 'puedeCargar' => Auth::puede('compras.cargar'), 'puedeCentros' => Auth::puede('compras.centros')]));
+            't' => $t, 'puedeCargar' => Auth::puede('compras.cargar'), 'puedeCentros' => Auth::puede('compras.centros')]));
     }
 
     // ------------------------------------------------------------------ compras cargadas

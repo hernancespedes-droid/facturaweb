@@ -252,9 +252,12 @@ final class MasivaListaTest extends ComprobantesTestCase
     public function testPantallaDesdeUnaFotoEnModoSimulado(): void
     {
         $this->loginComo($this->crearUsuario('t_adm', 'admin'));
-        $this->assertStringNotContainsString('Desde una foto', $this->get('/facturacion-masiva/pegar')->body, 'apagado: no se ofrece');
+        $this->assertStringNotContainsString('Desde una foto', $this->get('/facturacion-masiva')->body, 'apagado: no se ofrece');
+        $this->assertStringContainsString('no está activada', $this->get('/facturacion-masiva/foto')->body);
+        $this->assertStringNotContainsString('data-masiva-foto', $this->get('/facturacion-masiva/pegar')->body, 'la foto tiene su propia pantalla (D-166)');
         Config::set('ia', ['modo' => 'simulado', 'clave' => '', 'modelo' => '']);
-        $this->assertStringContainsString('Desde una foto', $this->get('/facturacion-masiva/pegar')->body);
+        $this->assertStringContainsString('Desde una foto', $this->get('/facturacion-masiva')->body);
+        $this->assertStringContainsString('data-masiva-foto', $this->get('/facturacion-masiva/foto')->body);
         $f = $this->foto();
         $r = $this->app->handle(Request::make('POST', '/facturacion-masiva/foto', [Csrf::CAMPO => Csrf::token()], [],
             ['foto' => ['name' => 'lista.png', 'tmp_name' => $f, 'size' => filesize($f), 'error' => UPLOAD_ERR_OK, 'type' => 'image/png']]));
@@ -272,6 +275,6 @@ final class MasivaListaTest extends ComprobantesTestCase
         $mal = $this->app->handle(Request::make('POST', '/facturacion-masiva/foto', [Csrf::CAMPO => Csrf::token()], [],
             ['foto' => ['name' => 'IMG_1.HEIC', 'tmp_name' => $txt, 'size' => 4, 'error' => UPLOAD_ERR_OK, 'type' => 'image/heic']]));
         $this->assertSame(302, $mal->status);
-        $this->assertTrue(str_ends_with((string) ($mal->headers['Location'] ?? ''), '/facturacion-masiva/pegar'));
+        $this->assertTrue(str_ends_with((string) ($mal->headers['Location'] ?? ''), '/facturacion-masiva/foto'));
     }
 }

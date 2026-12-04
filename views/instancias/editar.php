@@ -52,12 +52,7 @@ $cliente = (int) ($info['cliente'] ?? 0);
 
     <section class="card">
         <h2>Módulos</h2>
-        <input type="hidden" name="modulos_enviados" value="1">
-        <div class="grid-2">
-        <?php foreach (\App\Core\Modulos::LISTA as $k => $m): ?>
-            <label><input type="checkbox" name="modulos[<?= e($k) ?>]" value="1" <?= !empty($datos['modulos'][$k]) ? 'checked' : '' ?>> <?= e($m['nombre']) ?></label>
-        <?php endforeach; ?>
-        </div>
+        <?php require __DIR__ . '/_modulos.php'; ?>
     </section>
 
     <section class="card">

@@ -1703,3 +1703,7 @@ tr.mp-no-visto td { background: color-mix(in srgb, var(--ok) 10%, transparent); 
 .masiva-avance progress { width: min(320px, 100%); accent-color: var(--brand); }
 [data-lista-candidatos] { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
 [data-masiva-filas] [data-picker] { min-width: 220px; }
+
+/* Instalaciones de clientes: módulos agrupados (D-166, D-167) */
+.modulos-grupo { font-size: .95rem; margin: 1rem 0 .4rem; color: var(--brand); }
+.modulos-grupo:first-of-type { margin-top: .2rem; }

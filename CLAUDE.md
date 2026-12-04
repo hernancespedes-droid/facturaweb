@@ -63,6 +63,14 @@ igual sin SA/SRL → parecido por palabras, D-161, D-162). Vista `views/masiva/l
 + notas + si es neto, y se guardan en la misma lista de sesión con `columnas`/`notas`/`precio`. La grilla suma la columna **Concepto** (`Preparacion::filas(..., $colConcepto)`; en `confirmar` el concepto de la fila
 va como descripción del renglón). `public/assets/masiva-foto.js` achica la foto en el navegador. e2e: `e2e/masiva-foto.js` (IA simulada).
 
+## Módulos que se venden aparte (0.71.0)
+
+`Core\Modulos::LISTA` con `grupo` (cómo se agrupan en Instalaciones, `views/instancias/_modulos.php`), `requiere` (parte que necesita otro módulo) y `hereda` (sin dato en la config del cliente vale lo del otro:
+así un cliente viejo no pierde lo que ya tenía). Una ruta o una opción de menú puede estar en varios módulos: se entra si alguno está prendido (gana el prefijo más largo).
+Facturación masiva = `facturacion_masiva` (planilla) + `masiva_lista` (pegar) + `masiva_foto` (`/facturacion-masiva/foto`, página propia), D-166; compras = `compras` + `compras_pagos`, `compras_analisis`,
+`compras_presupuesto`, `compras_qr`, `compras_arca`, D-167. **Parte nueva para vender aparte (subir facturas de compra, stock desde una imagen…): entrada nueva en `LISTA` con su grupo, y los enlaces
+que llevan a ella con `Modulos::activo()`.**
+
 ## Descargar el agente (0.69.0)
 
 Sistema → Agente → «Descargar el agente» (`/agente/descargar`, `agente.administrar`, D-164): `Agente/PaqueteAgente::zip()` arma `FacturaWebAgente.zip` con los archivos de `agente-windows/` y `vfp-importador/`

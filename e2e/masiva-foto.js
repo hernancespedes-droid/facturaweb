@@ -45,6 +45,7 @@ async function login(page, usuario) {
       (991032, 'E2E FOTO BECHER SA', NULL, 'CALLE 3', 'CABA', 1, NULL, 2, NULL)");
     $pdo->exec("DELETE FROM prefacturas WHERE cliente BETWEEN 991030 AND 991039");
     $pdo->exec("DELETE FROM prefacturas_alias WHERE cliente BETWEEN 991030 AND 991039");
+    $pdo->exec("DELETE FROM configuracion WHERE clave = 'interno.masiva_preparar'"); // lo que dejó e2e/masiva-lista.js (un artículo que ya no está)
   `);
   const browser = await chromium.launch();
   const errores = [];
@@ -54,7 +55,7 @@ async function login(page, usuario) {
     page.on('pageerror', e => errores.push(e.message));
     await login(page, 'e2e_admin');
     await page.goto(BASE + '/facturacion-masiva');
-    await Promise.all([page.waitForNavigation(), page.click('a:has-text("Desde una foto")')]);
+    await Promise.all([page.waitForNavigation(), page.click('.page-head a:has-text("Desde una foto")')]);
     await page.setInputFiles('[data-foto-archivo]', FOTO);
     ok(await page.isVisible('[data-foto-vista]'), 'muestra la vista previa de la foto');
     if (CAPTURAS) await page.screenshot({ path: path.join(CAPTURAS, 'foto-1.png'), fullPage: true });
@@ -100,7 +101,7 @@ async function login(page, usuario) {
     const pc = await cel.newPage();
     pc.on('pageerror', e => errores.push(e.message));
     await login(pc, 'e2e_admin');
-    await pc.goto(BASE + '/facturacion-masiva/pegar#foto');
+    await pc.goto(BASE + '/facturacion-masiva/foto');
     await pc.setInputFiles('[data-foto-archivo]', FOTO);
     await Promise.all([pc.waitForNavigation(), pc.click('[data-foto-enviar]')]);
     ok(pc.url().includes('/facturacion-masiva/lista?t='), 'celular: sube la foto y pasa a la grilla');
