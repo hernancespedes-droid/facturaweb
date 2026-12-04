@@ -294,5 +294,5 @@ Pendiente: que Hernán cargue la clave en `config/local.php` del master y lo pru
 
 ## Módulos aparte: foto, pegar lista y compras por partes (0.71.0, 04/12/2026)
 Pedido de Hernán: vender «facturar desde una foto» y «pegar lista de clientes» como módulos aparte (página propia cada uno) y lo mismo con compras y gastos (por ejemplo el presupuesto).
-Instalaciones → Módulos agrupados; facturación masiva en tres (D-166) y compras en base + cinco partes (D-167); los clientes que ya tenían todo lo conservan. Nota `docs/entregas/0.71.0-modulos-por-separado.md`.
+Instalaciones → Módulos agrupados; facturación masiva en tres (D-166) y compras en base + cinco partes (D-167); los clientes que ya tenían todo lo conservan. D-166 y D-167 aprobadas por Hernán el 04/12/2026 (el presupuesto que se vende aparte es el de compras, no el Presupuesto de venta). Nota `docs/entregas/0.71.0-modulos-por-separado.md`.
 Próximo anunciado por Hernán: **subir las facturas de compra del cliente** y **cargar stock desde una imagen**, cada uno como módulo aparte (misma mecánica).
