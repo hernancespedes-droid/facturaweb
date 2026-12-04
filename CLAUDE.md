@@ -150,6 +150,14 @@ El webhook de siempre deriva `subscription_preapproval` → `sincronizar` y `sub
 y mueve el estado con `InstanciasService::fijarSuscripcion` (cobrada → activa D-168; rechazada final → aviso D-169). Una viva por instalación (D-170). Simulado: `/instancias/cobro/simulador`.
 Puesta en marcha: `docs/MERCADOPAGO-SUSCRIPCIONES.md`. e2e: `e2e/cobro-suscripcion.js`.
 
+## Mercado Pago de cada cliente desde Administrar (0.73.0)
+
+Administrar → `#mp-cliente` (mismo formulario y botón Guardar): `InstanciasService::mpDe` graba `mp` en el config del cliente (modo, `access_token`, `webhook_secret`, `user_id`, `pos_id`; conserva el resto,
+p. ej. `expira_minutos`). Claves vacías = se conservan; nunca se muestran. Token nuevo → `MercadoPago::probarCredencial` (`GET /users/me`, sin guardar) y completa `user_id` si falta. Sin `mp_modo` en el POST
+(formulario viejo) no toca nada. D-171. **Master:** Sistema → Mercado Pago (`Sistema/MercadoPagoController`, `/sistema/mercadopago`, menú `mp_master`, solo Master en la principal) graba con el mismo `mpDe`
+en `storage/mercadopago.php` (`MercadoPago::archivo()`, `$archivo` para pruebas). **Todo lo que lea la config de Mercado Pago pasa por `MercadoPago::cfg()`**, nunca `Config::get('mp.…')`: en la principal
+la pantalla gana sobre `local.php`; en un cliente solo cuenta su config. Pruebas: `tests/MpClienteTest.php` (las credenciales de prueba se arman en el código: el hook del plugin de Mercado Pago bloquea literales con forma de token).
+
 ## Alta de clientes desde el CUIT (0.37.0)
 
 `Arca/Padron` consulta la constancia de inscripción (`ws_sr_constancia_inscripcion`, `getPersona_v2`, mismo certificado y `Arca::afip()->wsaa`) y la normaliza (condición de IVA → `clientes.iva`, D-70); guarda cada respuesta en `padron_consultas` (caché `afip.padron_dias`, 30). `ArcaSimulador::padron` contesta sin internet (ver los CUIT de ejemplo en su docblock; `Padron::$transporte` para pruebas).

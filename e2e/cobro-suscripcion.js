@@ -48,9 +48,13 @@ async function login(page, usuario) {
     page.on('dialog', d => d.accept());
 
     await login(page, 'e2e_master');
+    await page.goto(BASE + '/sistema/mercadopago');
+    ok(await page.locator('[data-mp-url-webhook]').count() === 1 && await page.locator('select[name=mp_modo]').count() === 1, 'Sistema → Mercado Pago del master');
+    await page.screenshot({ path: path.join(CAPTURAS, 'mp-master.png'), fullPage: true });
     await page.goto(BASE + '/instancias/editar?host=' + inst.host);
     const seccion = page.locator('#cobro-mp');
     ok(await seccion.count() === 1, 'Administrar tiene «Cobro con Mercado Pago»');
+    ok((await page.textContent('#mp-cliente [data-mp-url-webhook]')).includes(inst.host + '/api/v1/mercadopago/webhook'), 'Administrar tiene «Mercado Pago del cliente» con su URL de notificaciones');
     await seccion.locator('input[name=mail]').fill('cliente@ejemplo.com');
     await seccion.locator('input[name=importe]').fill('15000');
     await Promise.all([page.waitForNavigation(), seccion.locator('[data-mp-subscription-cta]').click()]);
@@ -81,6 +85,8 @@ async function login(page, usuario) {
     const movil = await browser.newContext({ ...devices['Pixel 7'] });
     const p2 = await movil.newPage();
     await login(p2, 'e2e_master');
+    await p2.goto(BASE + '/sistema/mercadopago');
+    ok(await sinDesborde(p2), 'celular: Sistema → Mercado Pago no se desborda');
     await p2.goto(BASE + '/instancias/editar?host=' + inst.host + '#cobro-mp');
     ok(await sinDesborde(p2), 'celular: la pantalla no se desborda');
     await p2.locator('#cobro-mp').screenshot({ path: path.join(CAPTURAS, 'cobro-suscripcion-celular.png') });

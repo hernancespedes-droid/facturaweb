@@ -101,7 +101,8 @@ final class InstanciasController
             'sin_emision_desde' => (string) ($sus['sin_emision_desde'] ?? ''), 'bloqueo_desde' => (string) ($sus['bloqueo_desde'] ?? ''), 'modulos' => $mods,
             'efectivo' => Suscripcion::estado($sus),'afip_modo' => (string) ($c['afip']['modo'] ?? 'interno'), 'afip_config' => (string) ($c['afip']['config'] ?? ''),
             'licencia' => !empty($c['licencia']['exigir']) ? '1' : '', 'mail_host' => $m['host'] ?? '', 'mail_port' => (string) ($m['port'] ?? 587),
-            'mail_secure' => $m['secure'] ?? 'tls', 'mail_user' => $m['user'] ?? '', 'mail_from' => $m['from'] ?? '', 'mail_from_name' => $m['from_name'] ?? ''];
+            'mail_secure' => $m['secure'] ?? 'tls', 'mail_user' => $m['user'] ?? '', 'mail_from' => $m['from'] ?? '', 'mail_from_name' => $m['from_name'] ?? '',
+            'mp_modo' => (string) ($c['mp']['modo'] ?? 'apagado'), 'mp_user_id' => (string) ($c['mp']['user_id'] ?? ''), 'mp_pos_id' => (string) ($c['mp']['pos_id'] ?? '')];
         return self::editarVista($host, $datos, [], (string) ($m['pass'] ?? '') !== '');
     }
 
@@ -135,7 +136,7 @@ final class InstanciasController
         Session::forget('mp_sus_datos');
         return Response::html(View::render('instancias/editar', ['title' => 'Editar ' . $host, 'nav' => 'instancias', 'host' => $host, 'datos' => $datos,
             'errores' => $errores, 'tieneClaveMail' => $tieneClaveMail, 'mpSuscripcion' => $sus, 'mpCuotas' => $sus !== null ? $cobro->cuotas((int) $sus['id']) : [],
-            'mpErrores' => $mpErr, 'mpDatos' => $mpDat, 
+            'mpErrores' => $mpErr, 'mpDatos' => $mpDat, 'mpCliente' => (array) (InstanciasService::config($host)['mp'] ?? []),
             'rutaAfipSugerida' => InstanciasService::raiz() . '/' . $host . '/afip/config_afip.php',
             'info' => json_decode((string) @file_get_contents(InstanciasService::raiz() . '/' . $host . '/info.json'), true) ?: []]), $status);
     }

@@ -302,3 +302,8 @@ Pedido de Hernán: integrar Mercado Pago para cobrar la suscripción de FacturaW
 con su importe; el cliente adhiere la tarjeta en el link de Mercado Pago y se debita solo cada mes). En el master, Administrar → «Cobro con Mercado Pago». Cuota cobrada → Activa (D-168);
 rechazada final → Aviso (D-169); una viva por cliente (D-170). Falta: que Hernán cree la aplicación en el panel de Mercado Pago, cargue `mp.access_token`/`mp.webhook_secret` en el master,
 configure los webhooks y haga la primera prueba real (`docs/MERCADOPAGO-SUSCRIPCIONES.md`). La factura de la suscripción todavía se hace a mano con «Facturarle».
+
+## Mercado Pago de cada cliente desde Administrar (0.73.0, 04/12/2026)
+
+Pedido de Hernán: cargar las credenciales de Mercado Pago de los clientes sin entrar al hosting. Administrar → «Mercado Pago del cliente» (modo, Access Token probado contra Mercado Pago, clave secreta,
+id de cuenta, caja del QR; las claves no se muestran). D-171 aprobada. El master las carga en Sistema → Mercado Pago (`storage/mercadopago.php`, gana sobre `config/local.php`).
