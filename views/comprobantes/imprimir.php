@@ -52,6 +52,7 @@ $f = static fn (float $v, int $dec = 2): string => number_format($v, $dec, ',', 
         .estado .prueba { margin-top: 2mm; font-weight: 700; color: #b00020; }
         .estado b { display: block; font-size: 17px; letter-spacing: .5px; }
         .copia { text-align: right; font-weight: 700; letter-spacing: 3px; font-size: 11px; margin-top: 3mm; }
+        .acciones a.volver { background: #16a34a; }
         @media print { body { background: #fff; } .acciones { display: none; } .hoja { margin: 0; width: auto; min-height: 0; } }
     </style>
 </head>
@@ -63,6 +64,7 @@ $f = static fn (float $v, int $dec = 2): string => number_format($v, $dec, ',', 
     <a href="<?= e(url('/comprobantes/' . $id . '/imprimir') . '?papel=t50') ?>">Ticket 50 mm</a>
     <?php foreach ($copias as $k): if ($k !== $d['copia']): ?><a href="<?= e(url('/comprobantes/' . $id . '/imprimir') . '?copia=' . $k) ?>"><?= e(ucfirst(strtolower($k))) ?></a><?php endif; endforeach; ?>
     <a href="<?= e(url('/comprobantes/' . $id)) ?>">Volver al comprobante</a>
+    <?php require __DIR__ . '/_auto_imprimir.php'; ?>
 </div>
 <div class="hoja">
     <div class="cab">

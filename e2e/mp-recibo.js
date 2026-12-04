@@ -36,6 +36,9 @@ async function login(page, usuario) {
     const page = await ctx.newPage();
     page.on('pageerror', e => errores.push(e.message));
     page.on('dialog', d => d.accept());
+    // la impresión del navegador no se puede tocar: se reemplaza por una que cuenta y avisa que terminó (como cuando el cajero cierra el diálogo)
+    await page.addInitScript(() => { window.print = () => { sessionStorage.setItem('impresos', String(+(sessionStorage.getItem('impresos') || 0) + 1)); window.dispatchEvent(new Event('afterprint')); }; });
+    const impresos = () => page.evaluate(() => +(sessionStorage.getItem('impresos') || 0));
     await login(page, 'e2e_admin');
 
     // Recibo: la factura B de 1.000 del cliente E2E MP
@@ -60,11 +63,11 @@ async function login(page, usuario) {
 
     // Se acredita el pago (simulador): el recibo se emite solo
     await page.goto(urlCobro.replace('/cobro/', '/simulador/'));
-    await Promise.all([page.waitForNavigation(), page.click('button:has-text("Simular pago aprobado")')]);
-    ok((await page.textContent('body')).includes('el recibo se emitió'), 'pago acreditado: el recibo se emitió');
-    await foto(page, 'mp-recibo-3-emitido');
-    await Promise.all([page.waitForNavigation(), page.click('a:has-text("Seguir")')]);
-    ok(/\/recibos\/\d+$/.test(page.url()), '«Seguir» abre el recibo');
+    const antes = await impresos();
+    await page.click('button:has-text("Simular pago aprobado")');
+    // D-191: acreditado → imprime el recibo solo → al terminar vuelve al recibo
+    await page.waitForURL(/\/recibos\/\d+$/, { timeout: 15000 });
+    ok(await impresos() === antes + 1, 'pago acreditado: el recibo se imprimió solo y volvió al recibo');
     ok((await page.textContent('body')).includes('MERCADO PAGO'), 'el recibo dice que se pagó con Mercado Pago');
     await page.goto(BASE + '/recibos/nuevo?cliente=99811');
     ok((await page.textContent('body')).includes('no tiene deuda pendiente'), 'la factura quedó cancelada');
@@ -100,9 +103,14 @@ async function login(page, usuario) {
     await Promise.all([page.waitForNavigation(), mpVentana.click()]);
     ok(page.url().includes('/mercadopago/cobro/') && (await page.textContent('body')).includes('Pendiente de pago'), 'kiosco: queda el cobro pendiente con el QR');
     await page.click('a:has-text("Ir al simulador de pago")');
-    await Promise.all([page.waitForNavigation(), page.click('button:has-text("Simular pago aprobado")')]);
-    await Promise.all([page.waitForNavigation(), page.click('a:has-text("Seguir")')]);
-    ok(page.url().includes('/kiosco?hecho=') && (await page.textContent('body')).includes('Venta registrada'), 'kiosco: acreditado, la venta se emite y vuelve al kiosco');
+    const antesK = await impresos();
+    await page.click('button:has-text("Simular pago aprobado")');
+    await page.waitForURL(/\/kiosco\?hecho=/, { timeout: 15000 });
+    ok(await impresos() === antesK + 1 && (await page.textContent('body')).includes('Venta registrada'), 'kiosco: acreditado, imprime el ticket solo y vuelve al kiosco listo para otra venta');
+    // la hoja de impresión tiene el botón para volver por si no se imprime
+    const hecho = page.url().split('hecho=')[1];
+    await page.goto(BASE + '/comprobantes/' + hecho + '/imprimir?desde=kiosco');
+    ok(await page.locator('[data-volver]').count() === 0, 'sin auto, la hoja no vuelve sola');
     // un cobro pendiente se simula desde el listado
     await page.goto(BASE + '/kiosco');
     await page.fill('[data-buscar]', 'ABONO');

@@ -15,7 +15,7 @@ $f = static fn (float $v): string => number_format($v, 2, ',', '.');
         * { box-sizing: border-box; }
         body { margin: 0; font: 12px/1.4 Arial, Helvetica, sans-serif; color: #000; background: #e9ecf1; }
         .acciones { max-width: 190mm; margin: 12px auto; display: flex; gap: 10px; font-size: 14px; }
-        .acciones button { padding: 8px 16px; border: 0; border-radius: 6px; background: #2f6bff; color: #fff; font-weight: 700; cursor: pointer; }
+        .acciones button, .acciones a.b { padding: 8px 16px; border: 0; border-radius: 6px; background: #2f6bff; color: #fff; font-weight: 700; text-decoration: none; cursor: pointer; }
         .hoja { width: 190mm; margin: 0 auto 20px; background: #fff; padding: 8mm; }
         .cab { display: flex; justify-content: space-between; border: 1.5px solid #000; padding: 4mm; }
         .cab h1 { margin: 0 0 2mm; font-size: 16px; } .cab img.logo { display: block; max-width: 80mm; max-height: 14mm; margin-bottom: 1.5mm; } .cab .nro { text-align: right; font-size: 15px; font-weight: 700; }
@@ -29,11 +29,12 @@ $f = static fn (float $v): string => number_format($v, 2, ',', '.');
         .anulado { color: #b00; font-size: 22px; font-weight: 700; text-align: center; margin-top: 3mm; }
         .firma { margin-top: 22mm; display: flex; justify-content: flex-end; } .firma div { width: 70mm; border-top: 1px solid #000; text-align: center; padding-top: 1mm; font-size: 11px; }
         .pie { margin-top: 6mm; font-size: 10px; color: #444; }
+        .acciones a.volver { background: #16a34a; }
         @media print { body { background: #fff; } .acciones { display: none; } .hoja { margin: 0; width: auto; padding: 0; } }
     </style>
 </head>
 <body>
-<div class="acciones"><button type="button" onclick="window.print()">Imprimir</button></div>
+<div class="acciones"><button type="button" onclick="window.print()">Imprimir</button><?php require dirname(__DIR__) . '/comprobantes/_auto_imprimir.php'; ?></div>
 <div class="hoja">
     <div class="cab">
         <div><?php if (($logo = \App\Modules\Configuracion\Logo::dataUri()) !== null): ?><img class="logo" src="<?= e($logo) ?>" alt=""><?php endif; ?><h1><?= e($e['empresa'] ?? '') ?></h1><div><?= e(trim(($e['domicilio'] ?? '') . ' ' . ($e['localidad'] ?? ''))) ?></div>

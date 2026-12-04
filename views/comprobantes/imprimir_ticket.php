@@ -38,6 +38,7 @@ foreach ($d['pagos'] as $p) {
         .no-valido { border: 2px solid #000; padding: 1.5mm; text-align: center; font-weight: 700; margin-top: 2mm; }
         .prueba { color: #b00020; font-weight: 700; }
         .chico { font-size: .85em; }
+        .acciones a.volver { background: #16a34a; }
         @media print { body { background: #fff; } .acciones { display: none; } .ticket { margin: 0; width: auto; padding: 0; } }
     </style>
 </head>
@@ -48,6 +49,7 @@ foreach ($d['pagos'] as $p) {
     <a href="<?= e(url('/comprobantes/' . $id . '/pdf') . '?copia=' . $d['copia'] . '&papel=' . $papel) ?>">PDF ticket</a>
     <a href="<?= e(url('/comprobantes/' . $id . '/imprimir') . '?papel=a4') ?>">Ver en A4</a>
     <a href="<?= e(url('/comprobantes/' . $id)) ?>">Volver al comprobante</a>
+    <?php require __DIR__ . '/_auto_imprimir.php'; ?>
 </div>
 <div class="ticket">
     <?php if ($d['logo'] !== null): ?><img class="logo" src="data:image/jpeg;base64,<?= base64_encode($d['logo']['datos']) ?>" alt=""><?php endif; ?>

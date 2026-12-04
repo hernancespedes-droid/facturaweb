@@ -183,7 +183,9 @@ final class CuentaCorrienteController
         if ($c === null) {
             return new Response(404);
         }
-        return Response::html(View::render('ctacte/recibo_imprimir', ['c' => $c], null));
+        $auto = ($req->query['auto'] ?? '') === '1'; // D-191: abre la impresión sola y al terminar vuelve al recibo
+        return Response::html(View::render('ctacte/recibo_imprimir', ['c' => $c, 'auto' => $auto, 'volver' => $auto ? url('/recibos/' . (int) $params['id']) : null,
+            'volverTexto' => 'Listo: ver el recibo'], null));
     }
 
     public static function anular(Request $req, array $params): Response

@@ -164,6 +164,7 @@ qué se vendió, cómo se cobró y a dónde fue cada peso (`ReporteCaja::DESTINO
 se emite con `emitirRecibo` al acreditarse, rearmado con los saldos del momento. Con Mercado Pago encendido, la forma `MP` no se elige a mano: **toda lista nueva de formas de pago pasa por
 `MercadoPago::formasElegibles()`** y el servidor la rechaza salvo con `$cobroMercadoPago = true` (lo pone solo `MercadoPagoService`). e2e: `e2e/mp-recibo.js`.
 La ventana «Cobrar venta» de `_pago.php` trae el botón de Mercado Pago adentro si recibe `$mpUrl` (lo pone `revisar.php`; en el kiosco la ventana se abre sola, 0.77.1, D-190).
+Acreditado, `urlFinal` lleva a `/comprobantes/{id}/imprimir?auto=1&desde=kiosco|venta` o `/recibos/{id}/imprimir?auto=1`: `views/comprobantes/_auto_imprimir.php` imprime solo y en `afterprint` vuelve (0.77.2, D-191).
 
 ## Ingresos de Mercado Pago (0.41.0)
 
