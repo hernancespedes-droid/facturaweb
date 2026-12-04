@@ -10,6 +10,9 @@ elige su tarjeta en Mercado Pago y desde ahí la cuota se **debita sola todos lo
 
 ## 1. Crear la aplicación en Mercado Pago (una vez)
 
+> **Hecho el 03/12/2026** con el plugin de Mercado Pago: aplicación «FacturaWeb OyS», App ID `8361721426487214` (Argentina, Suscripciones, desarrollo propio),
+> con usuarios de prueba automáticos (vendedor y comprador). Lo de abajo queda por si hay que crear otra.
+
 1. Entrar con la cuenta de Mercado Pago **de O&S** (la que cobra) a https://www.mercadopago.com.ar/developers/panel/app → **Crear aplicación**.
 2. Nombre: `FacturaWeb O&S`. Tipo de solución: **Pagos online** → producto **Suscripciones**. ¿Usás plataforma de e-commerce? **No**.
 3. Aceptar los términos y crear.
@@ -20,6 +23,9 @@ En la aplicación → **Credenciales de producción** → copiar el **Access Tok
 Para probar primero, usar las de **Credenciales de prueba** con un usuario de prueba (ver punto 5).
 
 ## 3. Notificaciones (Webhooks)
+
+> **Hecho el 03/12/2026** (productivo y prueba, con `payment`, `subscription_preapproval` y `subscription_authorized_payment`). Falta copiar la clave secreta desde
+> https://www.mercadopago.com.ar/developers/panel/app/8361721426487214/webhooks
 
 En la aplicación → **Webhooks** → **Configurar notificaciones** → modo **Productivo**:
 
