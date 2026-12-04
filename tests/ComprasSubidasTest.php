@@ -11,7 +11,7 @@ use App\Http\Request;
 use App\Modules\Compras\LectorFactura;
 use App\Modules\Compras\SubidasService;
 
-/** Subir facturas de compra (0.72.0, módulo compras_subir, D-168…D-170). */
+/** Subir facturas de compra (0.73.0, módulo compras_subir, D-171…D-173). */
 final class ComprasSubidasTest extends ComprobantesTestCase
 {
     private const CUIT = '30712345671'; // el del ejemplo simulado
@@ -71,7 +71,7 @@ final class ComprasSubidasTest extends ComprobantesTestCase
         $this->assertCount(1, $r['errores']);
         $this->assertStringContainsString('nota.txt', $r['errores'][0]);
         $r2 = $svc->subir([$a], $this->admin);
-        $this->assertSame([], $r2['ids'], 'el mismo archivo no se guarda dos veces (D-170)');
+        $this->assertSame([], $r2['ids'], 'el mismo archivo no se guarda dos veces (D-173)');
         $this->assertSame(['factura.png'], $r2['repetidos']);
         $this->assertSame(2, $svc->paraCargar());
         $this->assertSame(['P', 'P'], array_column($svc->listar(), 'estado'));
@@ -131,7 +131,7 @@ final class ComprasSubidasTest extends ComprobantesTestCase
         $this->assertSame(0, $svc->paraCargar());
         // volver a «Cargar» lleva a la compra
         $this->assertRedirect('/compras/ver/' . $compra, $this->get('/compras/subidas/' . $id . '/cargar'));
-        // la misma factura en otra foto: se reconoce como ya cargada (D-170)
+        // la misma factura en otra foto: se reconoce como ya cargada (D-173)
         $otra = $svc->subir([$this->archivo()], $this->admin)['ids'][0];
         $svc->leer($otra);
         $this->assertSame($compra, $svc->datosCompra($otra, $this->admin)['compra_id'] ?? null);

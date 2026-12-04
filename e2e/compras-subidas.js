@@ -1,4 +1,4 @@
-// Recorrido de navegador: Compras → Subir facturas de compra (0.72.0, D-168…D-170).
+// Recorrido de navegador: Compras → Subir facturas de compra (0.73.0, D-171…D-173).
 //   node e2e/compras-subidas.js   levanta su propio servidor en el puerto 8092 con IA_MODO=simulado (la IA devuelve una factura A fija de DISTRIBUIDORA EJEMPLO SA)
 //   E2E_CAPTURAS=<carpeta> guarda capturas (escritorio y celular).
 // Se suben una foto grande (el navegador la achica) y un PDF, la pantalla las lee de a una, «Cargar» abre la compra con todo lo leído y la factura a la vista,
@@ -88,7 +88,7 @@ async function login(page, usuario) {
     // la otra es la misma factura (en el simulado): se reconoce como ya cargada
     await page.goto(BASE + '/compras/subidas');
     await Promise.all([page.waitForNavigation(), page.locator('tr[data-subida] a:has-text("Cargar")').first().click()]);
-    ok(/\/compras\/ver\/\d+/.test(page.url()) && (await page.textContent('.alerta')).includes('ya está cargada'), 'la misma factura en otro archivo lleva a la compra ya cargada (D-170)');
+    ok(/\/compras\/ver\/\d+/.test(page.url()) && (await page.textContent('.alerta')).includes('ya está cargada'), 'la misma factura en otro archivo lleva a la compra ya cargada (D-173)');
 
     // descartar y volver
     const otra = php('$pdo->exec("UPDATE compras_subidas SET estado = \'L\', compra_id = NULL WHERE estado = \'C\' AND id = (SELECT m FROM (SELECT MAX(id) m FROM compras_subidas) x)"); echo "ok";');

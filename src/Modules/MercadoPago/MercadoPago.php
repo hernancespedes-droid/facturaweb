@@ -229,6 +229,94 @@ final class MercadoPago
         return $out;
     }
 
+    // ---------------------------------------------------------------- suscripciones (cobro mensual de FacturaWeb a los clientes, desde el master)
+
+    /**
+     * Crea una suscripción sin plan y con pago pendiente (POST /preapproval, status pending): Mercado Pago devuelve el init_point donde el
+     * cliente elige su tarjeta; desde ese momento debita la cuota todos los meses. No se toca ningún dato de tarjeta acá.
+     *
+     * @param array{referencia:string,motivo:string,importe:float,mail:string,volver:string} $s
+     * @return array{id:string,estado:string,link:string}
+     */
+    public static function crearSuscripcion(array $s): array
+    {
+        if (self::modo() === 'simulado') {
+            return ['id' => 'SIM-' . substr(hash('sha256', $s['referencia']), 0, 12), 'estado' => 'pending',
+                'link' => url_absoluta(url('/instancias/cobro/simulador?ref=' . rawurlencode($s['referencia'])))];
+        }
+        $r = self::llamar('POST', '/preapproval', [
+            'reason' => mb_substr($s['motivo'], 0, 120), 'external_reference' => $s['referencia'], 'payer_email' => $s['mail'],
+            'auto_recurring' => ['frequency' => 1, 'frequency_type' => 'months', 'transaction_amount' => round($s['importe'], 2), 'currency_id' => 'ARS'],
+            'back_url' => $s['volver'], 'status' => 'pending',
+        ]);
+        $id = (string) ($r['id'] ?? '');
+        $link = (string) ($r['init_point'] ?? '');
+        if ($id === '' || $link === '') {
+            throw new MercadoPagoError('Mercado Pago no devolvió el link de la suscripción.');
+        }
+        return ['id' => $id, 'estado' => (string) ($r['status'] ?? 'pending'), 'link' => $link];
+    }
+
+    /** La suscripción como la ve Mercado Pago. @return array{id:string,estado:string,referencia:string,importe:float}|null */
+    public static function suscripcion(string $id): ?array
+    {
+        if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id)) {
+            return null;
+        }
+        $r = self::llamar('GET', '/preapproval/' . $id);
+        if (!isset($r['id'])) {
+            return null;
+        }
+        return ['id' => (string) $r['id'], 'estado' => (string) ($r['status'] ?? ''), 'referencia' => (string) ($r['external_reference'] ?? ''),
+            'importe' => round((float) ($r['auto_recurring']['transaction_amount'] ?? 0), 2)];
+    }
+
+    /**
+     * Cambia una suscripción (PUT /preapproval/{id}): estado (paused | authorized | cancelled) y/o importe de la cuota.
+     * @param array{estado?:string,importe?:float} $cambio
+     */
+    public static function cambiarSuscripcion(string $id, array $cambio): void
+    {
+        if (self::modo() === 'simulado') {
+            return;
+        }
+        $cuerpo = [];
+        if (isset($cambio['estado'])) {
+            if (!in_array($cambio['estado'], ['paused', 'authorized', 'cancelled'], true)) {
+                throw new MercadoPagoError('Estado de suscripción inválido.');
+            }
+            $cuerpo['status'] = $cambio['estado'];
+        }
+        if (isset($cambio['importe'])) {
+            $cuerpo['auto_recurring'] = ['transaction_amount' => round((float) $cambio['importe'], 2), 'currency_id' => 'ARS'];
+        }
+        if ($cuerpo !== [] && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id)) {
+            self::llamar('PUT', '/preapproval/' . $id, $cuerpo);
+        }
+    }
+
+    /**
+     * Una cuota de una suscripción (GET /authorized_payments/{id}, llega con la notificación subscription_authorized_payment).
+     * @return array{id:string,suscripcion:string,estado:string,pago_id:?string,pago_estado:string,detalle:string,importe:float,fecha:string}|null
+     */
+    public static function cuota(string $id): ?array
+    {
+        if (!preg_match('/^\d{1,20}$/', $id)) {
+            return null;
+        }
+        $r = self::llamar('GET', '/authorized_payments/' . $id);
+        if (!isset($r['id'])) {
+            return null;
+        }
+        $pago = is_array($r['payment'] ?? null) ? $r['payment'] : [];
+        $cuando = (string) ($r['debit_date'] ?? $r['date_created'] ?? '');
+        $ts = $cuando !== '' ? strtotime($cuando) : false;
+        return ['id' => (string) $r['id'], 'suscripcion' => (string) ($r['preapproval_id'] ?? ''), 'estado' => (string) ($r['status'] ?? ''),
+            'pago_id' => isset($pago['id']) ? (string) $pago['id'] : null, 'pago_estado' => (string) ($pago['status'] ?? ''),
+            'detalle' => mb_substr((string) ($pago['status_detail'] ?? $r['reason'] ?? ''), 0, 120),
+            'importe' => round((float) ($r['transaction_amount'] ?? 0), 2), 'fecha' => date('Y-m-d H:i:s', $ts !== false ? $ts : time())];
+    }
+
     // ---------------------------------------------------------------- notificaciones firmadas
 
     /**

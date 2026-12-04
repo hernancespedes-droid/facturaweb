@@ -296,9 +296,16 @@ Pendiente: que Hernán cargue la clave en `config/local.php` del master y lo pru
 Pedido de Hernán: vender «facturar desde una foto» y «pegar lista de clientes» como módulos aparte (página propia cada uno) y lo mismo con compras y gastos (por ejemplo el presupuesto).
 Instalaciones → Módulos agrupados; facturación masiva en tres (D-166) y compras en base + cinco partes (D-167); los clientes que ya tenían todo lo conservan. D-166 y D-167 aprobadas por Hernán el 04/12/2026 (el presupuesto que se vende aparte es el de compras, no el Presupuesto de venta). Nota `docs/entregas/0.71.0-modulos-por-separado.md`.
 Próximo anunciado por Hernán: **subir las facturas de compra del cliente** y **cargar stock desde una imagen**, cada uno como módulo aparte (misma mecánica).
+## Cobro de la suscripción con Mercado Pago (0.72.0, 04/12/2026)
 
-## Subir facturas de compra (0.72.0, 04/12/2026)
+Pedido de Hernán: integrar Mercado Pago para cobrar la suscripción de FacturaWeb a sus clientes. Producto elegido: **Suscripciones sin plan con pago pendiente** (cada cliente
+con su importe; el cliente adhiere la tarjeta en el link de Mercado Pago y se debita solo cada mes). En el master, Administrar → «Cobro con Mercado Pago». Cuota cobrada → Activa (D-168);
+rechazada final → Aviso (D-169); una viva por cliente (D-170). Falta: que Hernán cree la aplicación en el panel de Mercado Pago, cargue `mp.access_token`/`mp.webhook_secret` en el master,
+configure los webhooks y haga la primera prueba real (`docs/MERCADOPAGO-SUSCRIPCIONES.md`). La factura de la suscripción todavía se hace a mano con «Facturarle».
+
+
+## Subir facturas de compra (0.73.0, 04/12/2026)
 Pedido de Hernán: que el cliente suba sus facturas de compra, como módulo aparte. Compras → «Subir facturas de compra»: fotos o PDF (varios juntos, desde el celular), la IA lee cada una
 (proveedor, comprobante, importes por alícuota, percepciones, renglones) y «Cargar» abre la compra para revisar con la factura a la vista; al grabar queda como adjunto. Sin IA sirve como bandeja.
-Permiso nuevo `compras.subir` (subir sin poder cargar). D-168 a D-170 a confirmar. Nota `docs/entregas/0.72.0-subir-facturas-compra.md`.
+Permiso nuevo `compras.subir` (subir sin poder cargar). D-171 a D-173 a confirmar. Nota `docs/entregas/0.73.0-subir-facturas-compra.md`.
 Lo que sigue (pedido de Hernán): **cargar stock desde una imagen**, módulo aparte; puede reutilizar los renglones que ya guarda la lectura (`compras_subidas.lectura.items`).

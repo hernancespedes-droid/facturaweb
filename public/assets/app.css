@@ -1708,7 +1708,7 @@ tr.mp-no-visto td { background: color-mix(in srgb, var(--ok) 10%, transparent); 
 .modulos-grupo { font-size: .95rem; margin: 1rem 0 .4rem; color: var(--brand); }
 .modulos-grupo:first-of-type { margin-top: .2rem; }
 
-/* Compras → Subir facturas de compra (0.72.0) */
+/* Compras → Subir facturas de compra (0.73.0) */
 .subir-elegidos { margin: 0; padding-left: 1.2rem; font-size: .9rem; }
 .subir-elegidos li { margin: .2rem 0; }
 .subida-mini { display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; }

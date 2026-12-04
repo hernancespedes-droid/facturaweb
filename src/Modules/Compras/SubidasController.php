@@ -10,7 +10,7 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Modules\Auth\Auth;
 
-/** Compras → Subir facturas de compra (0.72.0, módulo compras_subir, D-168…D-170). */
+/** Compras → Subir facturas de compra (0.73.0, módulo compras_subir, D-171…D-173). */
 final class SubidasController
 {
     private static function uid(): int

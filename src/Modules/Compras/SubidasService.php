@@ -8,14 +8,14 @@ use App\Core\Ia;
 use PDO;
 
 /**
- * «Subir facturas de compra» (0.72.0, módulo compras_subir): bandeja de fotos y PDF de facturas de proveedores (compras_subidas).
+ * «Subir facturas de compra» (0.73.0, módulo compras_subir): bandeja de fotos y PDF de facturas de proveedores (compras_subidas).
  *
- * DECISIÓN D-168: sube quien tiene compras.subir (permiso nuevo: el empleado que recibe la mercadería puede sacarle la foto sin poder cargar compras);
+ * DECISIÓN D-171: sube quien tiene compras.subir (permiso nuevo: el empleado que recibe la mercadería puede sacarle la foto sin poder cargar compras);
  *   carga o descarta quien tiene compras.cargar. Se puede usar sin IA: el archivo queda en la bandeja y se carga a mano con la factura a la vista.
- * DECISIÓN D-169: con IA, cada archivo se lee al subirlo (de a uno, desde la pantalla) y la lectura se guarda; «Cargar» abre la carga de la compra
+ * DECISIÓN D-172: con IA, cada archivo se lee al subirlo (de a uno, desde la pantalla) y la lectura se guarda; «Cargar» abre la carga de la compra
  *   con todo lo leído para revisar (proveedor por CUIT, con alta automática como en el QR, D-124) y el archivo queda como adjunto de la compra.
  *   Nada se graba como compra sin que alguien lo revise y lo grabe.
- * DECISIÓN D-170: el mismo archivo subido dos veces se avisa (hash) y no se vuelve a guardar; si lo leído ya está cargado como compra, la subida queda
+ * DECISIÓN D-173: el mismo archivo subido dos veces se avisa (hash) y no se vuelve a guardar; si lo leído ya está cargado como compra, la subida queda
  *   «cargada» apuntando a esa compra y no se abre otra carga.
  */
 final class SubidasService
@@ -149,7 +149,7 @@ final class SubidasService
     }
 
     /**
-     * Lo que necesita la carga de la compra a partir de la subida: los datos del formulario o, si ya está cargada, la compra existente (D-170).
+     * Lo que necesita la carga de la compra a partir de la subida: los datos del formulario o, si ya está cargada, la compra existente (D-173).
      * @return array{ok:bool,error?:string,datos?:array<string,mixed>,compra_id?:int}
      */
     public function datosCompra(int $id, int $usuarioId): array

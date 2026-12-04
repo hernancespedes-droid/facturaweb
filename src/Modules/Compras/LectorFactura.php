@@ -8,9 +8,9 @@ use App\Core\Valida;
 use App\Modules\FacturacionMasiva\LectorFoto;
 
 /**
- * «Subir facturas de compra» (0.72.0): lee con IA una foto o un PDF de una factura de proveedor y devuelve lo que se necesita para cargar la compra:
+ * «Subir facturas de compra» (0.73.0): lee con IA una foto o un PDF de una factura de proveedor y devuelve lo que se necesita para cargar la compra:
  * emisor (CUIT y nombre), tipo, letra, punto de venta, número, fecha, CAE, neto e IVA por alícuota, no gravado, exento, percepciones, total y renglones.
- * Nada se graba por lo que leyó la IA: queda en la bandeja (compras_subidas.lectura) y se abre la carga de la compra para revisarlo (D-169).
+ * Nada se graba por lo que leyó la IA: queda en la bandeja (compras_subidas.lectura) y se abre la carga de la compra para revisarlo (D-172).
  * Los renglones quedan guardados para «Cargar stock desde una imagen».
  */
 final class LectorFactura

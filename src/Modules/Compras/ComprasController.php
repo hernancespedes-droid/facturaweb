@@ -129,7 +129,7 @@ final class ComprasController
             return self::form($p, $a['errores'], $op, 422);
         }
         $archivos = ComprasService::archivosSubidos($req->files['adjuntos'] ?? null);
-        // viene de «Subir facturas de compra»: el archivo subido va como adjunto y la subida queda cargada (D-169)
+        // viene de «Subir facturas de compra»: el archivo subido va como adjunto y la subida queda cargada (D-172)
         $subidaId = (int) ($p['subida_id'] ?? 0);
         $subidas = $subidaId > 0 && \App\Core\Modulos::activo('compras_subir') ? new SubidasService() : null;
         if ($subidas !== null) {

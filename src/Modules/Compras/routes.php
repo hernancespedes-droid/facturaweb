@@ -46,7 +46,7 @@ return function (Router $r): void {
     $r->post('/compras/proveedores/guardar', Guard::permiso('compras.cargar', [C::class, 'proveedorGuardar']));
     $r->get('/compras/buscar-articulo', Guard::permiso('compras.cargar', [C::class, 'buscarArticulo']));
     $r->get('/compras/buscar-proveedor', Guard::algun(['compras.ver', 'compras.cargar'], [C::class, 'buscarProveedor']));
-    // subir facturas de compra (0.72.0, módulo compras_subir): sube compras.subir; carga y descarta compras.cargar
+    // subir facturas de compra (0.73.0, módulo compras_subir): sube compras.subir; carga y descarta compras.cargar
     $r->get('/compras/subidas', Guard::algun(['compras.subir', 'compras.cargar'], [SU::class, 'index']));
     $r->post('/compras/subidas', Guard::algun(['compras.subir', 'compras.cargar'], [SU::class, 'subir']));
     $r->post('/compras/subidas/leer', Guard::algun(['compras.subir', 'compras.cargar'], [SU::class, 'leer']));

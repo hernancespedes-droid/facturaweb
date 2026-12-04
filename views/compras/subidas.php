@@ -1,6 +1,6 @@
 <?php
 /**
- * Compras → Subir facturas de compra (0.72.0, D-168…D-170).
+ * Compras → Subir facturas de compra (0.73.0, D-171…D-173).
  * @var string $filtro @var array<int,array<string,mixed>> $filas @var bool $conIa @var bool $puedeCargar
  */
 use App\Modules\Compras\SubidasController;

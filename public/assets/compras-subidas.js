@@ -1,4 +1,4 @@
-// Compras → Subir facturas de compra (0.72.0).
+// Compras → Subir facturas de compra (0.73.0).
 // 1) Subir: junta lo de «Sacar una foto» (se puede repetir) y «Elegir fotos o PDF», muestra la lista y achica las fotos grandes (2000 px, JPG)
 //    antes de mandarlas, para no chocar con el límite de subida del hosting (5 MB por archivo). Sin DataTransfer se manda como está.
 // 2) Leer: las recién subidas (data-leer) y «Leer las que faltan» se leen de a una (POST /compras/subidas/leer → JSON), con el avance a la vista.
