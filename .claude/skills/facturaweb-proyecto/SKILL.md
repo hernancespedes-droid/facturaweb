@@ -71,6 +71,20 @@ Humano: 230–340 h. Cuello de botella: homologación con ARCA y control de sald
   un solo medio de pago por comprobante (el mixto y los cheques de terceros van con la etapa 4); sin anulación (se corrige con NC).
 - Etapa 3 (hecha en 0.4.0): modos `interno|simulado|homologacion|produccion` en `config/local.php` (`afip`); `Modules/Arca` (Arca, ArcaSimulador, ArcaController); `afip_operaciones` registra cada pedido antes de hablar con ARCA y permite recuperar lo aprobado y no grabado; `es_prueba` marca lo no fiscal; Sistema → ARCA. Decisiones de Claude marcadas `D-xx` en el código y listadas en `docs/decisiones-pendientes.md`. Pendiente: pantalla de equivalencias de condición de IVA. Diseño original: el comprobante nace con el número de ARCA; arma el `Comprobante` de `lib/afip_fe` desde lo calculado; punto de venta y certificado propios de la web.
 
+## Cuando Hernán se va: fusionar y avisar (pedido de Hernán, 04/12/2026)
+
+- «Fusiona al terminar» = al terminar, `bash bin/pruebas.sh` completo, commit y push a la rama `claude/…`, pull request a `main` y **fusionarlo sin esperar** (`gh api` REST: crear el PR con `repos/{owner}/{repo}/pulls` y fusionar con `PUT …/pulls/{n}/merge`, método squash).
+- **Hernán no está mirando: avisarle siempre al terminar con `PushNotification`** (una línea: qué quedó, versión, si se fusionó o qué falló). Con Remote Control conectado le llega al celular. Si la herramienta no está cargada, cargarla con ToolSearch (`select:PushNotification`).
+  Avisar también si algo lo **bloquea** y necesita una decisión suya (y dejar escrita la pregunta en el chat). No avisar por avances de rutina.
+- Si `pruebas.sh` falla por algo ajeno al pedido, arreglarlo si es chico; si no, no fusionar y avisar qué falla.
+- Para trabajar sin él: decidir lo de negocio con `DECISIÓN D-xx` en `docs/decisiones-pendientes.md` (como siempre) y seguir; preguntar solo lo que no tiene una opción por omisión razonable.
+
+## Pruebas de navegador: lecciones (04/12/2026)
+
+- Desde 0.77.1 «Cobrar con Mercado Pago» aparece dos veces en la revisión (dentro de la ventana «Cobrar venta», cerrada, y abajo): en e2e usar `#form-emitir > button…` o `:visible`; Playwright toma el primero.
+- Desde 0.77.2, acreditado el pago la pantalla pasa sola a `/…/imprimir?auto=1` y vuelve: en e2e esperar con `waitForURL`, no buscar un botón.
+- Un cambio de pantalla que toca lo que recorre un e2e viejo: correr `bash bin/pruebas.sh` entero antes de entregar (si `recorrido.js` falla, los extras ni corren).
+
 ## Regla de interfaz: Enter no envía (pedido de Hernán, 21/11/2026, 0.51.0)
 
 En los formularios que graban, **Enter pasa al campo siguiente** (como en el VFP) y desde el último al botón; recién otro Enter o el clic envía.

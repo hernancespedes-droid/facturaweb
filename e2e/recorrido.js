@@ -511,8 +511,9 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     await page.fill('[data-renglon] [data-cantidad]', '1');
     await page.fill('[data-renglon] [data-precio]', '100');
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Revisar")')]);
-    ok(await page.isVisible('button:has-text("Cobrar con Mercado Pago")'), 'mercado pago: la revisión ofrece cobrar con QR / link');
-    await Promise.all([page.waitForNavigation(), page.click('button:has-text("Cobrar con Mercado Pago")')]);
+    // dos botones desde 0.77.1 (D-190): el de la ventana «Cobrar venta» (cerrada) y el de abajo; se usa el de abajo
+    ok(await page.isVisible('#form-emitir > button:has-text("Cobrar con Mercado Pago")'), 'mercado pago: la revisión ofrece cobrar con QR / link');
+    await Promise.all([page.waitForNavigation(), page.click('#form-emitir > button:has-text("Cobrar con Mercado Pago")')]);
     const cobroUrl = page.url();
     const cuerpoMp = await page.textContent('body');
     ok(cobroUrl.includes('/mercadopago/cobro/') && cuerpoMp.includes('Pendiente de pago') && cuerpoMp.includes('todavía no se emitió'), 'mercado pago: el cobro queda pendiente, sin emitir');
@@ -525,7 +526,11 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     await Promise.all([page.waitForNavigation(), page.click('a:has-text("Ir al simulador de pago")')]);
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Simular pago aprobado")')]);
     ok((await page.textContent('body')).includes('Pago acreditado: la venta se emitió'), 'mercado pago: al acreditarse se emite sola');
-    await Promise.all([page.waitForNavigation(), page.click('a:has-text("Seguir")')]);
+    // desde 0.77.2 (D-191) pasa sola a la impresión del comprobante (?auto=1) y, al cerrar el diálogo, vuelve sola al comprobante
+    await page.waitForURL(/\/comprobantes\/\d+/, { timeout: 15000 });
+    const idMp = page.url().match(/\/comprobantes\/(\d+)/)[1];
+    ok(page.url().includes('/imprimir?auto=1') || /\/comprobantes\/\d+$/.test(page.url().split('?')[0]), 'mercado pago: acreditado, pasa solo a imprimir');
+    await page.goto(BASE + '/comprobantes/' + idMp);
     ok((await page.textContent('body')).includes('MERCADO PAGO'), 'mercado pago: el comprobante quedó con Mercado Pago como forma de pago');
     // ---- ingresos de dinero a la cuenta de Mercado Pago: grilla, campanita y cartel al entrar plata (de una venta o no)
     await page.goto(BASE + '/mercadopago/ingresos');
