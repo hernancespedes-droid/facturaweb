@@ -34,6 +34,8 @@ $plata = static fn ($v) => number_format((float) $v, 2, ',', '.');
         <label class="field"><span>Quién paga</span><input name="pagador" maxlength="100" placeholder="Cliente de prueba"></label>
         <button class="btn btn-ghost" type="submit">Simular ingreso</button>
 </form>
+<p class="small muted">Esto simula plata que entra a la cuenta <b>sin una venta de acá</b> (aviso de la campanita). Para aprobar el pago de una venta o un recibo que está esperando,
+    abrí el cobro en <a href="<?= e(url('/mercadopago')) ?>">Cobros con Mercado Pago</a> y tocá «Simular pago».</p>
 <?php endif; ?>
 <?php if ($admin): ?>
     <p class="muted small">Aviso por mail: <?= $mails === [] ? 'no se manda (se cargan los mails en Sistema → Configuración, «mercadopago.ingresos_mails»)' : e(implode(', ', $mails)) ?>.</p>

@@ -163,6 +163,7 @@ qué se vendió, cómo se cobró y a dónde fue cada peso (`ReporteCaja::DESTINO
 **Recibo con Mercado Pago y solo con el botón (0.77.0, D-189):** el recibo tiene «Cobrar con Mercado Pago» (`POST /mercadopago/recibo`, `MercadoPagoService::iniciarRecibo`, `mp_cobros.origen = 'recibo'` + `recibo_id`):
 se emite con `emitirRecibo` al acreditarse, rearmado con los saldos del momento. Con Mercado Pago encendido, la forma `MP` no se elige a mano: **toda lista nueva de formas de pago pasa por
 `MercadoPago::formasElegibles()`** y el servidor la rechaza salvo con `$cobroMercadoPago = true` (lo pone solo `MercadoPagoService`). e2e: `e2e/mp-recibo.js`.
+La ventana «Cobrar venta» de `_pago.php` trae el botón de Mercado Pago adentro si recibe `$mpUrl` (lo pone `revisar.php`; en el kiosco la ventana se abre sola, 0.77.1, D-190).
 
 ## Ingresos de Mercado Pago (0.41.0)
 

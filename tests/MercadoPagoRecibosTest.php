@@ -183,6 +183,20 @@ final class MercadoPagoRecibosTest extends ComprobantesTestCase
         $this->assertTrue((new ComprobantesService())->armar($this->pedido(['forma_pago' => '1', 'fpago' => 'MP']))['ok']);
     }
 
+    public function testLaVentanaCobrarVentaOfreceMercadoPago(): void
+    {
+        $this->loginComo($this->ana);
+        $r = (new ComprobantesService())->armar($this->pedido(['forma_pago' => null]), false, $this->ana);
+        $html = \App\Modules\Comprobantes\ComprobantesController::pantallaRevisar($r['cbte'], $this->pedido(['forma_pago' => null]))->body;
+        $ventana = substr($html, (int) strpos($html, 'data-cobro '), (int) strpos($html, '</dialog>') - (int) strpos($html, 'data-cobro '));
+        $this->assertStringContainsString('data-cobro-mp', $ventana, 'el botón está adentro de la ventana (en el kiosco se abre sola)');
+        $this->assertStringContainsString('/mercadopago/iniciar', $ventana);
+        $this->assertStringNotContainsString('value="MP"', $html);
+        Config::set('mp', ['modo' => 'apagado']);
+        $html = \App\Modules\Comprobantes\ComprobantesController::pantallaRevisar($r['cbte'], $this->pedido(['forma_pago' => null]))->body;
+        $this->assertStringNotContainsString('data-cobro-mp', $html, 'apagado no se ofrece');
+    }
+
     public function testFlujoPorHttpYPermisos(): void
     {
         $ct = $this->deuda();
