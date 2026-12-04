@@ -48,7 +48,9 @@ $paginas = (int) ceil($total / max(1, $porPagina));
                 <td data-label="Cajero"><?= e((string) $x['cajero']) ?></td>
                 <td data-label="Comprobante"><?php $ver = MercadoPagoService::urlEmitido($x); ?><?= $ver !== null ? '<a href="' . e($ver) . '">' . ($x['origen'] === MercadoPagoService::ORIGEN_RECIBO ? 'Ver recibo' : 'Ver') . '</a>' : '—' ?></td>
                 <td data-label="Pago en Mercado Pago"><?= e((string) ($x['mp_pago_id'] ?? '—')) ?></td>
-                <td class="num"><?php if ($admin && $x['estado'] === 'error_emision' && $x['acreditado_en'] !== null): ?>
+                <td class="num"><?php if ($modo === 'simulado' && $x['estado'] === 'pendiente' && $x['modo'] === 'S'): ?>
+                    <a class="btn btn-ghost btn-sm" href="<?= e(url('/mercadopago/simulador/' . $x['token'])) ?>">Simular pago</a>
+                <?php endif; ?><?php if ($admin && $x['estado'] === 'error_emision' && $x['acreditado_en'] !== null): ?>
                     <form method="post" action="<?= e(url('/mercadopago/' . (int) $x['id'] . '/reintentar')) ?>"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">Emitir ahora</button></form>
                 <?php endif; ?></td>
             </tr>

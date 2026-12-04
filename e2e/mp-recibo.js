@@ -84,7 +84,34 @@ async function login(page, usuario) {
     await r.locator('[data-precio]').fill('100');
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Revisar")')]);
     ok(await page.locator('option[value="MP"]').count() === 0, 'la venta no deja elegir «MERCADO PAGO» entre los medios');
-    ok(await page.locator('button:has-text("Cobrar con Mercado Pago")').count() === 1, 'la venta se cobra con Mercado Pago solo con el botón');
+    ok(await page.locator('button.btn-mp').count() >= 1, 'la venta se cobra con Mercado Pago solo con el botón');
+
+    // Kiosco (D-190): «Cobrar venta» se abre sola y trae «Cobrar con Mercado Pago» adentro; la venta sale recién al acreditarse
+    await page.goto(BASE + '/kiosco');
+    await page.fill('[data-buscar]', 'ABONO');
+    await page.waitForSelector('.k-tarjeta');
+    await page.locator('.k-tarjeta').first().click();
+    await Promise.all([page.waitForNavigation(), page.click('button:has-text("Cobrar")')]);
+    await page.waitForSelector('dialog[data-cobro][open]');
+    const mpVentana = page.locator('dialog[data-cobro] [data-cobro-mp]');
+    ok(await mpVentana.isVisible(), 'kiosco: la ventana «Cobrar venta» ofrece «Cobrar con Mercado Pago»');
+    ok(await page.locator('dialog[data-cobro] option[value="MP"]').count() === 0, 'kiosco: Mercado Pago no está entre los medios a mano');
+    if (CAPTURAS) await page.locator('dialog[data-cobro]').screenshot({ path: path.join(CAPTURAS, 'mp-recibo-5-kiosco-ventana.png') });
+    await Promise.all([page.waitForNavigation(), mpVentana.click()]);
+    ok(page.url().includes('/mercadopago/cobro/') && (await page.textContent('body')).includes('Pendiente de pago'), 'kiosco: queda el cobro pendiente con el QR');
+    await page.click('a:has-text("Ir al simulador de pago")');
+    await Promise.all([page.waitForNavigation(), page.click('button:has-text("Simular pago aprobado")')]);
+    await Promise.all([page.waitForNavigation(), page.click('a:has-text("Seguir")')]);
+    ok(page.url().includes('/kiosco?hecho=') && (await page.textContent('body')).includes('Venta registrada'), 'kiosco: acreditado, la venta se emite y vuelve al kiosco');
+    // un cobro pendiente se simula desde el listado
+    await page.goto(BASE + '/kiosco');
+    await page.fill('[data-buscar]', 'ABONO');
+    await page.waitForSelector('.k-tarjeta');
+    await page.locator('.k-tarjeta').first().click();
+    await Promise.all([page.waitForNavigation(), page.click('button:has-text("Cobrar")')]);
+    await Promise.all([page.waitForNavigation(), page.locator('dialog[data-cobro] [data-cobro-mp]').click()]);
+    await page.goto(BASE + '/mercadopago');
+    ok(await page.locator('a:has-text("Simular pago")').count() > 0, 'Cobros con Mercado Pago: el pendiente tiene «Simular pago»');
     ok(errores.length === 0, 'sin errores de JavaScript' + (errores.length ? ': ' + errores.join(' | ') : ''));
     await ctx.close();
 

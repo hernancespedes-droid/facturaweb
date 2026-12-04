@@ -2,6 +2,7 @@
 /**
  * Cómo se paga (una o varias formas de pago). Espera $totalPago, $formaDefecto ('1' contado, '2' cuenta corriente), $errores, $pagoCargado, $formas, $bancos,
  * $puedeCredito y $formId (id del <form> al que pertenecen los campos). Opcional $enfocarRecibido: el cursor arranca en «Recibido» (kiosco).
+ * Opcional $mpUrl: la ventana «Cobrar venta» ofrece «Mercado Pago (QR / link)», que envía el formulario ahí (D-190).
  */
 $pv = static fn (string $k, string $d = ''): string => (string) ($pagoCargado[$k] ?? $d);
 $forma = $pv('forma_pago', $formaDefecto);
@@ -95,6 +96,12 @@ $avisoErrores = static function () use ($erroresPago): void {
                 <p class="small vuelto-desglose" data-v-desglose hidden></p>
                 <p class="small muted" data-r-nota>El vuelto es informativo: si la diferencia es un recargo, no se entrega.</p>
                 <button type="button" class="btn cobro-confirmar" data-confirmar-cobro>Confirmar cobro</button>
+                <?php if (!empty($mpUrl)): ?>
+                    <div class="cobro-mp">
+                        <button type="submit" class="btn btn-mp" form="<?= e($formId) ?>" formaction="<?= e($mpUrl) ?>" data-cobro-mp>Cobrar con Mercado Pago (QR / link)</button>
+                        <p class="small muted">Todo el total con Mercado Pago: muestra el QR y el link, y la venta se emite sola cuando se acredita el pago.</p>
+                    </div>
+                <?php endif; ?>
                 <p class="small muted cobro-quien"><?= e((string) (\App\Modules\Auth\Auth::usuario()['nombre'] ?? '')) ?><?= $turnoCaja !== null ? ' · turno N.º ' . (int) $turnoCaja : '' ?></p>
             </aside>
         </div>

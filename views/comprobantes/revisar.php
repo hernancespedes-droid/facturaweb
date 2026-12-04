@@ -108,6 +108,8 @@ $disc = $c['letra'] === 'A';
     $formaDefecto = (int) ($cli['forma_pago'] ?? 2) === 1 ? '1' : '2';
     $formId = 'form-emitir';
     $enfocarRecibido = !empty($urlVolver); // desde el kiosco la ventana «Cobrar venta» se abre sola
+    // D-190: «Cobrar venta» ofrece Mercado Pago (QR / link) adentro de la ventana, que en el kiosco se abre sola y tapa el botón de abajo
+    $mpUrl = \App\Modules\MercadoPago\MercadoPago::activo() && puede('mercadopago.cobrar') ? url('/mercadopago/iniciar') : null;
     require __DIR__ . '/_pago.php';
 endif; ?>
 

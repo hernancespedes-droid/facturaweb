@@ -1269,6 +1269,8 @@ input[data-devolver] { width: 6.5rem; min-width: 0; text-align: right; display: 
 .cobro-vuelto.es-falta dd, .cobro-vuelto.es-falta dt { color: var(--danger); }
 .cobro-confirmar { width: 100%; min-height: 50px; font-size: 1.05rem; margin: 8px 0 6px; }
 .cobro-confirmar.sacudir { animation: vuelto-sacudir .35s; }
+.cobro-mp { margin: 10px 0 6px; padding-top: 10px; border-top: 1px solid var(--line, #e2e8f0); }
+.cobro-mp .btn { width: 100%; min-height: 44px; }
 .cobro-quien { margin: 0; text-align: center; }
 .cobro-resumen-corto { margin: 0 0 8px; color: var(--muted); }
 @media (max-width: 720px) {

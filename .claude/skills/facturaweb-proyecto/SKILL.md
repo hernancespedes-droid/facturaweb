@@ -331,4 +331,5 @@ Pedido de Hernán (lo que más piden los clientes): al cobrar con Mercado Pago u
 ahora el **recibo** tiene «Cobrar con Mercado Pago» y, con Mercado Pago encendido, «MERCADO PAGO» ya no se elige a mano en ninguna forma de pago (D-189, con las tres recomendaciones que Hernán aprobó:
 solo Mercado Pago por el total, importe distinto o deuda ya cancelada → «Cobrado, falta emitir», ocultar MP manual si está activo). Nota `docs/entregas/0.77.0-recibo-mercado-pago.md`.
 Falta: la primera prueba con la cuenta real de Hernán (aplicación «ventas_oys» creada el 03/12; guía en la nota de entrega).
-
+0.77.1 (04/12, D-190): Hernán probó el kiosco, eligió «BILLETERA VIRTUAL» (medio a mano, se emite al instante) y no encontró el simulador: la ventana «Cobrar venta» ahora trae «Cobrar con Mercado Pago»
+adentro, y en simulado cada cobro pendiente tiene «Simular pago» en Cobros con Mercado Pago. Nota `docs/entregas/0.77.1-mercado-pago-en-cobrar-venta.md`.
