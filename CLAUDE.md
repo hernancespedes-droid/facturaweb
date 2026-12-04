@@ -160,6 +160,10 @@ qué se vendió, cómo se cobró y a dónde fue cada peso (`ReporteCaja::DESTINO
 
 `Modules/MercadoPago/MercadoPago` es el único que habla con la API (modos `mp.modo` apagado|simulado|produccion en `config/local.php`; `MercadoPago::$transporte` permite probar sin red). `MercadoPagoService`: «Cobrar con Mercado Pago» deja la venta en un cobro `pendiente` (tabla `mp_cobros`, sin claves) y **solo se emite al acreditarse el pago** (`confirmar` → `emitir`, idempotente con el token como clave de operación; `CajaService::$actor` pone al cajero cuando no hay sesión). La notificación va por `/api/v1/mercadopago/webhook` (sin sesión ni CSRF) con firma HMAC verificada y el pago se vuelve a consultar en Mercado Pago. `ComprobantesService::armar` acepta `$autorizoPrevio` (solo desde el código) para la autorización de stock ya resuelta.
 
+**Recibo con Mercado Pago y solo con el botón (0.77.0, D-189):** el recibo tiene «Cobrar con Mercado Pago» (`POST /mercadopago/recibo`, `MercadoPagoService::iniciarRecibo`, `mp_cobros.origen = 'recibo'` + `recibo_id`):
+se emite con `emitirRecibo` al acreditarse, rearmado con los saldos del momento. Con Mercado Pago encendido, la forma `MP` no se elige a mano: **toda lista nueva de formas de pago pasa por
+`MercadoPago::formasElegibles()`** y el servidor la rechaza salvo con `$cobroMercadoPago = true` (lo pone solo `MercadoPagoService`). e2e: `e2e/mp-recibo.js`.
+
 ## Ingresos de Mercado Pago (0.41.0)
 
 `MercadoPago/IngresosService`: todo pago aprobado que entra a la cuenta (sea o no una venta de la web) va a `mp_ingresos` una sola vez (`mp_pago_id` único). Llega por la notificación (`notificacion` llama a `registrar`

@@ -326,3 +326,9 @@ Pedido de Hernán: cargar el stock desde una imagen, como módulo aparte (`stock
 (hasta 5 páginas); la IA lee los renglones y la grilla propone el artículo de cada uno (elegido antes / por código / parecido / sin coincidencias), el usuario revisa y «Cargar al stock» (ingreso suma y
 puede cambiar el costo; conteo deja el stock en lo contado). Lo elegido se recuerda. Desde la bandeja de facturas subidas, «Al stock» usa los renglones ya leídos. D-185 a D-188 a confirmar.
 Nota `docs/entregas/0.76.0-stock-desde-imagen.md`.
+## Recibo con Mercado Pago (0.77.0, 04/12/2026)
+Pedido de Hernán (lo que más piden los clientes): al cobrar con Mercado Pago una factura, presupuesto o recibo, esperar la acreditación antes de emitir. La venta ya lo hacía (D-57);
+ahora el **recibo** tiene «Cobrar con Mercado Pago» y, con Mercado Pago encendido, «MERCADO PAGO» ya no se elige a mano en ninguna forma de pago (D-189, con las tres recomendaciones que Hernán aprobó:
+solo Mercado Pago por el total, importe distinto o deuda ya cancelada → «Cobrado, falta emitir», ocultar MP manual si está activo). Nota `docs/entregas/0.77.0-recibo-mercado-pago.md`.
+Falta: la primera prueba con la cuenta real de Hernán (aplicación «ventas_oys» creada el 03/12; guía en la nota de entrega).
+

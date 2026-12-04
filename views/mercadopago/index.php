@@ -46,7 +46,7 @@ $paginas = (int) ceil($total / max(1, $porPagina));
                 <td data-label="Importe" class="num"><?= e(number_format((float) $x['importe'], 2, ',', '.')) ?></td>
                 <td data-label="Estado"><b class="<?= $x['estado'] === 'error_emision' ? 'texto-error' : '' ?>"><?= e(MercadoPagoService::ESTADOS[$x['estado']] ?? $x['estado']) ?></b><?= $x['error'] ? '<br><span class="small muted">' . e((string) $x['error']) . '</span>' : '' ?></td>
                 <td data-label="Cajero"><?= e((string) $x['cajero']) ?></td>
-                <td data-label="Comprobante"><?= $x['comprobante_id'] !== null ? '<a href="' . e(url('/comprobantes/' . (int) $x['comprobante_id'])) . '">Ver</a>' : '—' ?></td>
+                <td data-label="Comprobante"><?php $ver = MercadoPagoService::urlEmitido($x); ?><?= $ver !== null ? '<a href="' . e($ver) . '">' . ($x['origen'] === MercadoPagoService::ORIGEN_RECIBO ? 'Ver recibo' : 'Ver') . '</a>' : '—' ?></td>
                 <td data-label="Pago en Mercado Pago"><?= e((string) ($x['mp_pago_id'] ?? '—')) ?></td>
                 <td class="num"><?php if ($admin && $x['estado'] === 'error_emision' && $x['acreditado_en'] !== null): ?>
                     <form method="post" action="<?= e(url('/mercadopago/' . (int) $x['id'] . '/reintentar')) ?>"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">Emitir ahora</button></form>

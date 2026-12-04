@@ -116,14 +116,14 @@ final class CuentaCorrienteController
     }
 
     /** @param array<string,mixed> $datos @param array<string,string> $errores */
-    private static function formRecibo(CuentaCorrienteService $svc, array $datos, array $errores, ?string $operacion, int $status = 200): Response
+    public static function formRecibo(CuentaCorrienteService $svc, array $datos, array $errores, ?string $operacion, int $status = 200): Response
     {
         $cli = $svc->cliente((int) ($datos['cliente'] ?? 0));
         $sucs = (new ComprobantesService())->sucursales();
         return Response::html(View::render('ctacte/recibo_form', [
             'title' => 'Nuevo recibo', 'nav' => 'recibos_nuevo', 'cli' => $cli, 'datos' => $datos, 'errores' => $errores,
             'pend' => $cli !== null ? $svc->pendientes((int) $cli['codigo']) : ['debitos' => [], 'creditos' => []],
-            'saldo' => $cli !== null ? $svc->saldo((int) $cli['codigo']) : 0.0, 'sucursales' => $sucs, 'formas' => $svc->formasDePago(),
+            'saldo' => $cli !== null ? $svc->saldo((int) $cli['codigo']) : 0.0, 'sucursales' => $sucs, 'formas' => \App\Modules\MercadoPago\MercadoPago::formasElegibles($svc->formasDePago()),
             'bancos' => \App\Core\Db::pdo()->query('SELECT codigo, descripcion FROM bancos ORDER BY descripcion')->fetchAll(),
             'retenciones' => $svc->retenciones(), 'operacion' => $operacion ?? bin2hex(random_bytes(16)),
         ]), $status);

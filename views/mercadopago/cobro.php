@@ -7,9 +7,12 @@ use App\Modules\MercadoPago\MercadoPagoService;
 /** @var bool $simulado */
 /** @var ?string $urlFinal */
 /** @var bool $puedeAdministrar */
+/** @var string $urlVolver */
 $estado = (string) $c['estado'];
+$esRecibo = $c['origen'] === MercadoPagoService::ORIGEN_RECIBO;
+$que = $esRecibo ? 'El recibo' : 'La venta';
 $segundos = max(0, (int) strtotime((string) $c['vence_en']) - time());
-$wa = 'https://wa.me/?text=' . rawurlencode('Podés pagar tu compra de ' . plata_dec((float) $c['importe']) . ' con Mercado Pago acá: ' . (string) $c['link']);
+$wa = 'https://wa.me/?text=' . rawurlencode('Podés pagar ' . ($esRecibo ? 'tu cuenta' : 'tu compra') . ' de ' . plata_dec((float) $c['importe']) . ' con Mercado Pago acá: ' . (string) $c['link']);
 ?>
 <div class="page-head"><div><p class="eyebrow">Mercado Pago</p><h1>Cobro con Mercado Pago</h1></div></div>
 <?php if ($simulado): ?><div class="alerta alerta-warn"><b><?= e($etiqueta) ?></b> — no hay plata de por medio: el pago se aprueba con un botón.</div><?php endif; ?>
@@ -37,21 +40,21 @@ $wa = 'https://wa.me/?text=' . rawurlencode('Podés pagar tu compra de ' . plata
                 </div>
             <?php endif; ?>
         </div>
-        <p class="muted small">La venta <b>todavía no se emitió</b>: no tiene número ni CAE. Se emite sola cuando Mercado Pago confirma la acreditación. No cierres esta pantalla: se actualiza sola.</p>
+        <p class="muted small"><?= e($que) ?> <b>todavía no se emitió</b>: <?= $esRecibo ? 'no tiene número ni cancela la deuda del cliente' : 'no tiene número ni CAE' ?>. Se emite solo cuando Mercado Pago confirma la acreditación. No cierres esta pantalla: se actualiza sola.</p>
         <div class="acciones">
             <?php if ($simulado): ?><a class="btn" href="<?= e(url('/mercadopago/simulador/' . $c['token'])) ?>">Ir al simulador de pago</a><?php endif; ?>
             <form method="post" action="<?= e(url('/mercadopago/cobro/' . $c['token'] . '/cancelar')) ?>" class="inline" onsubmit="return confirm('¿Cancelar este cobro? No se emite nada.');"><?= csrf_field() ?>
                 <button class="btn btn-ghost" type="submit">Cancelar el cobro</button></form>
         </div>
     <?php elseif ($estado === 'emitido'): ?>
-        <div class="alerta alerta-ok">Pago acreditado: la venta se emitió.</div>
+        <div class="alerta alerta-ok">Pago acreditado: <?= $esRecibo ? 'el recibo se emitió.' : 'la venta se emitió.' ?></div>
         <p><a class="btn" href="<?= e((string) $urlFinal) ?>">Seguir</a></p>
     <?php elseif ($estado === 'error_emision'): ?>
-        <p>Mercado Pago acreditó el pago pero la venta no se pudo emitir.<?= $puedeAdministrar ? '' : ' Avisá a un administrador.' ?></p>
+        <p>Mercado Pago acreditó el pago pero <?= $esRecibo ? 'el recibo' : 'la venta' ?> no se pudo emitir.<?= $puedeAdministrar ? '' : ' Avisá a un administrador.' ?></p>
         <p><a class="btn btn-ghost" href="<?= e(url('/mercadopago')) ?>">Ver los cobros</a></p>
     <?php else: ?>
         <p>Este cobro ya no está vigente: no se emitió nada.</p>
-        <p><a class="btn btn-ghost" href="<?= e(url($c['origen'] === 'kiosco' ? '/kiosco' : '/comprobantes/nuevo')) ?>">Volver</a></p>
+        <p><a class="btn btn-ghost" href="<?= e($urlVolver) ?>">Volver</a></p>
     <?php endif; ?>
 </section>
 <script src="<?= e(asset('assets/mercadopago.js')) ?>" defer></script>

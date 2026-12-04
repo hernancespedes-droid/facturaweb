@@ -146,7 +146,10 @@ $filaPago = static function (string $n, array $p) use ($formas, $bancos): string
         </dl>
         <label class="field"><span>Observaciones</span><input name="observaciones" value="<?= e($v('observaciones')) ?>" maxlength="255"></label>
     </section>
-    <div class="acciones"><button class="btn" type="submit" data-confirmar-recibo>Grabar recibo</button><a class="btn btn-ghost" href="<?= e(url('/recibos')) ?>">Cancelar</a></div>
+    <?php $conMp = \App\Modules\MercadoPago\MercadoPago::activo() && puede('mercadopago.cobrar'); ?>
+    <?php if ($conMp): ?><p class="muted small">Si te paga con <b>Mercado Pago</b>, no cargues los medios de pago: tocá «Cobrar con Mercado Pago». El recibo se emite cuando se acredita el pago.</p><?php endif; ?>
+    <div class="acciones"><button class="btn" type="submit" data-confirmar-recibo>Grabar recibo</button>
+        <?php if ($conMp): ?><button class="btn btn-mp" type="submit" formaction="<?= e(url('/mercadopago/recibo')) ?>" data-recibo-mp title="Genera el QR y el link de pago; el recibo se emite cuando Mercado Pago confirma la acreditación">Cobrar con Mercado Pago (QR / link)</button><?php endif; ?><a class="btn btn-ghost" href="<?= e(url('/recibos')) ?>">Cancelar</a></div>
 </form>
 <script src="<?= e(asset('assets/vuelto.js')) ?>" defer></script>
 <script src="<?= e(asset('assets/recibo.js')) ?>" defer></script>

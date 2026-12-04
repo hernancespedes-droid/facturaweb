@@ -11,6 +11,8 @@ use App\Modules\Auth\Auth;
 use App\Modules\Comprobantes\ComprobantesController;
 use App\Modules\Comprobantes\ComprobantesService;
 use App\Modules\Configuracion\Configuracion;
+use App\Modules\CuentaCorriente\CuentaCorrienteController;
+use App\Modules\CuentaCorriente\CuentaCorrienteService;
 use App\Modules\Kiosco\KioscoService;
 
 /** Cobrar con Mercado Pago (QR y link), el seguimiento del cobro y la notificación firmada que avisa la acreditación. Rutas en routes.php. */
@@ -67,6 +69,34 @@ final class MercadoPagoController
         return Response::redirect(url('/mercadopago/cobro/' . $r['cobro']['token']));
     }
 
+    /**
+     * D-189: desde el formulario del recibo, «Cobrar con Mercado Pago»: arma el recibo con Mercado Pago por todo lo que se cobra y muestra el QR y el link.
+     * El recibo NO se emite (ni cancela deuda ni entra a la caja) hasta que se acredite el pago.
+     */
+    public static function iniciarRecibo(Request $req, array $params): Response
+    {
+        if (($r = self::apagado()) !== null) {
+            return $r;
+        }
+        if (!Auth::puede('ctacte.cobrar')) {
+            return new Response(403);
+        }
+        $p = $req->post;
+        $datos = ['cliente' => (string) ($p['cliente'] ?? ''), 'fecha' => (string) ($p['fecha'] ?? ''), 'sucursal' => (string) ($p['sucursal'] ?? ''), 'anticipo' => (string) ($p['anticipo'] ?? ''),
+            'descuento' => (string) ($p['descuento'] ?? ''), 'observaciones' => (string) ($p['observaciones'] ?? ''), 'imputar' => (array) ($p['imputar'] ?? []), 'ret' => array_values((array) ($p['ret'] ?? []))];
+        $svc = new MercadoPagoService();
+        $cc = new CuentaCorrienteService();
+        try {
+            $r = $svc->iniciarRecibo($datos, (int) Auth::id());
+        } catch (MercadoPagoError $ex) {
+            return CuentaCorrienteController::formRecibo($cc, $datos, ['general' => 'Mercado Pago: ' . $ex->getMessage()], null, 422);
+        }
+        if (!$r['ok']) {
+            return CuentaCorrienteController::formRecibo($cc, $datos, $r['errores'], null, 422);
+        }
+        return Response::redirect(url('/mercadopago/cobro/' . $r['cobro']['token']));
+    }
+
     /** @param array<string,mixed> $datos @param array<string,mixed> $autorizacion @param array<string,string> $errores */
     private static function volverALaRevision(array $datos, array $autorizacion, array $errores, bool $kiosco): Response
     {
@@ -91,7 +121,7 @@ final class MercadoPagoController
         $c = (new MercadoPagoService())->refrescar($c);
         return Response::html(View::render('mercadopago/cobro', [
             'title' => 'Cobro con Mercado Pago', 'nav' => 'mp', 'c' => $c, 'etiqueta' => MercadoPago::etiqueta(), 'simulado' => MercadoPago::modo() === 'simulado',
-            'urlFinal' => MercadoPagoService::urlFinal($c), 'puedeAdministrar' => Auth::puede('mercadopago.administrar'),
+            'urlFinal' => MercadoPagoService::urlFinal($c), 'urlVolver' => MercadoPagoService::urlVolver($c), 'puedeAdministrar' => Auth::puede('mercadopago.administrar'),
         ]));
     }
 
@@ -118,7 +148,7 @@ final class MercadoPagoController
         } else {
             Session::flash('error', 'Ese cobro ya no se puede cancelar (' . (MercadoPagoService::ESTADOS[$c['estado']] ?? $c['estado']) . ').');
         }
-        return Response::redirect(url($c['origen'] === 'kiosco' ? '/kiosco' : '/comprobantes/nuevo'));
+        return Response::redirect(MercadoPagoService::urlVolver($c));
     }
 
     /** Cobros: cada uno ve los suyos; quien administra, los de todos. */
