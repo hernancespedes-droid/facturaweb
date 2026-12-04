@@ -596,6 +596,65 @@ final class ComprobantesService
             'observaciones' => (string) ($p['observaciones'] ?? ''), 'orden_compra' => (string) ($p['orden_compra'] ?? ''), 'items' => $items];
     }
 
+    /** Tipos que se pueden copiar: los que no corrigen a otro (una nota de crédito necesita elegir qué corrige). */
+    public const COPIABLES = ['FC', 'ND', 'PR'];
+
+    /**
+     * «Copiar comprobante» (DECISIÓN D-192): el formulario de un comprobante nuevo del mismo tipo con los datos de otro, para revisar y cambiar
+     * lo que haga falta. Se copian cliente, sucursal, concepto, vendedor, condición de pago, descuento, mail, observaciones, orden de compra y
+     * renglones (artículo, descripción, texto, cantidad, precio y alícuota, con el precio del comprobante copiado, no el de lista). No se copian
+     * la fecha (hoy), el período del servicio, cómo se paga (se elige al revisar, como siempre), el presupuesto de origen ni el renglón de
+     * financiación de un crédito personal (se vuelve a calcular si se elige pagar en cuotas). La nota de débito propone la misma factura
+     * asociada (la letra es la de esa factura). Si en una factura la letra cambia (el cliente cambió de
+     * condición de IVA) el precio se pasa de neto a final o al revés, para que el total siga siendo el mismo.
+     * @param array<string,mixed> $h el comprobante de obtener() @return array<string,mixed>
+     */
+    public function entradaParaCopiar(array $h): array
+    {
+        $porCodigo = [];
+        foreach ($this->alicuotas() as $cod => $pct) {
+            $porCodigo[(string) $pct] = $cod;
+        }
+        $tipo = (string) $h['tipo'];
+        // la letra que va a tener la copia (la de hoy del cliente) contra la que tuvo el original: A lleva precios netos; B, C y X, finales
+        $netoAntes = $h['letra'] === 'A';
+        $netoAhora = $netoAntes;
+        $cli = $h['cliente_actual'] ?? null;
+        $emisor = $this->emisor();
+        if ($tipo === 'FC' && is_array($cli) && $emisor['condicion'] !== null && ($cond = $this->condicionArca((int) $cli['iva'])) !== null) {
+            $netoAhora = Tipos::letra((string) $emisor['condicion'], $cond) === 'A';
+        }
+        // renglón de financiación de un crédito personal: es el último, sin artículo (D-183)
+        $st = $this->pdo->prepare('SELECT COUNT(*) FROM creditos WHERE subdiario_id = ?');
+        $st->execute([(int) $h['fe_clave']]);
+        $conCredito = (int) $st->fetchColumn() > 0;
+        $renglones = array_values($h['items']);
+        if ($conCredito && $renglones !== [] && (string) ($renglones[count($renglones) - 1]['articulo'] ?? '') === '') {
+            array_pop($renglones);
+        }
+        $items = [];
+        foreach ($renglones as $it) {
+            $pct = (float) $it['por_iva'];
+            $precio = (float) $it['precio'];
+            if ($netoAntes && !$netoAhora) {
+                $precio *= 1 + $pct / 100;
+            } elseif (!$netoAntes && $netoAhora) {
+                $precio /= 1 + $pct / 100;
+            }
+            $items[] = ['articulo' => (string) ($it['articulo'] ?? ''), 'descripcion' => (string) $it['observaciones'], 'texto' => (string) ($it['texto_impresion'] ?? ''),
+                'cantidad' => number_format((float) $it['unidades'], 3, ',', ''), 'precio' => number_format(round($precio, 4), 4, ',', ''),
+                'alicuota' => $porCodigo[(string) $pct] ?? ''];
+        }
+        $concepto = (int) ($h['fe_concepto'] ?? 0);
+        return ['tipo' => $tipo, 'cliente' => (string) $h['cliente'], 'sucursal' => (string) $h['sucursal'],
+            'concepto' => in_array($concepto, [1, 2, 3], true) ? (string) $concepto : (string) Configuracion::entero('comprobantes.concepto_defecto', 1),
+            'descuento' => (float) $h['porcentaje_descuento'] > 0 ? number_format((float) $h['porcentaje_descuento'], 2, ',', '') : '',
+            'vendedor' => (string) ($h['vendedor'] ?? ''), 'cond_pago' => (string) ($h['cond_pago'] ?? ''), 'email' => (string) ($h['fe_cemailenvio'] ?? ''),
+            'observaciones' => (string) ($h['observaciones'] ?? ''), 'orden_compra' => (string) ($h['orden_compra'] ?? ''), 'items' => $items,
+            'asociado' => $tipo === 'ND' ? (string) ($h['asociado_clave'] ?? '') : '', // la nota de débito propone la misma factura (se cambia en la lista)
+            'copia_de' => Tipos::titulo($tipo, (string) $h['letra']) . ' ' . numero_visible($h) . ' del ' . fecha((string) $h['fecha'])];
+    }
+
     /** @return string|array<string,mixed> el comprobante asociado (con sucursal, letra, neto...) o el motivo por el que no sirve */
     private function asociado(int $feClave, int $cliente, string $tipo = 'NC'): string|array
     {

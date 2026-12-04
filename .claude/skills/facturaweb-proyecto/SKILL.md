@@ -333,4 +333,5 @@ solo Mercado Pago por el total, importe distinto o deuda ya cancelada → «Cobr
 Falta: la primera prueba con la cuenta real de Hernán (aplicación «ventas_oys» creada el 03/12; guía en la nota de entrega).
 0.77.1 (04/12, D-190): Hernán probó el kiosco, eligió «BILLETERA VIRTUAL» (medio a mano, se emite al instante) y no encontró el simulador: la ventana «Cobrar venta» ahora trae «Cobrar con Mercado Pago»
 adentro, y en simulado cada cobro pendiente tiene «Simular pago» en Cobros con Mercado Pago. Nota `docs/entregas/0.77.1-mercado-pago-en-cobrar-venta.md`.
+0.78.0 (04/12, D-192): **Copiar comprobante** (pedido de Hernán, para facturas repetitivas): botón en la ficha de FC/ND/PR que abre el formulario nuevo con los mismos datos y precios; fecha de hoy y pago al revisar. Nota `docs/entregas/0.78.0-copiar-comprobante.md`.
 0.77.2 (04/12, D-191): pedido de Hernán («la filosofía del soft es que sea lo más amigable y fácil de usar posible»): acreditado el pago de Mercado Pago, imprime el ticket solo y vuelve solo al kiosco / comprobante / recibo.

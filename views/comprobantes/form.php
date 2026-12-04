@@ -46,6 +46,9 @@ if ($prefactura !== null) {
     </div>
 </div>
 
+<?php if (($datos['copia_de'] ?? '') !== '' && $errores === []): ?>
+    <div class="alerta alerta-info small">Copia de <b><?= e((string) $datos['copia_de']) ?></b>: revisá y cambiá lo que haga falta. La fecha es la de hoy y cómo se paga se elige al revisar.</div>
+<?php endif; ?>
 <?php foreach ($errorGeneral as $mensaje): ?><div class="alerta alerta-error" role="alert"><?= nl2br(e($mensaje)) ?></div><?php endforeach; ?>
 <?php if ($interno): ?>
     <div class="alerta alerta-info small"><?= $tipo === 'PR'
