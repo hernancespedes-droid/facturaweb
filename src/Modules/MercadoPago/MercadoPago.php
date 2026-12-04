@@ -61,7 +61,7 @@ final class MercadoPago
     }
 
     /**
-     * D-185: con Mercado Pago encendido, «MERCADO PAGO» no se elige a mano en ninguna forma de pago (venta, kiosco, cambio, recibo, facturación masiva):
+     * D-189: con Mercado Pago encendido, «MERCADO PAGO» no se elige a mano en ninguna forma de pago (venta, kiosco, cambio, recibo, facturación masiva):
      * se cobra solo con el botón «Cobrar con Mercado Pago», que espera la acreditación. Apagado, sigue como una forma más (la anotan a mano).
      * @param array<int,array<string,mixed>> $formas @return array<int,array<string,mixed>>
      */
@@ -73,7 +73,7 @@ final class MercadoPago
         return array_values(array_filter($formas, static fn ($f) => (string) ($f['codigo'] ?? '') !== MercadoPagoService::FORMA));
     }
 
-    /** ¿Esta forma de pago elegida a mano se rechaza porque Mercado Pago está encendido? (D-185) */
+    /** ¿Esta forma de pago elegida a mano se rechaza porque Mercado Pago está encendido? (D-189) */
     public static function formaSoloConBoton(string $codigo): bool
     {
         return trim($codigo) === MercadoPagoService::FORMA && self::activo();

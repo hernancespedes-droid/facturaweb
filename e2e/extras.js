@@ -29,6 +29,7 @@ const RECORRIDOS = [
   'cobro-suscripcion.js',
   'compras-subidas.js',
   'creditos.js',
+  'stock-imagen.js',
   'mp-recibo.js',
 ];
 

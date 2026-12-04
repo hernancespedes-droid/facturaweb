@@ -25,6 +25,9 @@ final class Modulos
             'rutas' => ['/cuenta-corriente', '/recibos', '/cheques'], 'por_omision' => true, 'grupo' => 'Ventas y cobranzas'],
         'stock' => ['nombre' => 'Stock', 'menu' => ['stock', 'stock_movimientos', 'stock_existencias', 'stock_ventas_sin_stock', 'stock_ajuste', 'stock_transferir', 'stock_depositos'],
             'rutas' => ['/stock'], 'por_omision' => true, 'grupo' => 'Stock'],
+        // DECISIÓN D-185: cargar stock desde una imagen se vende aparte (necesita «Stock», no se prende solo). Sin la sección «ia» de la config no aparece en el menú.
+        'stock_imagen' => ['nombre' => 'Cargar stock desde una imagen (remito, factura o conteo, lectura con IA)', 'menu' => ['stock_imagen'], 'rutas' => ['/stock/desde-imagen'],
+            'por_omision' => false, 'grupo' => 'Stock', 'requiere' => 'stock'],
         'caja' => ['nombre' => 'Caja (turnos, arqueos, caja diaria)', 'menu' => ['caja', 'caja_turnos', 'caja_auditoria', 'caja_diaria'],
             'rutas' => ['/caja', '/listados/caja-diaria'], 'por_omision' => true, 'grupo' => 'Ventas y cobranzas'],
         'listados' => ['nombre' => 'Listados (ventas, IVA ventas, Libro IVA Digital, estadística, rentabilidad y costos)', 'menu' => ['ventas_diarias', 'iva_ventas', 'libro_iva', 'estadistica', 'rentabilidad', 'lista_costos'],

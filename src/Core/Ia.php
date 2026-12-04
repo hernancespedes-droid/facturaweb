@@ -5,7 +5,7 @@ namespace App\Core;
 
 /**
  * La API de Claude (Anthropic), común a todo lo que lee imágenes o PDF con IA: «Facturar desde una foto» (FacturacionMasiva\LectorFoto)
- * y «Subir facturas de compra» (Compras\LectorFactura).
+ * «Subir facturas de compra» (Compras\LectorFactura) y «Cargar stock desde una imagen» (Stock\LectorStock).
  *
  * Configuración, sección 'ia' (config/local.php del master o la config de la instalación del cliente):
  *   modo   apagado | simulado | produccion  (simulado: cada lector devuelve un ejemplo fijo, para pruebas sin internet)

@@ -70,7 +70,7 @@ final class MercadoPagoController
     }
 
     /**
-     * D-185: desde el formulario del recibo, «Cobrar con Mercado Pago»: arma el recibo con Mercado Pago por todo lo que se cobra y muestra el QR y el link.
+     * D-189: desde el formulario del recibo, «Cobrar con Mercado Pago»: arma el recibo con Mercado Pago por todo lo que se cobra y muestra el QR y el link.
      * El recibo NO se emite (ni cancela deuda ni entra a la caja) hasta que se acredite el pago.
      */
     public static function iniciarRecibo(Request $req, array $params): Response

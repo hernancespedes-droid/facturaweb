@@ -87,6 +87,14 @@ Se otorga con `forma_pago` 3 en «Cómo se paga» (`views/creditos/_en_pago.php`
 de financiación y recalcula; `grabar` deja la deuda en `ctact` y la pasa a cuotas en la misma transacción: fila **CP** (`tico` 11) imputada contra el comprobante y una **CU** por cuota (`tico` 6, `ctact.credito_id`/`cuota`,
 `creditos_cuotas.ctact_id`). Las cuotas se cobran con el recibo de siempre (son débitos < 7). El límite se vuelve a controlar con el cliente bloqueado (`CreditoExcedido`) salvo con CAE ya dado. e2e: `e2e/creditos.js` (fixture `tests/fixtures/e2e_creditos.php`).
 
+## Cargar stock desde una imagen (0.76.0)
+
+Módulo `stock_imagen` (requiere `stock`, no hereda, grupo Stock; sin la sección `ia` no aparece en el menú), permiso `stock.mover` (costo con `articulos.precios`), D-185…D-188. `/stock/desde-imagen`:
+`LectorStock` (hasta 5 fotos/PDF de un mismo documento → renglones código/barras/descripción/cantidad/bultos/costo; simulado = `LectorStock::ejemplo()`), `CoincidenciasArticulos` (alias `stock_imagen_alias`
+→ código/EAN/DUN/SKU → parecido por palabras con `FacturacionMasiva\Coincidencias::puntaje`), `StockImagenService` (`armar` = lote en sesión `stock_imagen`; `grabar` en una transacción: INGRESO suma y
+cambia el costo con `Precios::aplicar`, CONTEO deja el saldo en lo contado; origen `IMAGEN`, un `grupo`, registro en `stock_cargas_imagen`; `lecturaDeSubida` arma el lote desde `compras_subidas.lectura`
+→ botón «Al stock» de la bandeja de subidas). Vistas `views/stock/imagen*.php`, `public/assets/stock-imagen.js`. e2e: `e2e/stock-imagen.js`.
+
 ## Descargar el agente (0.69.0)
 
 Sistema → Agente → «Descargar el agente» (`/agente/descargar`, `agente.administrar`, D-164): `Agente/PaqueteAgente::zip()` arma `FacturaWebAgente.zip` con los archivos de `agente-windows/` y `vfp-importador/`
@@ -152,7 +160,7 @@ qué se vendió, cómo se cobró y a dónde fue cada peso (`ReporteCaja::DESTINO
 
 `Modules/MercadoPago/MercadoPago` es el único que habla con la API (modos `mp.modo` apagado|simulado|produccion en `config/local.php`; `MercadoPago::$transporte` permite probar sin red). `MercadoPagoService`: «Cobrar con Mercado Pago» deja la venta en un cobro `pendiente` (tabla `mp_cobros`, sin claves) y **solo se emite al acreditarse el pago** (`confirmar` → `emitir`, idempotente con el token como clave de operación; `CajaService::$actor` pone al cajero cuando no hay sesión). La notificación va por `/api/v1/mercadopago/webhook` (sin sesión ni CSRF) con firma HMAC verificada y el pago se vuelve a consultar en Mercado Pago. `ComprobantesService::armar` acepta `$autorizoPrevio` (solo desde el código) para la autorización de stock ya resuelta.
 
-**Recibo con Mercado Pago y solo con el botón (0.76.0, D-185):** el recibo tiene «Cobrar con Mercado Pago» (`POST /mercadopago/recibo`, `MercadoPagoService::iniciarRecibo`, `mp_cobros.origen = 'recibo'` + `recibo_id`):
+**Recibo con Mercado Pago y solo con el botón (0.77.0, D-189):** el recibo tiene «Cobrar con Mercado Pago» (`POST /mercadopago/recibo`, `MercadoPagoService::iniciarRecibo`, `mp_cobros.origen = 'recibo'` + `recibo_id`):
 se emite con `emitirRecibo` al acreditarse, rearmado con los saldos del momento. Con Mercado Pago encendido, la forma `MP` no se elige a mano: **toda lista nueva de formas de pago pasa por
 `MercadoPago::formasElegibles()`** y el servidor la rechaza salvo con `$cobroMercadoPago = true` (lo pone solo `MercadoPagoService`). e2e: `e2e/mp-recibo.js`.
 

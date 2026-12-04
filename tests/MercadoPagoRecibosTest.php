@@ -12,7 +12,7 @@ use App\Modules\MercadoPago\MercadoPagoController;
 use App\Modules\MercadoPago\MercadoPagoService;
 
 /**
- * D-185 (0.76.0): el recibo de cuenta corriente con Mercado Pago se emite solo cuando se acredita el pago, y con Mercado Pago encendido
+ * D-189 (0.77.0): el recibo de cuenta corriente con Mercado Pago se emite solo cuando se acredita el pago, y con Mercado Pago encendido
  * «MERCADO PAGO» no se elige a mano en ninguna forma de pago (venta, cambio, recibo, facturación masiva).
  */
 final class MercadoPagoRecibosTest extends ComprobantesTestCase

@@ -32,7 +32,7 @@ final class ComprobantesService
 
     private PDO $pdo;
 
-    /** Solo lo pone MercadoPagoService (D-185): la forma «MERCADO PAGO» vale únicamente en un cobro que Mercado Pago ya acreditó o que se está iniciando. */
+    /** Solo lo pone MercadoPagoService (D-189): la forma «MERCADO PAGO» vale únicamente en un cobro que Mercado Pago ya acreditó o que se está iniciando. */
     public bool $cobroMercadoPago = false;
 
     public function __construct()
@@ -755,7 +755,7 @@ final class ComprobantesService
                 $this->volcarErrorPago($e, $pre, $simple, $err, $msgs);
                 continue;
             }
-            if (!$this->cobroMercadoPago && \App\Modules\MercadoPago\MercadoPago::formaSoloConBoton((string) $fp['codigo'])) { // D-185
+            if (!$this->cobroMercadoPago && \App\Modules\MercadoPago\MercadoPago::formaSoloConBoton((string) $fp['codigo'])) { // D-189
                 $e['fpago'] = \App\Modules\MercadoPago\MercadoPago::AVISO_FORMA;
                 $this->volcarErrorPago($e, $pre, $simple, $err, $msgs);
                 continue;

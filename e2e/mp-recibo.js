@@ -1,4 +1,4 @@
-// Recorrido de navegador: recibo de cuenta corriente con Mercado Pago (0.76.0, D-185), en modo simulado.
+// Recorrido de navegador: recibo de cuenta corriente con Mercado Pago (0.77.0, D-189), en modo simulado.
 //   node e2e/mp-recibo.js   levanta su propio servidor en el puerto 8096
 //   E2E_CAPTURAS=<carpeta> guarda capturas (escritorio y celular).
 // El recibo no deja elegir «MERCADO PAGO» a mano: «Cobrar con Mercado Pago» deja el cobro pendiente (la factura sigue debiéndose) y el recibo

@@ -1716,3 +1716,8 @@ tr.mp-no-visto td { background: color-mix(in srgb, var(--ok) 10%, transparent); 
 .subida-vista { margin-bottom: 1rem; }
 .subida-vista img { display: block; max-width: 100%; max-height: 28rem; margin-top: .4rem; border-radius: 8px; border: 1px solid var(--line-2); }
 .subida-pdf { display: block; width: 100%; height: 32rem; margin-top: .4rem; border-radius: 8px; border: 1px solid var(--line-2); }
+
+/* Stock → Cargar stock desde una imagen (0.76.0): candidatos para elegir con un clic y formularios de un botón en la cabecera */
+.chips { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin-top: .3rem; }
+form.en-linea { display: inline; margin: 0; }
+[data-stock-revisar] td input[name$="[cantidad]"], [data-stock-revisar] td input[name$="[costo]"] { max-width: 9rem; }

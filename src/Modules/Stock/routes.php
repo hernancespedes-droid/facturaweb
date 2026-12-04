@@ -5,6 +5,7 @@ use App\Http\Router;
 use App\Modules\Auth\Guard;
 use App\Modules\Stock\ReservasController as R;
 use App\Modules\Stock\StockController as C;
+use App\Modules\Stock\StockImagenController as I;
 
 // stock.ver: saldos y kardex. stock.mover: ingresos, egresos, ajustes y transferencias. stock.administrar: depósitos y recálculo.
 return function (Router $r): void {
@@ -19,6 +20,13 @@ return function (Router $r): void {
     $r->post('/stock/ajuste', Guard::permiso('stock.mover', [C::class, 'ajuste']));
     $r->get('/stock/transferir', Guard::permiso('stock.mover', [C::class, 'transferirForm']));
     $r->post('/stock/transferir', Guard::permiso('stock.mover', [C::class, 'transferir']));
+    // Cargar stock desde una imagen (0.76.0, módulo stock_imagen, D-185…D-188): mueve stock, así que pide stock.mover
+    $r->get('/stock/desde-imagen', Guard::permiso('stock.mover', [I::class, 'index']));
+    $r->post('/stock/desde-imagen', Guard::permiso('stock.mover', [I::class, 'leer']));
+    $r->get('/stock/desde-imagen/revisar', Guard::permiso('stock.mover', [I::class, 'revisar']));
+    $r->post('/stock/desde-imagen/grabar', Guard::permiso('stock.mover', [I::class, 'grabar']));
+    $r->post('/stock/desde-imagen/descartar', Guard::permiso('stock.mover', [I::class, 'descartar']));
+    $r->get('/stock/desde-imagen/subida/{id}', Guard::permiso('stock.mover', [I::class, 'desdeSubida']));
     $r->get('/stock/depositos', Guard::permiso('stock.administrar', [C::class, 'depositos']));
     $r->post('/stock/depositos', Guard::permiso('stock.administrar', [C::class, 'guardarDeposito']));
     // Reservas de las ventas en curso: las pide la pantalla que vende (comprobantes o kiosco)

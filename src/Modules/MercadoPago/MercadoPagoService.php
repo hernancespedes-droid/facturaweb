@@ -24,7 +24,7 @@ use PDO;
 final class MercadoPagoService
 {
     public const FORMA = 'MP';
-    /** mp_cobros.origen de un recibo de cuenta corriente (D-185); '' es una venta y 'kiosco' una venta del kiosco. */
+    /** mp_cobros.origen de un recibo de cuenta corriente (D-189); '' es una venta y 'kiosco' una venta del kiosco. */
     public const ORIGEN_RECIBO = 'recibo';
     /** Lo del formulario del recibo que se guarda en el cobro (los medios de pago no: es todo Mercado Pago). */
     private const CAMPOS_RECIBO = ['cliente', 'fecha', 'sucursal', 'imputar', 'anticipo', 'descuento', 'ret', 'observaciones'];
@@ -74,7 +74,7 @@ final class MercadoPagoService
     }
 
     /**
-     * D-185: el recibo de cuenta corriente con Mercado Pago. Arma y valida el recibo (cliente, lo que se cancela, a cuenta, descuento y retenciones) con Mercado Pago
+     * D-189: el recibo de cuenta corriente con Mercado Pago. Arma y valida el recibo (cliente, lo que se cancela, a cuenta, descuento y retenciones) con Mercado Pago
      * por todo lo que se cobra y lo deja en un cobro «pendiente»: sin número, sin tocar la cuenta corriente ni la caja. Se emite cuando se acredita el pago.
      *
      * @param array<string,mixed> $datos lo cargado en el formulario del recibo (los medios de pago se ignoran)
