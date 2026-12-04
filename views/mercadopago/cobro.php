@@ -48,7 +48,8 @@ $wa = 'https://wa.me/?text=' . rawurlencode('Podés pagar ' . ($esRecibo ? 'tu c
         </div>
     <?php elseif ($estado === 'emitido'): ?>
         <div class="alerta alerta-ok">Pago acreditado: <?= $esRecibo ? 'el recibo se emitió.' : 'la venta se emitió.' ?></div>
-        <p><a class="btn" href="<?= e((string) $urlFinal) ?>">Seguir</a></p>
+        <p><a class="btn" href="<?= e((string) $urlFinal) ?>" data-mp-imprimir>Imprimir</a></p>
+        <script>setTimeout(function () { window.location.href = <?= json_encode((string) $urlFinal, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>; }, 800);</script>
     <?php elseif ($estado === 'error_emision'): ?>
         <p>Mercado Pago acreditó el pago pero <?= $esRecibo ? 'el recibo' : 'la venta' ?> no se pudo emitir.<?= $puedeAdministrar ? '' : ' Avisá a un administrador.' ?></p>
         <p><a class="btn btn-ghost" href="<?= e(url('/mercadopago')) ?>">Ver los cobros</a></p>

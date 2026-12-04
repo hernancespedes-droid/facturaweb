@@ -27,9 +27,16 @@ final class ImpresionController
         $copia = self::copia($req);
         $d = ComprobanteImpreso::datos($h, $svc->emisor(), $copia);
         $papel = self::papel($req, $svc->emisor());
+        $id = (int) $h['fe_clave'];
+        // D-191: ?auto=1 abre la impresión sola y, al terminar, vuelve al kiosco (desde=kiosco) o al comprobante
+        $auto = ($req->query['auto'] ?? '') === '1';
+        $kiosco = ($req->query['desde'] ?? '') === 'kiosco';
+        $vars = ['d' => $d, 'id' => $id, 'copias' => self::COPIAS, 'auto' => $auto,
+            'volver' => $auto ? ($kiosco ? url('/kiosco') . '?hecho=' . $id : url('/comprobantes/' . $id)) : null,
+            'volverTexto' => $kiosco ? 'Listo: volver al kiosco' : 'Listo: ver el comprobante'];
         $res = Response::html($papel === 'a4'
-            ? View::render('comprobantes/imprimir', ['d' => $d, 'id' => (int) $h['fe_clave'], 'copias' => self::COPIAS], null)
-            : View::render('comprobantes/imprimir_ticket', ['d' => $d, 'id' => (int) $h['fe_clave'], 'copias' => self::COPIAS, 'papel' => $papel], null));
+            ? View::render('comprobantes/imprimir', $vars, null)
+            : View::render('comprobantes/imprimir_ticket', $vars + ['papel' => $papel], null));
         $res->headers['X-Frame-Options'] = 'SAMEORIGIN';
         return $res;
     }

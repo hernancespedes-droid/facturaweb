@@ -85,7 +85,7 @@ final class MercadoPagoTest extends ComprobantesTestCase
         // la notificación repetida no emite otra vez
         $this->assertTrue($this->mp->confirmar($c['token'], $this->aprobado($c))['ok']);
         $this->assertSame(1, $this->subdiarios());
-        $this->assertSame(MercadoPagoService::urlFinal($r['cobro']), url('/comprobantes/' . (int) $r['cobro']['comprobante_id']));
+        $this->assertSame(url('/comprobantes/' . (int) $r['cobro']['comprobante_id'] . '/imprimir') . '?auto=1&desde=venta', MercadoPagoService::urlFinal($r['cobro']), 'acreditado, va directo a imprimir (D-191)');
     }
 
     public function testImporteDistintoOPagoDeOtroCobroNoEmiten(): void
@@ -223,7 +223,7 @@ final class MercadoPagoTest extends ComprobantesTestCase
             $c = $this->mp->obtener(substr((string) $r->headers['Location'], -32));
             $this->assertSame(['kiosco', 200.0], [$c['origen'], (float) $c['importe']], 'sin permiso de precio: 2 × 100 de lista, no 2 × 1');
             $this->post('/mercadopago/simulador/' . $c['token'] . '/pagar');
-            $this->assertStringContainsString('/kiosco?hecho=', (string) MercadoPagoService::urlFinal($this->mp->obtener($c['token'])));
+            $this->assertStringContainsString('/imprimir?auto=1&desde=kiosco', (string) MercadoPagoService::urlFinal($this->mp->obtener($c['token'])), 'del kiosco va a imprimir y de ahí vuelve al kiosco');
             // un cobro de «kiosco» que no es presupuesto no se acepta
             $malo = json_encode(['tipo' => 'FC', 'origen' => 'kiosco', 'cliente' => '990002', 'items' => []]);
             $this->assertSame(403, $this->post('/mercadopago/iniciar', ['datos' => $malo])->status);

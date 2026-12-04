@@ -168,19 +168,22 @@ final class MercadoPagoService
         return $c;
     }
 
-    /** Dónde va el usuario cuando el cobro se emitió: al kiosco con el aviso o al comprobante. @param array<string,mixed> $c */
+    /**
+     * D-191: cuando el cobro se emitió, el usuario va directo a imprimir (ticket o A4, según Parámetros, o el recibo) y, al terminar de imprimir,
+     * vuelve solo al kiosco, a la venta o al recibo. @param array<string,mixed> $c
+     */
     public static function urlFinal(array $c): ?string
     {
         if ($c['estado'] !== 'emitido') {
             return null;
         }
         if ($c['origen'] === self::ORIGEN_RECIBO) {
-            return ($c['recibo_id'] ?? null) !== null ? url('/recibos/' . (int) $c['recibo_id']) : null;
+            return ($c['recibo_id'] ?? null) !== null ? url('/recibos/' . (int) $c['recibo_id'] . '/imprimir') . '?auto=1' : null;
         }
         if ($c['comprobante_id'] === null) {
             return null;
         }
-        return $c['origen'] === 'kiosco' ? url('/kiosco') . '?hecho=' . (int) $c['comprobante_id'] : url('/comprobantes/' . (int) $c['comprobante_id']);
+        return url('/comprobantes/' . (int) $c['comprobante_id'] . '/imprimir') . '?auto=1&desde=' . ($c['origen'] === 'kiosco' ? 'kiosco' : 'venta');
     }
 
     /** A dónde vuelve el usuario si cancela o el cobro ya no está vigente: el kiosco, un recibo nuevo del mismo cliente o una venta nueva. @param array<string,mixed> $c */

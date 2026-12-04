@@ -1,6 +1,6 @@
 /*
  * Pantalla del cobro con Mercado Pago: se actualiza sola mientras espera la acreditación, cuenta el tiempo que queda y, cuando la venta se emite,
- * sigue sola (al kiosco o al comprobante). El servidor decide todo; esto solo mira.
+ * va sola a imprimir el ticket (y de ahí vuelve al kiosco, a la venta o al recibo). El servidor decide todo; esto solo mira.
  */
 (function () {
   'use strict';
@@ -27,6 +27,7 @@
     fetch(raiz.getAttribute('data-url-estado'), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        if (d.estado === 'emitido' && d.url_final) { window.location.href = d.url_final; return; } // D-191: directo a imprimir
         if (d.estado && d.estado !== 'pendiente') { window.location.reload(); }
       })
       .catch(function () { /* sin conexión un momento: se vuelve a probar */ });

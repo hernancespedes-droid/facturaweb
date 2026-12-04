@@ -94,7 +94,7 @@ final class MercadoPagoRecibosTest extends ComprobantesTestCase
         $this->assertSame([(int) $cobra['id'], '232.00', $this->ana, $c['token']], [(int) $ok['cobro']['recibo_id'], $cobra['neto'], (int) $cobra['usuario_id'], $cobra['operacion']]);
         $caja = $this->fila("SELECT p_fpago, p_importe, usuario_id FROM caja WHERE tipo = 'RC'");
         $this->assertSame(['MP', '232.00', $this->ana], [$caja['p_fpago'], $caja['p_importe'], (int) $caja['usuario_id']], 'en caja como Mercado Pago, a nombre de quien cobró');
-        $this->assertSame(url('/recibos/' . (int) $cobra['id']), MercadoPagoService::urlFinal($ok['cobro']));
+        $this->assertSame(url('/recibos/' . (int) $cobra['id'] . '/imprimir') . '?auto=1', MercadoPagoService::urlFinal($ok['cobro']), 'acreditado, va directo a imprimir el recibo');
         $this->assertNull(\App\Modules\Caja\CajaService::$actor);
         // la notificación repetida no emite otro recibo
         $this->assertTrue($this->mp->confirmar($c['token'], $this->aprobado($c))['ok']);
@@ -195,6 +195,25 @@ final class MercadoPagoRecibosTest extends ComprobantesTestCase
         Config::set('mp', ['modo' => 'apagado']);
         $html = \App\Modules\Comprobantes\ComprobantesController::pantallaRevisar($r['cbte'], $this->pedido(['forma_pago' => null]))->body;
         $this->assertStringNotContainsString('data-cobro-mp', $html, 'apagado no se ofrece');
+    }
+
+    public function testAcreditadoVaAImprimirYVuelve(): void
+    {
+        $this->loginComo($this->beto);
+        $fc = $this->emitir($this->pedido(['forma_pago' => '1', 'fpago' => 'EF']));
+        $t = $this->get('/comprobantes/' . $fc['id'] . '/imprimir', ['auto' => '1', 'desde' => 'kiosco']);
+        $this->assertStringContainsString('window.print()', $t->body);
+        $this->assertStringContainsString('afterprint', $t->body, 'al terminar de imprimir vuelve solo');
+        $this->assertStringContainsString('/kiosco?hecho=' . $fc['id'], $t->body);
+        $this->assertStringContainsString('Listo: volver al kiosco', $t->body);
+        $sin = $this->get('/comprobantes/' . $fc['id'] . '/imprimir');
+        $this->assertStringNotContainsString('afterprint', $sin->body, 'sin ?auto=1 no imprime solo');
+        $this->assertStringNotContainsString('data-volver', $sin->body);
+        $v = $this->get('/comprobantes/' . $fc['id'] . '/imprimir', ['auto' => '1', 'desde' => 'https://otro.sitio']);
+        $this->assertStringNotContainsString('otro.sitio', $v->body, 'desde solo elige entre destinos fijos');
+        $this->assertStringContainsString('/comprobantes/' . $fc['id'], $v->body);
+        $a4 = $this->get('/comprobantes/' . $fc['id'] . '/imprimir', ['auto' => '1', 'papel' => 'a4']);
+        $this->assertStringContainsString('afterprint', $a4->body, 'también en A4');
     }
 
     public function testFlujoPorHttpYPermisos(): void
