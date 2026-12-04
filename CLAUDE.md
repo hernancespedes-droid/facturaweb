@@ -45,6 +45,10 @@ Sin Composer (Packagist bloqueado): autoloader propio, pruebas propias (`tests/r
   están en `docs/decisiones-pendientes.md`: al decidir algo de negocio sin consultar, marcarla así y sumarla ahí.
 - Los campos de importe usan `data-decimales` (la máscara de `app.js` pone puntos de miles: `Valida::decimal` y `comprobante.js` los leen igual).
 
+## Copiar comprobante (0.78.0)
+
+Ficha de FC/ND/PR → «Copiar comprobante» (`GET /comprobantes/{id}/copiar`, `comprobantes.emitir`, D-192): `ComprobantesService::entradaParaCopiar` arma la entrada del formulario (mismo tipo, precios del original convertidos si cambió la letra A↔B, sin fecha ni pago ni renglón de financiación; `copia_de` muestra el aviso). Tipos en `ComprobantesService::COPIABLES`. e2e: `e2e/copiar-comprobante.js`.
+
 ## Fecha de la factura (0.63.0)
 
 FC/NC/ND llevan `fecha` (no los internos, siempre hoy): `ComprobantesService::problemaFecha` (5 días productos, 10 servicios) y `fechaUltimoComprobante` (orden por tipo + letra + PV + entorno), nota no anterior a lo que corrige; va a ARCA como `CbteFch`. La caja usa la fecha del cobro (D-149, D-150).

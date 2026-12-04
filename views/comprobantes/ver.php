@@ -27,6 +27,9 @@ $descImporte = \App\Modules\Comprobantes\ComprobanteImpreso::descuento($h);
             <a class="btn btn-ghost" href="<?= e(url('/cambios/ticket/' . $h['fe_clave'])) ?>" target="_blank" rel="noopener">Ticket de cambio</a>
             <?php if (\App\Modules\Auth\Auth::puede('cambios.hacer')): ?><a class="btn btn-ghost" href="<?= e(url('/cambios/nuevo') . '?cbte=' . $h['fe_clave']) ?>">Hacer un cambio</a><?php endif; ?>
         <?php endif; ?>
+        <?php if ($puedeEmitir && in_array($h['tipo'], \App\Modules\Comprobantes\ComprobantesService::COPIABLES, true)): ?>
+            <a class="btn btn-ghost" href="<?= e(url('/comprobantes/' . $h['fe_clave'] . '/copiar')) ?>" title="Un comprobante nuevo con los mismos datos, para revisar y cambiar lo que haga falta">Copiar comprobante</a>
+        <?php endif; ?>
         <?php if ($puedeEmitir && $h['tipo'] === 'PR' && $h['estado'] === ''): ?>
             <?php if ($h['factura_generada'] === null && $h['notas'] === []): ?>
                 <a class="btn" href="<?= e(url('/comprobantes/' . $h['fe_clave'] . '/facturar')) ?>">Generar factura</a>

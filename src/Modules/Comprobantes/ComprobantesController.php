@@ -204,6 +204,17 @@ final class ComprobantesController
         return Response::redirect(url('/comprobantes/' . $e['id']));
     }
 
+    /** «Copiar comprobante» (D-192): el formulario de uno nuevo del mismo tipo, completo con los datos de este, para cambiar lo que haga falta. */
+    public static function copiar(Request $req, array $params): Response
+    {
+        $svc = new ComprobantesService();
+        $h = $svc->obtener((int) $params['id']);
+        if ($h === null || !in_array($h['tipo'], ComprobantesService::COPIABLES, true)) {
+            return new Response(404);
+        }
+        return self::form($svc, $svc->entradaParaCopiar($h), []);
+    }
+
     /** Factura que sale de un presupuesto: se arma con sus datos y se pasa directo a revisar (no se edita). Solo una vez por presupuesto. */
     public static function facturarPresupuesto(Request $req, array $params): Response
     {
