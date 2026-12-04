@@ -1707,3 +1707,12 @@ tr.mp-no-visto td { background: color-mix(in srgb, var(--ok) 10%, transparent); 
 /* Instalaciones de clientes: módulos agrupados (D-166, D-167) */
 .modulos-grupo { font-size: .95rem; margin: 1rem 0 .4rem; color: var(--brand); }
 .modulos-grupo:first-of-type { margin-top: .2rem; }
+
+/* Compras → Subir facturas de compra (0.74.0) */
+.subir-elegidos { margin: 0; padding-left: 1.2rem; font-size: .9rem; }
+.subir-elegidos li { margin: .2rem 0; }
+.subida-mini { display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; }
+.subida-mini img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line-2); }
+.subida-vista { margin-bottom: 1rem; }
+.subida-vista img { display: block; max-width: 100%; max-height: 28rem; margin-top: .4rem; border-radius: 8px; border: 1px solid var(--line-2); }
+.subida-pdf { display: block; width: 100%; height: 32rem; margin-top: .4rem; border-radius: 8px; border: 1px solid var(--line-2); }

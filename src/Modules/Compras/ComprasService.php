@@ -392,7 +392,7 @@ final class ComprasService
         }
         $adj = [];
         foreach ($archivos as $f) {
-            $r = self::leerAdjunto($f);
+            $r = self::leerArchivo($f);
             if (isset($r['error'])) {
                 return ['ok' => false, 'error' => $r['error']];
             }
@@ -536,7 +536,7 @@ final class ComprasService
     }
 
     /** @return array{nombre?:string,mime?:string,contenido?:string,error?:string} vacío si no se subió nada */
-    private static function leerAdjunto(array $f): array
+    public static function leerArchivo(array $f): array
     {
         $err = (int) ($f['error'] ?? UPLOAD_ERR_NO_FILE);
         if ($err === UPLOAD_ERR_NO_FILE) {

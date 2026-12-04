@@ -20,6 +20,10 @@ $hayDatos = $t['centros'] !== [] || abs($k['deuda']) > 0.005;
     </div>
 </div>
 
+<?php if (\App\Core\Modulos::activo('compras_subir') && $puedeCargar && ($nSub = (new \App\Modules\Compras\SubidasService())->paraCargar()) > 0): ?>
+    <div class="alerta alerta-info" role="status"><?= $nSub === 1 ? 'Hay 1 factura subida' : 'Hay ' . $nSub . ' facturas subidas' ?> para cargar como compra.
+        <a href="<?= e(url('/compras/subidas')) ?>">Ver las facturas subidas</a></div>
+<?php endif; ?>
 <?php if (!$hayDatos): ?>
     <section class="card">
         <h2>Para empezar</h2>

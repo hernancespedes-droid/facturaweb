@@ -307,3 +307,9 @@ configure los webhooks y haga la primera prueba real (`docs/MERCADOPAGO-SUSCRIPC
 
 Pedido de Hernán: cargar las credenciales de Mercado Pago de los clientes sin entrar al hosting. Administrar → «Mercado Pago del cliente» (modo, Access Token probado contra Mercado Pago, clave secreta,
 id de cuenta, caja del QR; las claves no se muestran). D-171 aprobada. El master las carga en Sistema → Mercado Pago (`storage/mercadopago.php`, gana sobre `config/local.php`).
+
+## Subir facturas de compra (0.74.0, 04/12/2026)
+Pedido de Hernán: que el cliente suba sus facturas de compra, como módulo aparte. Compras → «Subir facturas de compra»: fotos o PDF (varios juntos, desde el celular), la IA lee cada una
+(proveedor, comprobante, importes por alícuota, percepciones, renglones) y «Cargar» abre la compra para revisar con la factura a la vista; al grabar queda como adjunto. Sin IA sirve como bandeja.
+Permiso nuevo `compras.subir` (subir sin poder cargar). D-172 a D-174 a confirmar. Nota `docs/entregas/0.74.0-subir-facturas-compra.md`.
+Lo que sigue (pedido de Hernán): **cargar stock desde una imagen**, módulo aparte; puede reutilizar los renglones que ya guarda la lectura (`compras_subidas.lectura.items`).
