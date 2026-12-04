@@ -71,6 +71,13 @@ Facturación masiva = `facturacion_masiva` (planilla) + `masiva_lista` (pegar) +
 `compras_presupuesto`, `compras_qr`, `compras_arca`, D-167. **Parte nueva para vender aparte (subir facturas de compra, stock desde una imagen…): entrada nueva en `LISTA` con su grupo, y los enlaces
 que llevan a ella con `Modulos::activo()`.**
 
+## Subir facturas de compra (0.72.0)
+
+Módulo `compras_subir` (requiere `compras`, no hereda), permiso `compras.subir` (subir y ver la bandeja; cargar/descartar con `compras.cargar`), D-168…D-170. `/compras/subidas`: `SubidasService` (tabla `compras_subidas`:
+archivo en la base, hash, estado P/L/E/C/D, `lectura` JSON; `subir`, `leer`, `datosCompra` → datos del formulario de compra con `subida_id`, `comoAdjunto`, `marcarCargada`, `descartar`/`restaurar`) y
+`LectorFactura` (foto o PDF → lectura normalizada con renglones; simulado = `LectorFactura::ejemplo()`). `ComprasController::grabar` con `subida_id` suma el archivo como adjunto y cierra la subida.
+**La API de Claude va siempre por `Core\Ia`** (`modo`, `preguntar`, `json`, `$transporte`; `LectorFoto` y `LectorFactura` la usan). `public/assets/compras-subidas.js` achica fotos y lee de a una. e2e: `e2e/compras-subidas.js`.
+
 ## Descargar el agente (0.69.0)
 
 Sistema → Agente → «Descargar el agente» (`/agente/descargar`, `agente.administrar`, D-164): `Agente/PaqueteAgente::zip()` arma `FacturaWebAgente.zip` con los archivos de `agente-windows/` y `vfp-importador/`

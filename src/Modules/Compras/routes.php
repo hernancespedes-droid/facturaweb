@@ -6,6 +6,7 @@ use App\Modules\Auth\Guard;
 use App\Modules\Compras\ComprasController as C;
 use App\Modules\Compras\OrdenesPagoController as OP;
 use App\Modules\Compras\ComprasArcaController as AR;
+use App\Modules\Compras\SubidasController as SU;
 
 // Compras y centros de costos (0.43.0). compras.ver: tablero, compras y listados. compras.cargar: cargar y anular compras, proveedores.
 // compras.pagar: pagar compras a cuenta corriente. compras.centros: centros, presupuestos, conceptos y plantillas. El Excel va por la misma ruta (?excel=1).
@@ -45,6 +46,13 @@ return function (Router $r): void {
     $r->post('/compras/proveedores/guardar', Guard::permiso('compras.cargar', [C::class, 'proveedorGuardar']));
     $r->get('/compras/buscar-articulo', Guard::permiso('compras.cargar', [C::class, 'buscarArticulo']));
     $r->get('/compras/buscar-proveedor', Guard::algun(['compras.ver', 'compras.cargar'], [C::class, 'buscarProveedor']));
+    // subir facturas de compra (0.72.0, módulo compras_subir): sube compras.subir; carga y descarta compras.cargar
+    $r->get('/compras/subidas', Guard::algun(['compras.subir', 'compras.cargar'], [SU::class, 'index']));
+    $r->post('/compras/subidas', Guard::algun(['compras.subir', 'compras.cargar'], [SU::class, 'subir']));
+    $r->post('/compras/subidas/leer', Guard::algun(['compras.subir', 'compras.cargar'], [SU::class, 'leer']));
+    $r->get('/compras/subidas/{id}/archivo', Guard::algun(['compras.subir', 'compras.cargar'], [SU::class, 'archivo']));
+    $r->get('/compras/subidas/{id}/cargar', Guard::permiso('compras.cargar', [SU::class, 'cargar']));
+    $r->post('/compras/subidas/descartar', Guard::permiso('compras.cargar', [SU::class, 'descartar']));
     $r->get('/compras/centros', Guard::permiso('compras.centros', [C::class, 'centros']));
     $r->post('/compras/centros/centro', Guard::permiso('compras.centros', [C::class, 'centroGuardar']));
     $r->post('/compras/centros/presupuesto', Guard::permiso('compras.centros', [C::class, 'presupuestoGuardar']));

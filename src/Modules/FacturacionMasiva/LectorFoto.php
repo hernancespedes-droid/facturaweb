@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace App\Modules\FacturacionMasiva;
 
-use App\Core\Config;
-
 /**
  * «Facturar desde una foto» (0.70.0): una foto o captura de una lista de lo que hay que facturar (anotada a mano, un papel, una pantalla) se manda a la
  * API de Claude (Anthropic), que devuelve una fila por cliente: nombre como está escrito, concepto, importe y si dice «+ IVA». Esas filas entran a la misma
@@ -22,7 +20,6 @@ use App\Core\Config;
  */
 final class LectorFoto
 {
-    private const API = 'https://api.anthropic.com/v1/messages';
     public const MAX_BYTES = 15 * 1024 * 1024;
     private const LADO_MAX = 1600;
     private const TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -32,16 +29,12 @@ final class LectorFoto
 
     public static function modo(): string
     {
-        $m = (string) Config::get('ia.modo', 'apagado');
-        if ($m === 'produccion' && trim((string) Config::get('ia.clave', '')) === '') {
-            return 'apagado';
-        }
-        return in_array($m, ['simulado', 'produccion'], true) ? $m : 'apagado';
+        return \App\Core\Ia::modo();
     }
 
     public static function disponible(): bool
     {
-        return self::modo() !== 'apagado';
+        return \App\Core\Ia::disponible();
     }
 
     /**
@@ -136,27 +129,13 @@ final class LectorFoto
     /** @return array<int,array<string,mixed>> */
     private function preguntar(string $mime, string $bytes): array
     {
-        $cuerpo = (string) json_encode([
-            'model' => (string) Config::get('ia.modelo', 'claude-sonnet-5-5') ?: 'claude-sonnet-5-5',
-            'max_tokens' => 4000,
-            'system' => self::instrucciones(),
-            'messages' => [['role' => 'user', 'content' => [
+        try {
+            $texto = \App\Core\Ia::preguntar(self::instrucciones(), [
                 ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $mime, 'data' => base64_encode($bytes)]],
                 ['type' => 'text', 'text' => 'Leé esta lista de lo que hay que facturar y devolvé solo el JSON pedido.'],
-            ]]],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $cab = ['x-api-key: ' . trim((string) Config::get('ia.clave', '')), 'anthropic-version: 2023-06-01', 'content-type: application/json'];
-        $r = self::$transporte !== null ? (self::$transporte)(self::API, $cab, $cuerpo) : self::curl($cab, $cuerpo);
-        $d = json_decode($r['body'], true);
-        if ($r['status'] < 200 || $r['status'] >= 300) {
-            $msg = is_array($d) ? (string) ($d['error']['message'] ?? '') : '';
-            throw new \RuntimeException('No se pudo leer la foto (la IA respondió ' . $r['status'] . ($msg !== '' ? ': ' . mb_substr($msg, 0, 160) : '') . ').');
-        }
-        $texto = '';
-        foreach ((array) ($d['content'] ?? []) as $c) {
-            if (is_array($c) && ($c['type'] ?? '') === 'text') {
-                $texto .= (string) $c['text'];
-            }
+            ], 4000, self::$transporte);
+        } catch (\RuntimeException $e) {
+            throw new \RuntimeException('No se pudo leer la foto (' . rtrim(lcfirst($e->getMessage()), '.') . ').');
         }
         return self::interpretar($texto);
     }
@@ -200,24 +179,5 @@ TXT;
             ['cliente' => 'Capri', 'concepto' => 'Instalación modificación AFIP IVA receptor', 'importe' => 280000, 'iva' => 'mas_iva', 'nota' => ''],
             ['cliente' => 'Squash', 'concepto' => 'Modificación AFIP IVA receptor · Actualización versión', 'importe' => 250000, 'iva' => 'mas_iva', 'nota' => ''],
         ];
-    }
-
-    /** @param string[] $cabeceras @return array{status:int,body:string} */
-    private static function curl(array $cabeceras, string $cuerpo): array
-    {
-        if (!function_exists('curl_init')) {
-            throw new \RuntimeException('Este servidor no tiene curl: no se puede leer la foto.');
-        }
-        $ch = curl_init(self::API);
-        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_HTTPHEADER => $cabeceras, CURLOPT_POSTFIELDS => $cuerpo, CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 90]);
-        $body = curl_exec($ch);
-        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        $err = curl_error($ch);
-        curl_close($ch);
-        if ($body === false) {
-            throw new \RuntimeException('No se pudo conectar con el servicio que lee la foto' . ($err !== '' ? ' (' . $err . ')' : '') . '.');
-        }
-        return ['status' => $status, 'body' => (string) $body];
     }
 }

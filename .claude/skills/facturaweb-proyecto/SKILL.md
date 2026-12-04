@@ -296,3 +296,9 @@ Pendiente: que Hernán cargue la clave en `config/local.php` del master y lo pru
 Pedido de Hernán: vender «facturar desde una foto» y «pegar lista de clientes» como módulos aparte (página propia cada uno) y lo mismo con compras y gastos (por ejemplo el presupuesto).
 Instalaciones → Módulos agrupados; facturación masiva en tres (D-166) y compras en base + cinco partes (D-167); los clientes que ya tenían todo lo conservan. D-166 y D-167 aprobadas por Hernán el 04/12/2026 (el presupuesto que se vende aparte es el de compras, no el Presupuesto de venta). Nota `docs/entregas/0.71.0-modulos-por-separado.md`.
 Próximo anunciado por Hernán: **subir las facturas de compra del cliente** y **cargar stock desde una imagen**, cada uno como módulo aparte (misma mecánica).
+
+## Subir facturas de compra (0.72.0, 04/12/2026)
+Pedido de Hernán: que el cliente suba sus facturas de compra, como módulo aparte. Compras → «Subir facturas de compra»: fotos o PDF (varios juntos, desde el celular), la IA lee cada una
+(proveedor, comprobante, importes por alícuota, percepciones, renglones) y «Cargar» abre la compra para revisar con la factura a la vista; al grabar queda como adjunto. Sin IA sirve como bandeja.
+Permiso nuevo `compras.subir` (subir sin poder cargar). D-168 a D-170 a confirmar. Nota `docs/entregas/0.72.0-subir-facturas-compra.md`.
+Lo que sigue (pedido de Hernán): **cargar stock desde una imagen**, módulo aparte; puede reutilizar los renglones que ya guarda la lectura (`compras_subidas.lectura.items`).

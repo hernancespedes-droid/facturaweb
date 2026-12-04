@@ -128,9 +128,22 @@ final class ComprasController
         if (!$a['ok']) {
             return self::form($p, $a['errores'], $op, 422);
         }
-        $g = $svc->grabar($a['compra'], self::uid(), $op, ComprasService::archivosSubidos($req->files['adjuntos'] ?? null));
+        $archivos = ComprasService::archivosSubidos($req->files['adjuntos'] ?? null);
+        // viene de «Subir facturas de compra»: el archivo subido va como adjunto y la subida queda cargada (D-169)
+        $subidaId = (int) ($p['subida_id'] ?? 0);
+        $subidas = $subidaId > 0 && \App\Core\Modulos::activo('compras_subir') ? new SubidasService() : null;
+        if ($subidas !== null) {
+            $adj = $subidas->comoAdjunto($subidaId);
+            if ($adj !== null) {
+                array_unshift($archivos, $adj);
+            }
+        }
+        $g = $svc->grabar($a['compra'], self::uid(), $op, $archivos);
         if (!$g['ok']) {
             return self::form($p, ['general' => $g['error']], $op, 422);
+        }
+        if ($subidas !== null) {
+            $subidas->marcarCargada($subidaId, (int) $g['id'], self::uid());
         }
         $aviso = '';
         if (($p['guardar_plantilla'] ?? '') === '1' && Auth::puede('compras.centros') && count($a['compra']['reparto']) > 1) {
@@ -139,7 +152,7 @@ final class ComprasController
             $aviso = $pl['ok'] ? ' El reparto quedó guardado como plantilla.' : ' La plantilla no se guardó: ' . $pl['error'];
         }
         Session::flash('ok', 'Compra grabada.' . $aviso);
-        $destino = url(($p['seguir'] ?? '') === '1' ? '/compras/nueva' : '/compras/ver/' . $g['id']);
+        $destino = url(($p['seguir'] ?? '') === '1' ? ($subidas !== null ? '/compras/subidas' : '/compras/nueva') : '/compras/ver/' . $g['id']);
         $n = count($g['costos'] ?? []);
         $preguntar = \App\Modules\Articulos\ArticulosController::preguntarPrecios($g['costos'] ?? [],
             'La compra cambió el costo de ' . ($n === 1 ? '1 artículo.' : $n . ' artículos.'), $destino);
