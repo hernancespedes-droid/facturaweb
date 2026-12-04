@@ -13,6 +13,8 @@ return function (Router $r): void {
     // Mail de salida del sitio master (solo el Master en la principal; cada acción lo controla).
     $r->get('/sistema/mail', Guard::auth([\App\Modules\Sistema\MailController::class, 'form']));
     $r->post('/sistema/mail', Guard::auth([\App\Modules\Sistema\MailController::class, 'guardar']));
+    $r->get('/sistema/mercadopago', Guard::auth([\App\Modules\Sistema\MercadoPagoController::class, 'form']));
+    $r->post('/sistema/mercadopago', Guard::auth([\App\Modules\Sistema\MercadoPagoController::class, 'guardar']));
     $r->post('/sistema/mail/quitar', Guard::auth([\App\Modules\Sistema\MailController::class, 'quitar']));
     // Instalación sin SSH: solo con instalar_token en config/local.php y sin ningún Master todavía.
     $r->get('/instalar', [\App\Modules\Sistema\InstalarController::class, 'form']);

@@ -26,9 +26,32 @@ final class MercadoPago
     /** Para las pruebas: callable(string $metodo, string $url, array $cabeceras, ?string $cuerpo): array{status:int,body:string}. Null = curl de verdad. @var ?callable */
     public static $transporte = null;
 
+    /** Archivo de Sistema → Mercado Pago del sitio master (0.73.0); null = el de storage. Las pruebas lo cambian. */
+    public static ?string $archivo = null;
+
+    public static function archivo(): string
+    {
+        return self::$archivo ?? \App\App::storage('mercadopago.php');
+    }
+
+    /**
+     * Un dato de la configuración de Mercado Pago. En el sitio master (sin instancia) lo guardado en Sistema → Mercado Pago (storage/mercadopago.php)
+     * tiene prioridad sobre config/local.php; los clientes usan solo su config (lo carga el master desde Administrar).
+     */
+    public static function cfg(string $clave, mixed $omision = null): mixed
+    {
+        if ((string) Config::get('instancia.host', '') === '' && is_file(self::archivo())) {
+            $p = @include self::archivo();
+            if (is_array($p) && array_key_exists($clave, $p)) {
+                return $p[$clave];
+            }
+        }
+        return Config::get('mp.' . $clave, $omision);
+    }
+
     public static function modo(): string
     {
-        $m = strtolower(trim((string) Config::get('mp.modo', 'apagado')));
+        $m = strtolower(trim((string) self::cfg('modo', 'apagado')));
         return in_array($m, self::MODOS, true) ? $m : 'apagado';
     }
 
@@ -50,7 +73,7 @@ final class MercadoPago
 
     public static function expiraMinutos(): int
     {
-        return max(5, min(1440, (int) Config::get('mp.expira_minutos', 30)));
+        return max(5, min(1440, (int) self::cfg('expira_minutos', 30)));
     }
 
     /** ¿Está completa la configuración de producción? Devuelve lo que falta (sin mostrar los valores). @return string[] */
@@ -61,7 +84,7 @@ final class MercadoPago
         }
         $f = [];
         foreach (['access_token' => 'access_token (credencial de producción)', 'webhook_secret' => 'webhook_secret (clave secreta de las notificaciones)'] as $k => $t) {
-            if (trim((string) Config::get('mp.' . $k, '')) === '') {
+            if (trim((string) self::cfg($k, '')) === '') {
                 $f[] = $t;
             }
         }
@@ -71,7 +94,7 @@ final class MercadoPago
     /** ¿Hay caja (POS) configurada para el QR? Sin ella solo se ofrece el link de pago. */
     public static function conQr(): bool
     {
-        return self::modo() === 'simulado' || (trim((string) Config::get('mp.user_id', '')) !== '' && trim((string) Config::get('mp.pos_id', '')) !== '');
+        return self::modo() === 'simulado' || (trim((string) self::cfg('user_id', '')) !== '' && trim((string) self::cfg('pos_id', '')) !== '');
     }
 
     public static function urlNotificaciones(): string
@@ -111,8 +134,8 @@ final class MercadoPago
         $qr = null;
         $ref = (string) ($pref['id'] ?? '');
         if (self::conQr()) {
-            $uid = rawurlencode((string) Config::get('mp.user_id'));
-            $pos = rawurlencode((string) Config::get('mp.pos_id'));
+            $uid = rawurlencode((string) self::cfg('user_id'));
+            $pos = rawurlencode((string) self::cfg('pos_id'));
             $orden = self::llamar('POST', "/instore/orders/qr/seller/collectors/{$uid}/pos/{$pos}/qrs", [
                 'external_reference' => $cobro['token'], 'title' => $titulo, 'description' => $titulo, 'total_amount' => $monto,
                 'notification_url' => self::urlNotificaciones(), 'expiration_date' => $vence,
@@ -188,7 +211,7 @@ final class MercadoPago
         if (!isset($p['id'])) {
             return null;
         }
-        $yo = trim((string) Config::get('mp.user_id', ''));
+        $yo = trim((string) self::cfg('user_id', ''));
         if ($yo !== '' && isset($p['collector_id']) && (string) $p['collector_id'] !== $yo) {
             return null; // la cuenta no es la que cobra: es un pago que hizo ella
         }
@@ -229,6 +252,109 @@ final class MercadoPago
         return $out;
     }
 
+    /**
+     * Prueba un Access Token sin guardarlo (GET /users/me): lo usa el master al cargar las credenciales de un cliente (0.73.0).
+     * @return array{id:string,nombre:string} la cuenta dueña del token
+     */
+    public static function probarCredencial(string $token): array
+    {
+        $cab = ['Authorization: Bearer ' . $token, 'Accept: application/json'];
+        $r = self::$transporte !== null ? (self::$transporte)('GET', self::API . '/users/me', $cab, null) : self::curl('GET', self::API . '/users/me', $cab, null);
+        $d = json_decode($r['body'], true);
+        if ($r['status'] < 200 || $r['status'] >= 300 || !is_array($d) || !isset($d['id'])) {
+            throw new MercadoPagoError('Mercado Pago no acepta ese Access Token (respuesta ' . $r['status'] . '). Revisá que sea el de producción, completo.');
+        }
+        return ['id' => (string) $d['id'], 'nombre' => (string) ($d['nickname'] ?? $d['email'] ?? '')];
+    }
+
+    // ---------------------------------------------------------------- suscripciones (cobro mensual de FacturaWeb a los clientes, desde el master)
+
+    /**
+     * Crea una suscripción sin plan y con pago pendiente (POST /preapproval, status pending): Mercado Pago devuelve el init_point donde el
+     * cliente elige su tarjeta; desde ese momento debita la cuota todos los meses. No se toca ningún dato de tarjeta acá.
+     *
+     * @param array{referencia:string,motivo:string,importe:float,mail:string,volver:string} $s
+     * @return array{id:string,estado:string,link:string}
+     */
+    public static function crearSuscripcion(array $s): array
+    {
+        if (self::modo() === 'simulado') {
+            return ['id' => 'SIM-' . substr(hash('sha256', $s['referencia']), 0, 12), 'estado' => 'pending',
+                'link' => url_absoluta(url('/instancias/cobro/simulador?ref=' . rawurlencode($s['referencia'])))];
+        }
+        $r = self::llamar('POST', '/preapproval', [
+            'reason' => mb_substr($s['motivo'], 0, 120), 'external_reference' => $s['referencia'], 'payer_email' => $s['mail'],
+            'auto_recurring' => ['frequency' => 1, 'frequency_type' => 'months', 'transaction_amount' => round($s['importe'], 2), 'currency_id' => 'ARS'],
+            'back_url' => $s['volver'], 'status' => 'pending',
+        ]);
+        $id = (string) ($r['id'] ?? '');
+        $link = (string) ($r['init_point'] ?? '');
+        if ($id === '' || $link === '') {
+            throw new MercadoPagoError('Mercado Pago no devolvió el link de la suscripción.');
+        }
+        return ['id' => $id, 'estado' => (string) ($r['status'] ?? 'pending'), 'link' => $link];
+    }
+
+    /** La suscripción como la ve Mercado Pago. @return array{id:string,estado:string,referencia:string,importe:float}|null */
+    public static function suscripcion(string $id): ?array
+    {
+        if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id)) {
+            return null;
+        }
+        $r = self::llamar('GET', '/preapproval/' . $id);
+        if (!isset($r['id'])) {
+            return null;
+        }
+        return ['id' => (string) $r['id'], 'estado' => (string) ($r['status'] ?? ''), 'referencia' => (string) ($r['external_reference'] ?? ''),
+            'importe' => round((float) ($r['auto_recurring']['transaction_amount'] ?? 0), 2)];
+    }
+
+    /**
+     * Cambia una suscripción (PUT /preapproval/{id}): estado (paused | authorized | cancelled) y/o importe de la cuota.
+     * @param array{estado?:string,importe?:float} $cambio
+     */
+    public static function cambiarSuscripcion(string $id, array $cambio): void
+    {
+        if (self::modo() === 'simulado') {
+            return;
+        }
+        $cuerpo = [];
+        if (isset($cambio['estado'])) {
+            if (!in_array($cambio['estado'], ['paused', 'authorized', 'cancelled'], true)) {
+                throw new MercadoPagoError('Estado de suscripción inválido.');
+            }
+            $cuerpo['status'] = $cambio['estado'];
+        }
+        if (isset($cambio['importe'])) {
+            $cuerpo['auto_recurring'] = ['transaction_amount' => round((float) $cambio['importe'], 2), 'currency_id' => 'ARS'];
+        }
+        if ($cuerpo !== [] && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id)) {
+            self::llamar('PUT', '/preapproval/' . $id, $cuerpo);
+        }
+    }
+
+    /**
+     * Una cuota de una suscripción (GET /authorized_payments/{id}, llega con la notificación subscription_authorized_payment).
+     * @return array{id:string,suscripcion:string,estado:string,pago_id:?string,pago_estado:string,detalle:string,importe:float,fecha:string}|null
+     */
+    public static function cuota(string $id): ?array
+    {
+        if (!preg_match('/^\d{1,20}$/', $id)) {
+            return null;
+        }
+        $r = self::llamar('GET', '/authorized_payments/' . $id);
+        if (!isset($r['id'])) {
+            return null;
+        }
+        $pago = is_array($r['payment'] ?? null) ? $r['payment'] : [];
+        $cuando = (string) ($r['debit_date'] ?? $r['date_created'] ?? '');
+        $ts = $cuando !== '' ? strtotime($cuando) : false;
+        return ['id' => (string) $r['id'], 'suscripcion' => (string) ($r['preapproval_id'] ?? ''), 'estado' => (string) ($r['status'] ?? ''),
+            'pago_id' => isset($pago['id']) ? (string) $pago['id'] : null, 'pago_estado' => (string) ($pago['status'] ?? ''),
+            'detalle' => mb_substr((string) ($pago['status_detail'] ?? $r['reason'] ?? ''), 0, 120),
+            'importe' => round((float) ($r['transaction_amount'] ?? 0), 2), 'fecha' => date('Y-m-d H:i:s', $ts !== false ? $ts : time())];
+    }
+
     // ---------------------------------------------------------------- notificaciones firmadas
 
     /**
@@ -237,7 +363,7 @@ final class MercadoPago
      */
     public static function firmaValida(string $dataId, string $xSignature, string $xRequestId, ?string $secreto = null): bool
     {
-        $secreto ??= (string) Config::get('mp.webhook_secret', '');
+        $secreto ??= (string) self::cfg('webhook_secret', '');
         if ($secreto === '' || $xSignature === '') {
             return false;
         }
@@ -267,7 +393,7 @@ final class MercadoPago
         if (self::modo() !== 'produccion' || self::faltantes() !== []) {
             throw new MercadoPagoError('Mercado Pago no está configurado en este servidor.');
         }
-        $cab = ['Authorization: Bearer ' . (string) Config::get('mp.access_token'), 'Content-Type: application/json', 'Accept: application/json'];
+        $cab = ['Authorization: Bearer ' . (string) self::cfg('access_token'), 'Content-Type: application/json', 'Accept: application/json'];
         if ($idempotencia !== null) {
             $cab[] = 'X-Idempotency-Key: ' . $idempotencia;
         }

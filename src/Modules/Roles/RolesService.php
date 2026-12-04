@@ -37,6 +37,7 @@ final class RolesService
         'lista_costos' => ['listados.costos', []],
         'compras' => ['compras.ver', ['compras.cargar', 'compras.pagar']],
         'compras_centros' => ['compras.centros', []],
+        'compras_subidas' => ['compras.subir', []],
         'stock' => ['stock.ver', ['stock.mover', 'stock.administrar', 'stock.autorizar']],
         'sucursales' => ['tablas.sucursales', []],
         'rubros' => ['tablas.rubros', []],

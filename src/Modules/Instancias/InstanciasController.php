@@ -101,7 +101,8 @@ final class InstanciasController
             'sin_emision_desde' => (string) ($sus['sin_emision_desde'] ?? ''), 'bloqueo_desde' => (string) ($sus['bloqueo_desde'] ?? ''), 'modulos' => $mods,
             'efectivo' => Suscripcion::estado($sus),'afip_modo' => (string) ($c['afip']['modo'] ?? 'interno'), 'afip_config' => (string) ($c['afip']['config'] ?? ''),
             'licencia' => !empty($c['licencia']['exigir']) ? '1' : '', 'mail_host' => $m['host'] ?? '', 'mail_port' => (string) ($m['port'] ?? 587),
-            'mail_secure' => $m['secure'] ?? 'tls', 'mail_user' => $m['user'] ?? '', 'mail_from' => $m['from'] ?? '', 'mail_from_name' => $m['from_name'] ?? ''];
+            'mail_secure' => $m['secure'] ?? 'tls', 'mail_user' => $m['user'] ?? '', 'mail_from' => $m['from'] ?? '', 'mail_from_name' => $m['from_name'] ?? '',
+            'mp_modo' => (string) ($c['mp']['modo'] ?? 'apagado'), 'mp_user_id' => (string) ($c['mp']['user_id'] ?? ''), 'mp_pos_id' => (string) ($c['mp']['pos_id'] ?? '')];
         return self::editarVista($host, $datos, [], (string) ($m['pass'] ?? '') !== '');
     }
 
@@ -127,8 +128,15 @@ final class InstanciasController
     /** @param array<string,mixed> $datos @param array<string,string> $errores */
     private static function editarVista(string $host, array $datos, array $errores, bool $tieneClaveMail, int $status = 200): Response
     {
+        $cobro = new CobroSuscripcion();
+        $sus = $cobro->actual($host);
+        $mpErr = (array) (Session::get('mp_sus_errores') ?? []);
+        $mpDat = (array) (Session::get('mp_sus_datos') ?? []);
+        Session::forget('mp_sus_errores');
+        Session::forget('mp_sus_datos');
         return Response::html(View::render('instancias/editar', ['title' => 'Editar ' . $host, 'nav' => 'instancias', 'host' => $host, 'datos' => $datos,
-            'errores' => $errores, 'tieneClaveMail' => $tieneClaveMail,
+            'errores' => $errores, 'tieneClaveMail' => $tieneClaveMail, 'mpSuscripcion' => $sus, 'mpCuotas' => $sus !== null ? $cobro->cuotas((int) $sus['id']) : [],
+            'mpErrores' => $mpErr, 'mpDatos' => $mpDat, 'mpCliente' => (array) (InstanciasService::config($host)['mp'] ?? []),
             'rutaAfipSugerida' => InstanciasService::raiz() . '/' . $host . '/afip/config_afip.php',
             'info' => json_decode((string) @file_get_contents(InstanciasService::raiz() . '/' . $host . '/info.json'), true) ?: []]), $status);
     }
@@ -290,5 +298,89 @@ final class InstanciasController
         InstanciasService::guardarPrincipal($hosts);
         Session::flash('ok', 'Direcciones de la instalación principal guardadas.');
         return Response::redirect(url('/instancias'));
+    }
+
+    // ---------------------------------------------------------------- cobro de la suscripción con Mercado Pago (0.72.0, CobroSuscripcion)
+
+    private static function volverAEditar(string $host): Response
+    {
+        return Response::redirect(url('/instancias/editar?host=' . rawurlencode($host)) . '#cobro-mp');
+    }
+
+    public static function cobroCrear(Request $req, array $params): Response
+    {
+        if (!self::puede()) {
+            return new Response(403);
+        }
+        $host = (string) ($req->post['host'] ?? '');
+        try {
+            InstanciasService::config($host);
+        } catch (\RuntimeException) {
+            return new Response(404);
+        }
+        $r = (new CobroSuscripcion())->crear($host, $req->post, (string) (Auth::usuario()['usuario'] ?? ''));
+        if (!$r['ok']) {
+            Session::set('mp_sus_errores', $r['errores']);
+            Session::set('mp_sus_datos', ['mail' => (string) ($req->post['mail'] ?? ''), 'importe' => (string) ($req->post['importe'] ?? ''), 'motivo' => (string) ($req->post['motivo'] ?? '')]);
+        } else {
+            Session::flash('ok', 'Suscripción creada. Mandale el link al cliente para que adhiera su tarjeta.');
+        }
+        return self::volverAEditar($host);
+    }
+
+    public static function cobroAccion(Request $req, array $params): Response
+    {
+        if (!self::puede()) {
+            return new Response(403);
+        }
+        $host = (string) ($req->post['host'] ?? '');
+        $accion = (string) ($req->post['accion'] ?? '');
+        $cobro = new CobroSuscripcion();
+        $s = $cobro->actual($host);
+        $error = match ($accion) {
+            'pausar', 'reactivar', 'cancelar' => $cobro->accion($host, $accion),
+            'importe' => $cobro->cambiarImporte($host, (string) ($req->post['importe'] ?? '')),
+            'mail' => $cobro->enviarLink($host),
+            'actualizar' => $s !== null ? $cobro->sincronizar((string) $s['preapproval_id']) : 'No hay suscripción.',
+            default => 'Acción inválida.',
+        };
+        Session::flash($error === null ? 'ok' : 'error', $error ?? match ($accion) {
+            'mail' => 'Link enviado a ' . ($s['pagador_mail'] ?? '') . '.', 'actualizar' => 'Estado traído de Mercado Pago.', default => 'Listo.',
+        });
+        return self::volverAEditar($host);
+    }
+
+    /** Simulador (mp.modo = simulado): hace de pantalla de Mercado Pago para adherir la tarjeta y de débito mensual. */
+    public static function cobroSimulador(Request $req, array $params): Response
+    {
+        if (!self::puede() || \App\Modules\MercadoPago\MercadoPago::modo() !== 'simulado') {
+            return new Response(403);
+        }
+        $s = (new CobroSuscripcion())->porReferencia((string) ($req->query['ref'] ?? ''));
+        if ($s === null || $s['modo'] !== 'S') {
+            return new Response(404);
+        }
+        return Response::html(View::render('instancias/cobro_simulador', ['title' => 'Mercado Pago simulado', 'nav' => 'instancias', 's' => $s]));
+    }
+
+    public static function cobroSimuladorAccion(Request $req, array $params): Response
+    {
+        if (!self::puede() || \App\Modules\MercadoPago\MercadoPago::modo() !== 'simulado') {
+            return new Response(403);
+        }
+        $cobro = new CobroSuscripcion();
+        $ref = (string) ($req->post['ref'] ?? '');
+        $s = $cobro->porReferencia($ref);
+        if ($s === null) {
+            return new Response(404);
+        }
+        $que = (string) ($req->post['que'] ?? '');
+        $ok = match ($que) {
+            'autorizar' => $cobro->simularAutorizar($ref) ? 'Tarjeta adherida (simulado).' : null,
+            'cobrada', 'rechazada' => ($r = $cobro->simularCuota($ref, $que === 'cobrada')) !== null ? 'Cuota ' . (CobroSuscripcion::CUOTAS[$r] ?? $r) . ' (simulado).' : null,
+            default => null,
+        };
+        Session::flash($ok !== null ? 'ok' : 'error', $ok ?? 'No se puede hacer eso en el estado actual.');
+        return self::volverAEditar((string) $s['instancia']);
     }
 }

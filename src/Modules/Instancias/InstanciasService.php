@@ -270,8 +270,75 @@ final class InstanciasService
             $mail['pass'] = (string) ($c['mail']['pass'] ?? '');
         }
         $c['mail'] = $mail;
+        $mp = self::mpDe($d, (array) ($c['mp'] ?? []));
+        if (isset($mp['error'])) {
+            return $mp['error'];
+        }
+        $c['mp'] = $mp;
         self::escribirPhp(self::raiz() . '/' . $host . '/config.php', $c);
         return [];
+    }
+
+    /**
+     * Credenciales de Mercado Pago del cliente desde Administrar (0.73.0, D-171): sin tocar el hosting. Las claves no se muestran: vacías = se conservan.
+     * Un Access Token nuevo se prueba contra Mercado Pago antes de guardarlo y, si falta, completa el id de la cuenta (user_id, para el QR).
+     * @param array<string,mixed> $d
+     * @param array<string,mixed> $antes
+     * @return array<string,mixed> la sección 'mp' o ['error' => [campo => mensaje]]
+     */
+    public static function mpDe(array $d, array $antes): array
+    {
+        if (!array_key_exists('mp_modo', $d)) {
+            return $antes; // formulario de una versión anterior: no se toca
+        }
+        $modo = (string) $d['mp_modo'];
+        if (!in_array($modo, ['apagado', 'simulado', 'produccion'], true)) {
+            return ['error' => ['mp_modo' => 'Modo de Mercado Pago inválido.']];
+        }
+        $token = trim((string) ($d['mp_access_token'] ?? ''));
+        $secreto = trim((string) ($d['mp_webhook_secret'] ?? ''));
+        $mp = $antes;
+        $mp['modo'] = $modo;
+        $mp['user_id'] = preg_replace('/\D/', '', (string) ($d['mp_user_id'] ?? '')) ?? '';
+        $mp['pos_id'] = mb_substr(trim((string) ($d['mp_pos_id'] ?? '')), 0, 60);
+        if ($secreto !== '') {
+            if (!preg_match('/^[A-Za-z0-9]{16,128}$/', $secreto)) {
+                return ['error' => ['mp_webhook_secret' => 'La clave secreta tiene solo letras y números (copiala completa, sin espacios).']];
+            }
+            $mp['webhook_secret'] = $secreto;
+        }
+        if ($token !== '') {
+            if (!preg_match('/^(APP_USR|TEST)-[A-Za-z0-9-]{20,200}$/', $token)) {
+                return ['error' => ['mp_access_token' => 'El Access Token empieza con APP_USR- (copialo completo, sin espacios).']];
+            }
+            try {
+                $cuenta = \App\Modules\MercadoPago\MercadoPago::probarCredencial($token);
+            } catch (\App\Modules\MercadoPago\MercadoPagoError $e) {
+                return ['error' => ['mp_access_token' => $e->getMessage()]];
+            }
+            $mp['access_token'] = $token;
+            if ($mp['user_id'] === '') {
+                $mp['user_id'] = $cuenta['id'];
+            }
+        }
+        if ($modo === 'produccion' && (($mp['access_token'] ?? '') === '' || ($mp['webhook_secret'] ?? '') === '')) {
+            return ['error' => ['mp_access_token' => 'Para producción cargá el Access Token y la clave secreta de las notificaciones.']];
+        }
+        return $mp;
+    }
+
+    /**
+     * Cambia solo el estado de la suscripción de un cliente (lo usa el cobro con Mercado Pago, D-169). Limpia las fechas de avance:
+     * un pago cobrado vuelve a «activa» y un aviso automático no fija fechas de suspensión (eso lo decide el master a mano).
+     */
+    public static function fijarSuscripcion(string $host, string $estado, string $mensaje = ''): void
+    {
+        if (!isset(Suscripcion::ESTADOS[$estado])) {
+            throw new \InvalidArgumentException('Estado de suscripción inválido.');
+        }
+        $c = self::config($host);
+        $c['suscripcion'] = ['estado' => $estado, 'mensaje' => mb_substr($mensaje, 0, 300), 'desde' => date('Y-m-d'), 'sin_emision_desde' => '', 'bloqueo_desde' => ''];
+        self::escribirPhp(self::raiz() . '/' . $host . '/config.php', $c);
     }
 
     /**

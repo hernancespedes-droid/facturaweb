@@ -61,6 +61,9 @@ final class Modulos
         'compras_arca' => ['nombre' => 'Mis Comprobantes de ARCA y Libro IVA Digital de compras', 'menu' => ['compras_arca'],
             'rutas' => ['/compras/mis-comprobantes', '/compras/desde-arca', '/compras/iva/libro'], 'por_omision' => false, 'grupo' => 'Compras y gastos',
             'requiere' => 'compras', 'hereda' => 'compras'],
+        // DECISIÓN D-172: módulo nuevo, sin heredar de compras (se vende aparte). Funciona sin IA; con la sección «ia» de la config lee cada factura.
+        'compras_subir' => ['nombre' => 'Subir facturas de compra (fotos o PDF, lectura con IA)', 'menu' => ['compras_subidas'], 'rutas' => ['/compras/subidas'],
+            'por_omision' => false, 'grupo' => 'Compras y gastos', 'requiere' => 'compras'],
 
         'agente' => ['nombre' => 'Agente de sincronización con el VFP', 'menu' => ['agente'], 'rutas' => ['/agente', '/api/v1/vfp', '/api/v1/ping'], 'por_omision' => false, 'grupo' => 'Sistema'],
         // DECISIÓN D-76: soporte prendido por omisión en todos los clientes; se apaga por cliente desde el master.

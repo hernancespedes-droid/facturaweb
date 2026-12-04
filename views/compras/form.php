@@ -34,7 +34,7 @@ $opcConceptos = static function (int $sel) use ($conceptos): string {
 ?>
 <div class="page-head"><div><p class="eyebrow">Compras</p><h1>Nueva compra o gasto</h1></div>
     <div class="acciones"><?php if (\App\Core\Modulos::activo('compras_qr')): ?><a class="btn btn-ghost" href="<?= e(url('/compras/qr')) ?>">Leer el QR de la factura</a><?php endif; ?></div></div>
-<?php if (!empty($d['avisos_arca']) && is_array($d['avisos_arca'])): ?><div class="alerta alerta-info" role="status"><b><?= ($d['origen_arca'] ?? '') === 'qr' ? 'Datos leídos del QR de la factura.' : 'Datos de Mis Comprobantes de ARCA.' ?></b>
+<?php if (!empty($d['avisos_arca']) && is_array($d['avisos_arca'])): ?><div class="alerta alerta-info" role="status"><b><?= ['qr' => 'Datos leídos del QR de la factura.', 'subida' => 'Factura subida.'][$d['origen_arca'] ?? ''] ?? 'Datos de Mis Comprobantes de ARCA.' ?></b>
     <?php foreach ($d['avisos_arca'] as $av): ?><br><?= e((string) $av) ?><?php endforeach; ?></div><?php endif; ?>
 <?php if (isset($errores['general'])): ?><div class="alerta alerta-error" role="alert"><?= e($errores['general']) ?></div><?php endif; ?>
 <?php if ($errores !== [] && !isset($errores['general'])): ?><div class="alerta alerta-error" role="alert">Revisá lo marcado en rojo.</div><?php endif; ?>
@@ -43,6 +43,16 @@ $opcConceptos = static function (int $sel) use ($conceptos): string {
       data-general="<?= (int) $general ?>" data-concepto="<?= (int) $conceptoOmision ?>" data-plantillas="<?= e(json_encode(array_values($plantillas), JSON_UNESCAPED_UNICODE)) ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="operacion" value="<?= e($operacion) ?>">
+    <?php if ((int) ($d['subida_id'] ?? 0) > 0): $urlSub = url('/compras/subidas/' . (int) $d['subida_id'] . '/archivo'); ?>
+        <input type="hidden" name="subida_id" value="<?= (int) $d['subida_id'] ?>">
+        <input type="hidden" name="origen_arca" value="subida">
+        <input type="hidden" name="subida_pdf" value="<?= ($d['subida_pdf'] ?? '') === '1' ? '1' : '' ?>">
+        <aside class="card subida-vista" data-subida-vista>
+            <p class="small"><b>La factura subida</b> · queda como adjunto de la compra · <a href="<?= e($urlSub) ?>" target="_blank" rel="noopener">Abrir en otra pestaña</a></p>
+            <?php if (($d['subida_pdf'] ?? '') === '1'): ?><object data="<?= e($urlSub) ?>" type="application/pdf" class="subida-pdf" aria-label="Factura subida (PDF)"></object>
+            <?php else: ?><a href="<?= e($urlSub) ?>" target="_blank" rel="noopener"><img src="<?= e($urlSub) ?>" alt="Factura subida" loading="lazy" onerror="this.hidden=true"></a><?php endif; ?>
+        </aside>
+    <?php endif; ?>
 
     <section class="card form-grid grid-campos">
         <h2>Comprobante</h2>
@@ -204,7 +214,7 @@ $opcConceptos = static function (int $sel) use ($conceptos): string {
 
     <div class="acciones">
         <button class="btn" type="submit">Grabar compra</button>
-        <button class="btn btn-ghost" type="submit" name="seguir" value="1">Grabar y cargar otra</button>
+        <button class="btn btn-ghost" type="submit" name="seguir" value="1"><?= (int) ($d['subida_id'] ?? 0) > 0 ? 'Grabar y volver a las subidas' : 'Grabar y cargar otra' ?></button>
     </div>
 </form>
 <script src="<?= e(asset('assets/ventana-lista.js')) ?>" defer></script>

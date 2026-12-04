@@ -3,9 +3,16 @@
 /** @var array<string,mixed> $datos */
 /** @var array<string,string> $errores */
 /** @var bool $tieneClaveMail */
+/** @var array<string,mixed> $mpCliente */
 /** @var string $rutaAfipSugerida */
 /** @var array<string,mixed> $info */
+/** @var array<string,mixed>|null $mpSuscripcion */
+/** @var array<int,array<string,mixed>> $mpCuotas */
+/** @var array<string,string> $mpErrores */
+/** @var array<string,string> $mpDatos */
+use App\Modules\Instancias\CobroSuscripcion;
 use App\Modules\Instancias\Suscripcion;
+use App\Modules\MercadoPago\MercadoPago;
 
 $err = static fn (string $k): string => isset($errores[$k]) ? '<small class="field-error">' . e($errores[$k]) . '</small>' : '';
 $v = static fn (string $k, string $def = ''): string => e((string) ($datos[$k] ?? $def));
@@ -81,8 +88,88 @@ $cliente = (int) ($info['cliente'] ?? 0);
             <label class="field"><span>Nombre del remitente</span><input name="mail_from_name" value="<?= $v('mail_from_name') ?>"></label>
         </div>
     </section>
+    <section class="card" id="mp-cliente">
+        <h2>Mercado Pago del cliente</h2>
+        <p class="small">Para que el cliente cobre con QR o link en su FacturaWeb (módulo «Mercado Pago»). Los datos salen de la aplicación de Mercado Pago <b>del cliente</b>
+            (Tus integraciones → su aplicación). En esa aplicación, en Webhooks, cargá esta URL con el evento «Pagos»:<br>
+            <code data-mp-url-webhook>https://<?= e($host) ?>/api/v1/mercadopago/webhook</code></p>
+        <div class="grid-2">
+            <label class="field"><span>Modo</span><select name="mp_modo">
+                <?php foreach (['apagado' => 'Apagado', 'simulado' => 'Simulado (pruebas, no cobra)', 'produccion' => 'Producción (cobra de verdad)'] as $k => $t): ?>
+                    <option value="<?= $k ?>" <?= ($datos['mp_modo'] ?? 'apagado') === $k ? 'selected' : '' ?>><?= $t ?></option><?php endforeach; ?></select><?= $err('mp_modo') ?></label>
+            <span></span>
+            <label class="field"><span>Access Token (Credenciales de producción)</span>
+                <input name="mp_access_token" type="password" autocomplete="new-password" placeholder="<?= ($mpCliente['access_token'] ?? '') !== '' ? '(cargado, sin cambios)' : 'APP_USR-…' ?>"><?= $err('mp_access_token') ?>
+                <small>Al guardar se prueba con Mercado Pago. Vacío = queda el que estaba.</small></label>
+            <label class="field"><span>Clave secreta (Webhooks)</span>
+                <input name="mp_webhook_secret" type="password" autocomplete="new-password" placeholder="<?= ($mpCliente['webhook_secret'] ?? '') !== '' ? '(cargada, sin cambios)' : '' ?>"><?= $err('mp_webhook_secret') ?></label>
+            <label class="field"><span>Id de la cuenta (para el QR)</span><input name="mp_user_id" value="<?= $v('mp_user_id') ?>" inputmode="numeric" placeholder="se completa solo con el Access Token"></label>
+            <label class="field"><span>Caja (POS) del QR</span><input name="mp_pos_id" value="<?= $v('mp_pos_id') ?>" placeholder="external_id de la caja; vacío = solo link de pago"></label>
+        </div>
+    </section>
     <button class="btn" type="submit">Guardar</button>
 </form>
+
+<section class="card" id="cobro-mp" data-mp-subscriptions-page="without-plan-pending">
+    <h2>Cobro con Mercado Pago</h2>
+    <?php $ms = $mpSuscripcion ?? null; $viva = $ms !== null && in_array($ms['estado'], CobroSuscripcion::VIVAS, true);
+    $mpErr = static fn (string $k): string => isset($mpErrores[$k]) ? '<small class="field-error">' . e($mpErrores[$k]) . '</small>' : ''; ?>
+    <?php if (!MercadoPago::activo()): ?>
+        <p class="small">Mercado Pago está apagado en este servidor (<code>config/local.php</code> → <code>mp.modo</code>). Ver <code>docs/MERCADOPAGO-SUSCRIPCIONES.md</code>.</p>
+    <?php elseif ($viva): ?>
+        <?php $badge = ['pending' => 'badge-warn', 'authorized' => 'badge-ok', 'paused' => 'badge-warn'][$ms['estado']] ?? 'badge-off'; ?>
+        <p><span class="badge <?= $badge ?>" data-mp-sus-estado="<?= e((string) $ms['estado']) ?>"><?= e(CobroSuscripcion::ESTADOS[$ms['estado']] ?? $ms['estado']) ?></span>
+            <?php if ($ms['modo'] === 'S'): ?> <span class="badge badge-warn">SIMULADO</span><?php endif; ?></p>
+        <p class="small"><?= e(plata_dec((float) $ms['importe'])) ?> por mes · <?= e((string) $ms['pagador_mail']) ?> · <?= e((string) $ms['motivo']) ?></p>
+        <?php if ($ms['estado'] === 'pending'): ?>
+            <label class="field"><span>Link para el cliente (entra, elige su tarjeta y queda el débito mensual)</span>
+                <input readonly value="<?= e((string) $ms['link']) ?>" onclick="this.select()" data-mp-sus-link></label>
+            <div class="acciones">
+                <a class="btn btn-ghost" href="<?= e((string) $ms['link']) ?>" target="_blank" rel="noopener">Abrir el link</a>
+                <form method="post" action="<?= e(url('/instancias/cobro/accion')) ?>"><?= csrf_field() ?><input type="hidden" name="host" value="<?= e($host) ?>">
+                    <button class="btn" name="accion" value="mail" type="submit">Mandar el link por mail</button></form>
+            </div>
+        <?php endif; ?>
+        <div class="acciones">
+            <form method="post" action="<?= e(url('/instancias/cobro/accion')) ?>" class="acciones"><?= csrf_field() ?><input type="hidden" name="host" value="<?= e($host) ?>">
+                <?php if ($ms['modo'] === 'P'): ?><button class="btn btn-ghost" name="accion" value="actualizar" type="submit">Actualizar desde Mercado Pago</button><?php endif; ?>
+                <?php if ($ms['estado'] === 'authorized'): ?><button class="btn btn-ghost" name="accion" value="pausar" type="submit">Pausar</button><?php endif; ?>
+                <?php if ($ms['estado'] === 'paused'): ?><button class="btn btn-ghost" name="accion" value="reactivar" type="submit">Reactivar</button><?php endif; ?>
+            </form>
+            <form method="post" action="<?= e(url('/instancias/cobro/accion')) ?>" data-confirmar="Se cancela la suscripción en Mercado Pago y no se cobran más cuotas. ¿Seguro?">
+                <?= csrf_field() ?><input type="hidden" name="host" value="<?= e($host) ?>">
+                <button class="btn btn-danger" name="accion" value="cancelar" type="submit">Cancelar suscripción</button></form>
+        </div>
+        <form method="post" action="<?= e(url('/instancias/cobro/accion')) ?>" class="form acciones"><?= csrf_field() ?><input type="hidden" name="host" value="<?= e($host) ?>">
+            <label class="field"><span>Nuevo importe mensual (desde la próxima cuota)</span><input name="importe" data-decimales="2" inputmode="decimal" required style="max-width:10em"></label>
+            <button class="btn btn-ghost" name="accion" value="importe" type="submit">Cambiar importe</button></form>
+        <?php if ($ms['modo'] === 'S'): ?>
+            <p class="small"><a href="<?= e(url('/instancias/cobro/simulador?ref=' . rawurlencode((string) $ms['referencia']))) ?>">Abrir el simulador de Mercado Pago</a></p>
+        <?php endif; ?>
+    <?php else: ?>
+        <?php if ($ms !== null): ?><p class="small">La última suscripción quedó <b><?= e(CobroSuscripcion::ESTADOS[$ms['estado']] ?? $ms['estado']) ?></b>. Podés crear otra.</p><?php endif; ?>
+        <p class="small">Se crea una suscripción mensual en Mercado Pago con el importe que pongas. El cliente recibe un link, elige su tarjeta y la cuota se debita sola cada mes:
+            cada cuota cobrada vuelve la instalación a «Activa»; una rechazada la pasa a «Aviso».<?php if (MercadoPago::modo() === 'simulado'): ?> <b>Mercado Pago está SIMULADO.</b><?php endif; ?></p>
+        <form method="post" action="<?= e(url('/instancias/cobro/crear')) ?>" class="form"><?= csrf_field() ?><input type="hidden" name="host" value="<?= e($host) ?>">
+            <div class="grid-2">
+                <label class="field"><span>Mail del cliente (el de su cuenta de Mercado Pago)</span><input name="mail" type="email" required value="<?= e((string) ($mpDatos['mail'] ?? '')) ?>"><?= $mpErr('mail') ?></label>
+                <label class="field"><span>Importe mensual ($, con IVA)</span><input name="importe" data-decimales="2" inputmode="decimal" required value="<?= e((string) ($mpDatos['importe'] ?? '')) ?>"><?= $mpErr('importe') ?></label>
+                <label class="field"><span>Concepto (lo ve el cliente en Mercado Pago)</span><input name="motivo" maxlength="120" placeholder="FacturaWeb - suscripción mensual - <?= e((string) ($info['nombre'] ?? $host)) ?>" value="<?= e((string) ($mpDatos['motivo'] ?? '')) ?>"></label>
+            </div>
+            <button class="btn" type="submit" data-mp-subscription-cta="without-plan-pending">Crear suscripción y obtener el link</button>
+        </form>
+    <?php endif; ?>
+    <?php if (($mpCuotas ?? []) !== []): ?>
+        <h3>Cuotas</h3>
+        <table class="table" data-grilla="no">
+            <thead><tr><th>Fecha</th><th>Estado</th><th class="num">Importe</th><th>Pago</th></tr></thead>
+            <tbody><?php foreach ($mpCuotas as $q): ?>
+                <tr><td><?= e(fecha((string) $q['fecha'])) ?></td><td><?= e(CobroSuscripcion::CUOTAS[$q['estado']] ?? $q['estado']) ?><?= $q['detalle'] !== '' && $q['estado'] !== 'aprobada' ? ' <small>(' . e((string) $q['detalle']) . ')</small>' : '' ?></td>
+                    <td class="num"><?= e(plata_dec((float) $q['importe'])) ?></td><td><?= e((string) ($q['mp_pago_id'] ?? '')) ?></td></tr>
+            <?php endforeach; ?></tbody>
+        </table>
+    <?php endif; ?>
+</section>
 
 <section class="card">
     <h2>Copia de los datos</h2>

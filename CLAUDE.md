@@ -71,6 +71,13 @@ Facturación masiva = `facturacion_masiva` (planilla) + `masiva_lista` (pegar) +
 `compras_presupuesto`, `compras_qr`, `compras_arca`, D-167. **Parte nueva para vender aparte (subir facturas de compra, stock desde una imagen…): entrada nueva en `LISTA` con su grupo, y los enlaces
 que llevan a ella con `Modulos::activo()`.**
 
+## Subir facturas de compra (0.74.0)
+
+Módulo `compras_subir` (requiere `compras`, no hereda), permiso `compras.subir` (subir y ver la bandeja; cargar/descartar con `compras.cargar`), D-172…D-174. `/compras/subidas`: `SubidasService` (tabla `compras_subidas`:
+archivo en la base, hash, estado P/L/E/C/D, `lectura` JSON; `subir`, `leer`, `datosCompra` → datos del formulario de compra con `subida_id`, `comoAdjunto`, `marcarCargada`, `descartar`/`restaurar`) y
+`LectorFactura` (foto o PDF → lectura normalizada con renglones; simulado = `LectorFactura::ejemplo()`). `ComprasController::grabar` con `subida_id` suma el archivo como adjunto y cierra la subida.
+**La API de Claude va siempre por `Core\Ia`** (`modo`, `preguntar`, `json`, `$transporte`; `LectorFoto` y `LectorFactura` la usan). `public/assets/compras-subidas.js` achica fotos y lee de a una. e2e: `e2e/compras-subidas.js`.
+
 ## Descargar el agente (0.69.0)
 
 Sistema → Agente → «Descargar el agente» (`/agente/descargar`, `agente.administrar`, D-164): `Agente/PaqueteAgente::zip()` arma `FacturaWebAgente.zip` con los archivos de `agente-windows/` y `vfp-importador/`
@@ -141,6 +148,22 @@ qué se vendió, cómo se cobró y a dónde fue cada peso (`ReporteCaja::DESTINO
 `MercadoPago/IngresosService`: todo pago aprobado que entra a la cuenta (sea o no una venta de la web) va a `mp_ingresos` una sola vez (`mp_pago_id` único). Llega por la notificación (`notificacion` llama a `registrar`
 antes de `confirmar`) y por `consultarSiToca()` (una por minuto, turno tomado con UPDATE condicionado sobre `interno.mp_ingresos_consulta`; la disparan `/mercadopago/ingresos/novedades` y `bin/mp-ingresos.php`).
 Campanita y carteles: `views/layout.php` + `public/assets/mp-ingresos.js` (con `mercadopago.ingresos`); vistos por usuario en `mp_ingresos_vistos`. Mail opcional a `configuracion.mercadopago.ingresos_mails`.
+
+## Cobro de la suscripción con Mercado Pago (0.72.0)
+
+`Instancias/CobroSuscripcion` (solo en el master, Administrar → `#cobro-mp`, rutas `/instancias/cobro/*`): suscripción de Mercado Pago **sin plan y con pago pendiente**
+(`MercadoPago::crearSuscripcion` → `POST /preapproval` `status: pending`, el cliente adhiere la tarjeta en el `init_point`; nunca datos de tarjeta acá). Tablas `mp_suscripciones` y `mp_suscripciones_cuotas` (base del master).
+El webhook de siempre deriva `subscription_preapproval` → `sincronizar` y `subscription_authorized_payment` → `notificacionCuota` (consulta `/authorized_payments/{id}`). `registrarCuota` es idempotente
+y mueve el estado con `InstanciasService::fijarSuscripcion` (cobrada → activa D-168; rechazada final → aviso D-169). Una viva por instalación (D-170). Simulado: `/instancias/cobro/simulador`.
+Puesta en marcha: `docs/MERCADOPAGO-SUSCRIPCIONES.md`. e2e: `e2e/cobro-suscripcion.js`.
+
+## Mercado Pago de cada cliente desde Administrar (0.73.0)
+
+Administrar → `#mp-cliente` (mismo formulario y botón Guardar): `InstanciasService::mpDe` graba `mp` en el config del cliente (modo, `access_token`, `webhook_secret`, `user_id`, `pos_id`; conserva el resto,
+p. ej. `expira_minutos`). Claves vacías = se conservan; nunca se muestran. Token nuevo → `MercadoPago::probarCredencial` (`GET /users/me`, sin guardar) y completa `user_id` si falta. Sin `mp_modo` en el POST
+(formulario viejo) no toca nada. D-171. **Master:** Sistema → Mercado Pago (`Sistema/MercadoPagoController`, `/sistema/mercadopago`, menú `mp_master`, solo Master en la principal) graba con el mismo `mpDe`
+en `storage/mercadopago.php` (`MercadoPago::archivo()`, `$archivo` para pruebas). **Todo lo que lea la config de Mercado Pago pasa por `MercadoPago::cfg()`**, nunca `Config::get('mp.…')`: en la principal
+la pantalla gana sobre `local.php`; en un cliente solo cuenta su config. Pruebas: `tests/MpClienteTest.php` (las credenciales de prueba se arman en el código: el hook del plugin de Mercado Pago bloquea literales con forma de token).
 
 ## Alta de clientes desde el CUIT (0.37.0)
 

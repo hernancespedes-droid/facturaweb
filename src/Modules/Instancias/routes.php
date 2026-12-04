@@ -21,4 +21,9 @@ return function (Router $r): void {
     $r->post('/instancias/baja', Guard::auth([C::class, 'baja']));
     $r->post('/instancias/pasar-a-clientes', Guard::auth([C::class, 'pasarAClientes']));
     $r->post('/instancias/mover', Guard::auth([C::class, 'mover']));
+    // Cobro de la suscripción con Mercado Pago (0.72.0)
+    $r->post('/instancias/cobro/crear', Guard::auth([C::class, 'cobroCrear']));
+    $r->post('/instancias/cobro/accion', Guard::auth([C::class, 'cobroAccion']));
+    $r->get('/instancias/cobro/simulador', Guard::auth([C::class, 'cobroSimulador']));
+    $r->post('/instancias/cobro/simulador', Guard::auth([C::class, 'cobroSimuladorAccion']));
 };

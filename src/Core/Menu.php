@@ -51,6 +51,7 @@ final class Menu
         $o['lista_costos'] = ['texto' => 'Costos y márgenes', 'ruta' => '/listados/costos', 'permiso' => 'listados.costos', 'grupo' => 'Listados'];
         $o['compras'] = ['texto' => 'Tablero de compras', 'ruta' => '/compras', 'permiso' => 'compras.ver', 'grupo' => 'Compras'];
         $o['compras_nueva'] = ['texto' => 'Nueva compra o gasto', 'ruta' => '/compras/nueva', 'permiso' => 'compras.cargar', 'grupo' => 'Compras'];
+        $o['compras_subidas'] = ['texto' => 'Subir facturas de compra', 'ruta' => '/compras/subidas', 'permiso' => 'compras.subir', 'grupo' => 'Compras'];
         $o['compras_qr'] = ['texto' => 'Cargar desde el QR', 'ruta' => '/compras/qr', 'permiso' => 'compras.cargar', 'grupo' => 'Compras'];
         $o['compras_lista'] = ['texto' => 'Compras cargadas', 'ruta' => '/compras/lista', 'permiso' => 'compras.ver', 'grupo' => 'Compras'];
         $o['compras_apagar'] = ['texto' => 'A pagar y vencimientos', 'ruta' => '/compras/a-pagar', 'permiso' => 'compras.ver', 'grupo' => 'Compras'];
@@ -81,6 +82,7 @@ final class Menu
         $o['arca'] = ['texto' => 'ARCA', 'ruta' => '/arca', 'permiso' => 'arca.administrar', 'grupo' => 'Sistema'];
         $o['sistema'] = ['texto' => 'Sistema', 'ruta' => '/sistema', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['mail_salida'] = ['texto' => 'Mail de salida', 'ruta' => '/sistema/mail', 'permiso' => null, 'grupo' => 'Sistema'];
+        $o['mp_master'] = ['texto' => 'Mercado Pago', 'ruta' => '/sistema/mercadopago', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['instancias'] = ['texto' => 'Instalaciones de clientes', 'ruta' => '/instancias', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['soporte_bandeja'] = ['texto' => 'Tickets de soporte', 'ruta' => '/soporte/bandeja', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['soporte'] = ['texto' => 'Soporte de O&S (tickets)', 'ruta' => '/soporte', 'permiso' => 'soporte.usar', 'grupo' => 'Ayuda'];
@@ -156,13 +158,13 @@ final class Menu
         'caja' => 'caja', 'caja_turnos' => 'reloj', 'caja_auditoria' => 'escudo',
         'caja_diaria' => 'calendario', 'ventas_diarias' => 'tendencia', 'iva_ventas' => 'porcentaje', 'libro_iva' => 'libro',
         'estadistica' => 'barras', 'rentabilidad' => 'monedas', 'lista_costos' => 'etiqueta',
-        'compras' => 'barras', 'compras_nueva' => 'doc_mas', 'compras_qr' => 'qr', 'compras_lista' => 'lista', 'compras_apagar' => 'calendario',
+        'compras' => 'barras', 'compras_nueva' => 'doc_mas', 'compras_qr' => 'qr', 'compras_subidas' => 'camara', 'compras_lista' => 'lista', 'compras_apagar' => 'calendario',
         'compras_pagos' => 'billete', 'compras_cuenta' => 'billetera', 'compras_analisis' => 'torta', 'compras_presupuesto' => 'tendencia',
         'compras_iva' => 'porcentaje', 'compras_arca' => 'edificio', 'compras_resultado' => 'monedas', 'proveedores' => 'camion', 'compras_centros' => 'torta',
         'stock' => 'capas', 'stock_movimientos' => 'flechas', 'stock_existencias' => 'deposito', 'stock_ventas_sin_stock' => 'alerta',
         'stock_ajuste' => 'ajustes', 'stock_transferir' => 'flechas', 'stock_depositos' => 'deposito',
         'usuarios' => 'usuarios', 'roles' => 'llave', 'configuracion' => 'ajustes', 'importar' => 'subir', 'agente' => 'sincronizar',
-        'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
+        'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'mp_master' => 'billetera', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
     ];
 
     /** SVG del ícono de una opción (o del de su grupo si no tiene propio). Es código fijo: se imprime sin escapar. */
@@ -210,6 +212,9 @@ final class Menu
         }
         if ($clave === 'instancias') {
             return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // solo en la principal
+        }
+        if ($clave === 'mp_master') {
+            return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // la cuenta del sitio master (los clientes: en Instalaciones)
         }
         if ($clave === 'mail_salida') {
             return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // el mail del sitio master (los clientes: en Instalaciones)
