@@ -320,3 +320,9 @@ quita por configuración, límite obligatorio, garantes, algunos con cobradores,
 Hecho: planes (coeficiente, directo, francés, a mano), «Crédito personal en cuotas» en «Cómo se paga» (factura o presupuesto) con renglón de financiación en la venta, cuotas en la cuenta corriente
 (`tico` 6, pase CP `tico` 11) que se cobran con el recibo de siempre, límite fijo / capacidad de cuota, garante, simulador, contrato (art. 36 Ley 24.240: contado, TEA, CFT) y libreta.
 Nota `docs/entregas/0.75.0-creditos-personales.md`. Sigue: **entrega B** (mora, adelantos y cancelación con quita, morosos, ND por cuota) y **C** (límite escalonado, BCRA, cobradores, portal).
+
+## Cargar stock desde una imagen (0.76.0, 04/12/2026)
+Pedido de Hernán: cargar el stock desde una imagen, como módulo aparte (`stock_imagen`, grupo Stock). Stock → «Cargar stock desde una imagen»: foto o PDF de un remito, factura, pedido o planilla de conteo
+(hasta 5 páginas); la IA lee los renglones y la grilla propone el artículo de cada uno (elegido antes / por código / parecido / sin coincidencias), el usuario revisa y «Cargar al stock» (ingreso suma y
+puede cambiar el costo; conteo deja el stock en lo contado). Lo elegido se recuerda. Desde la bandeja de facturas subidas, «Al stock» usa los renglones ya leídos. D-185 a D-188 a confirmar.
+Nota `docs/entregas/0.76.0-stock-desde-imagen.md`.

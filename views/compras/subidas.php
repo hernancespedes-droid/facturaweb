@@ -6,6 +6,7 @@
 use App\Modules\Compras\SubidasController;
 use App\Modules\Compras\SubidasService as S;
 
+$alStock = \App\Core\Modulos::activo('stock_imagen') && \App\Core\Modulos::activo('stock') && puede('stock.mover'); // «Al stock» (D-188)
 $pill = ['P' => 'pill-warn', 'L' => 'pill-ok', 'E' => 'pill-mal', 'C' => '', 'D' => ''];
 $leer = array_values(array_filter(array_map('intval', explode(',', (string) ($_GET['leer'] ?? '')))));
 ?>
@@ -70,7 +71,9 @@ $leer = array_values(array_filter(array_map('intval', explode(',', (string) ($_G
                     <?php elseif ($x['estado'] === 'E'): ?><small class="muted"><?= e((string) $x['error']) ?></small>
                     <?php else: ?><small class="muted"><?= $conIa ? 'Sin leer todavía' : 'Sin lectura (se carga a mano)' ?></small><?php endif; ?></td>
                 <td data-label="Estado"><span class="pill <?= $pill[$x['estado']] ?? '' ?>" data-subida-estado><?= e(S::ESTADOS[$x['estado']] ?? $x['estado']) ?></span></td>
-                <td><?php if ($abierta && $puedeCargar): ?><a class="btn btn-sm" href="<?= e(url('/compras/subidas/' . $id . '/cargar')) ?>">Cargar</a><?php endif; ?></td>
+                <td><?php if ($abierta && $puedeCargar): ?><a class="btn btn-sm" href="<?= e(url('/compras/subidas/' . $id . '/cargar')) ?>">Cargar</a><?php endif; ?>
+                    <?php if ($alStock && in_array($x['estado'], ['L', 'C'], true) && (($x['leido']['items'] ?? []) !== [])): ?>
+                        <a class="btn btn-ghost btn-sm" href="<?= e(url('/stock/desde-imagen/subida/' . $id)) ?>" title="Pasar los renglones de esta factura al stock">Al stock</a><?php endif; ?></td>
             </tr>
         <?php endforeach; ?></tbody>
     </table></div>

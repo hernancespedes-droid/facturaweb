@@ -117,7 +117,7 @@ final class Coincidencias
      * error de tipeo o a la palabra empezada) y el parecido de todo el texto. @param string[] $pal
      * @param array{claves:string[],palabras:string[][]} $c
      */
-    private static function puntaje(array $pal, string $clave, array $c): float
+    public static function puntaje(array $pal, string $clave, array $c): float
     {
         if ($pal === []) {
             return 0.0;

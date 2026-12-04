@@ -87,6 +87,14 @@ Se otorga con `forma_pago` 3 en «Cómo se paga» (`views/creditos/_en_pago.php`
 de financiación y recalcula; `grabar` deja la deuda en `ctact` y la pasa a cuotas en la misma transacción: fila **CP** (`tico` 11) imputada contra el comprobante y una **CU** por cuota (`tico` 6, `ctact.credito_id`/`cuota`,
 `creditos_cuotas.ctact_id`). Las cuotas se cobran con el recibo de siempre (son débitos < 7). El límite se vuelve a controlar con el cliente bloqueado (`CreditoExcedido`) salvo con CAE ya dado. e2e: `e2e/creditos.js` (fixture `tests/fixtures/e2e_creditos.php`).
 
+## Cargar stock desde una imagen (0.76.0)
+
+Módulo `stock_imagen` (requiere `stock`, no hereda, grupo Stock; sin la sección `ia` no aparece en el menú), permiso `stock.mover` (costo con `articulos.precios`), D-185…D-188. `/stock/desde-imagen`:
+`LectorStock` (hasta 5 fotos/PDF de un mismo documento → renglones código/barras/descripción/cantidad/bultos/costo; simulado = `LectorStock::ejemplo()`), `CoincidenciasArticulos` (alias `stock_imagen_alias`
+→ código/EAN/DUN/SKU → parecido por palabras con `FacturacionMasiva\Coincidencias::puntaje`), `StockImagenService` (`armar` = lote en sesión `stock_imagen`; `grabar` en una transacción: INGRESO suma y
+cambia el costo con `Precios::aplicar`, CONTEO deja el saldo en lo contado; origen `IMAGEN`, un `grupo`, registro en `stock_cargas_imagen`; `lecturaDeSubida` arma el lote desde `compras_subidas.lectura`
+→ botón «Al stock» de la bandeja de subidas). Vistas `views/stock/imagen*.php`, `public/assets/stock-imagen.js`. e2e: `e2e/stock-imagen.js`.
+
 ## Descargar el agente (0.69.0)
 
 Sistema → Agente → «Descargar el agente» (`/agente/descargar`, `agente.administrar`, D-164): `Agente/PaqueteAgente::zip()` arma `FacturaWebAgente.zip` con los archivos de `agente-windows/` y `vfp-importador/`
