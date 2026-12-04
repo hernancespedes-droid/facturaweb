@@ -3,7 +3,7 @@
 Pedido de Hernán, 04/12/2026 (versión 0.71.0). **Diseño definido con las respuestas de Hernán del 04/12/2026 (punto 9); todavía sin código.**
 
 No lo pidió un cliente: es un **módulo para vender suscripciones**. Por eso todo es una opción de la configuración de cada instalación, con valores por omisión
-razonables, y Claude elige qué opciones ofrecer (decisiones D-168 a D-177, punto 9).
+razonables, y Claude elige qué opciones ofrecer (decisiones D-175 a D-184, punto 9).
 
 Clientes de FacturaWeb que financian con su propia plata («crédito de la casa»): venden un producto, pactan cuotas semanales, quincenales o
 mensuales con un precio total mayor que el de contado, cobran cada cuota con fecha tope, cobran mora si se atrasan, aceptan adelantos y cancelaciones
@@ -179,37 +179,37 @@ más se usa; la quita por cancelación anticipada es una opción de cada cliente
 algunos tienen cobradores y otros no; facturación de intereses con opciones o lo más usado; algún cliente puede estar inscripto en el BCRA.
 Con eso, Claude decide (a confirmar por Hernán al ver la entrega):
 
-- **D-168 — Módulos que se venden.** `creditos` (base: planes, otorgar, cuotas, cobrar, mora, adelantos y cancelación, límite y garantes),
+- **D-175 — Módulos que se venden.** `creditos` (base: planes, otorgar, cuotas, cobrar, mora, adelantos y cancelación, límite y garantes),
   `creditos_cobradores` (rutas, cobro desde el celular y rendición) y `creditos_bcra` (consulta a la Central de Deudores y datos para informar). Grupo «Créditos personales»
   en Instalaciones, apagados por omisión; el master los tiene siempre.
-- **D-169 — Métodos de cálculo** (cada plan elige el suyo): **coeficiente por plan** (por omisión), **interés directo** (% mensual sobre el capital), **francés** (TNA, cuota fija)
+- **D-176 — Métodos de cálculo** (cada plan elige el suyo): **coeficiente por plan** (por omisión), **interés directo** (% mensual sobre el capital), **francés** (TNA, cuota fija)
   y **cuota a mano** (solo con permiso `creditos.cuota_manual`). Se deja afuera el alemán (cuota decreciente: casi no se usa en comercio y confunde en la libreta).
   Para quitas y límite, el interés se reparte **francés con la tasa implícita** (por omisión) o **lineal** (opción). Redondeo de cuota a $ 1/10/100; la diferencia va a la última.
-- **D-170 — Frecuencias.** Semanal, quincenal y mensual (**diaria** como opción para quien cobra con cobrador todos los días). Primer vencimiento: a N días de la venta o en día fijo
+- **D-177 — Frecuencias.** Semanal, quincenal y mensual (**diaria** como opción para quien cobra con cobrador todos los días). Primer vencimiento: a N días de la venta o en día fijo
   (día del mes / día de la semana); día no hábil → siguiente hábil (domingos y feriados nacionales cargados en una tabla).
-- **D-171 — Mora** (lo más usado en el mercado, se combinan): **interés punitorio diario %** sobre lo vencido (por omisión), o **% mensual prorrateado por día**, más un
+- **D-178 — Mora** (lo más usado en el mercado, se combinan): **interés punitorio diario %** sobre lo vencido (por omisión), o **% mensual prorrateado por día**, más un
   **cargo fijo por cuota vencida** opcional; días de gracia (por omisión 0; si paga dentro de la gracia no hay mora, pasada la gracia corre desde el vencimiento).
   Base: la cuota vencida completa (por omisión) o solo su capital. **Tope**: por omisión, que el punitorio anual no supere el 50 % de la tasa del crédito; se puede cambiar, con aviso.
   La mora se calcula al día al mostrar o cobrar; condonarla pide `creditos.quitas`. Caducidad de plazos opcional (N cuotas impagas).
-- **D-172 — Adelantos y cancelación anticipada.** Opciones de cada cliente: **sin quita**, **quita de intereses no devengados** (por omisión: es lo que exige el BCRA a los bancos y
+- **D-179 — Adelantos y cancelación anticipada.** Opciones de cada cliente: **sin quita**, **quita de intereses no devengados** (por omisión: es lo que exige el BCRA a los bancos y
   lo más defendible ante Defensa del Consumidor) o **% de quita sobre los intereses que faltan**; comisión por precancelación opcional. Adelanto parcial: a la próxima cuota (por omisión)
   o a las últimas; en cancelación parcial con quita, bajan las cuotas o la cantidad (elige el cliente del sistema). Bonificación por pronto pago opcional.
-- **D-173 — Límite obligatorio.** Campo nuevo `clientes.limite_creditos` (el `credito` de cuenta corriente sigue como está, D-02). Cliente sin límite asignado = **límite por omisión de la configuración**
+- **D-180 — Límite obligatorio.** Campo nuevo `clientes.limite_creditos` (el `credito` de cuenta corriente sigue como está, D-02). Cliente sin límite asignado = **límite por omisión de la configuración**
   (nunca «sin límite»). Métodos que se combinan (rige el menor): **monto fijo** (por omisión), **capacidad de cuota** (% del ingreso declarado, por omisión 30 %),
   **escalonado** (sube un % al cancelar un crédito sin atrasos de más de N días; baja o se congela con atrasos) y **por categoría** (A/B/C/D con puntos por antigüedad, atrasos,
   créditos cancelados, situación BCRA y documentación). Consume el **capital que falta pagar** (por omisión) o el total de cuotas. Tope opcional de créditos abiertos a la vez.
   Pasarse: `creditos.exceder` o clave de supervisor, registrado. Control con la fila del cliente bloqueada.
-- **D-174 — Garantes.** El garante es un **cliente del sistema** (buscador + lupa + alta rápida por CUIT/DNI, como el resto). Uno o más por crédito; el plan puede **exigir garante**
+- **D-181 — Garantes.** El garante es un **cliente del sistema** (buscador + lupa + alta rápida por CUIT/DNI, como el resto). Uno o más por crédito; el plan puede **exigir garante**
   (siempre, o desde un monto). Al elegirlo se ve su situación: sus propios créditos y atrasos, de cuántos es garante y por cuánto (exposición), y la Central de Deudores si está `creditos_bcra`.
   Opciones: el garante no puede tener atrasos; tope de garantías por persona. El garante figura en el contrato y en la gestión de morosos (para llamarlo o mandarle el aviso).
-- **D-175 — Cobradores** (`creditos_cobradores`). Cobrador = usuario con permiso `creditos.cobrador`; cada cliente tiene cobrador y zona/orden de visita. **Hoja de ruta del día**
+- **D-182 — Cobradores** (`creditos_cobradores`). Cobrador = usuario con permiso `creditos.cobrador`; cada cliente tiene cobrador y zona/orden de visita. **Hoja de ruta del día**
   (cuotas vencidas y a vencer por cobrador, en el celular y para imprimir), **cobro desde el celular** (recibo a su nombre, en un turno de caja propio), **rendición**
   (lo cobrado contra lo entregado; diferencias) y **comisión** % sobre lo cobrado. Sin el módulo, todo se cobra en el mostrador con el recibo de siempre.
-- **D-176 — Facturación de intereses** (opción por instalación, se informa al contador):
+- **D-183 — Facturación de intereses** (opción por instalación, se informa al contador):
   1. **Todo en la venta** (por omisión, lo más usado en comercios): la factura es por el precio financiado; renglón del artículo al precio de contado + renglón «Financiación N cuotas».
   2. **Contado en la venta + intereses por cuota**: factura al contado y una **ND por los intereses** de cada cuota al cobrarla o al vencer (lo que pase antes).
   La **mora cobrada** va en ND si la venta fue fiscal, o en AD si fue con presupuesto. Las quitas, en NC/AC. Si la venta es con presupuesto (X), nada va a ARCA, como hoy.
-- **D-177 — BCRA.** En la configuración: «Inscripto en el registro de proveedores no financieros de crédito» + número; si está, sale en el contrato. Los atrasos se clasifican
+- **D-184 — BCRA.** En la configuración: «Inscripto en el registro de proveedores no financieros de crédito» + número; si está, sale en el contrato. Los atrasos se clasifican
   con las **situaciones del BCRA** (1 normal hasta 31 días, 2 hasta 90, 3 hasta 180, 4 hasta 365, 5 más) para todos, inscriptos o no, y con `creditos_bcra` se arma el archivo para informar.
 - **Cuenta corriente**: cada cuota es un débito de `ctact` con **`tico` 6** (libre: 1 FC, 2 ND, 3 AD, 4 PR, 5 CM).
 

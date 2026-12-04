@@ -28,6 +28,7 @@ const RECORRIDOS = [
   'masiva-foto.js',
   'cobro-suscripcion.js',
   'compras-subidas.js',
+  'creditos.js',
 ];
 
 for (const archivo of RECORRIDOS) {

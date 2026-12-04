@@ -313,3 +313,10 @@ Pedido de Hernán: que el cliente suba sus facturas de compra, como módulo apar
 (proveedor, comprobante, importes por alícuota, percepciones, renglones) y «Cargar» abre la compra para revisar con la factura a la vista; al grabar queda como adjunto. Sin IA sirve como bandeja.
 Permiso nuevo `compras.subir` (subir sin poder cargar). D-172 a D-174 a confirmar. Nota `docs/entregas/0.74.0-subir-facturas-compra.md`.
 Lo que sigue (pedido de Hernán): **cargar stock desde una imagen**, módulo aparte; puede reutilizar los renglones que ya guarda la lectura (`compras_subidas.lectura.items`).
+
+## Créditos personales en cuotas (0.75.0, 04/12/2026) — entrega A
+Idea de Hernán (no la pidió un cliente): módulo aparte para vender más suscripciones a comercios que financian en cuotas propias. Hernán dio el marco (opciones de cálculo, mora con interés,
+quita por configuración, límite obligatorio, garantes, algunos con cobradores, facturación de intereses lo más usado, alguno inscripto en el BCRA) y Claude decidió D-175 a D-184 (a confirmar).
+Hecho: planes (coeficiente, directo, francés, a mano), «Crédito personal en cuotas» en «Cómo se paga» (factura o presupuesto) con renglón de financiación en la venta, cuotas en la cuenta corriente
+(`tico` 6, pase CP `tico` 11) que se cobran con el recibo de siempre, límite fijo / capacidad de cuota, garante, simulador, contrato (art. 36 Ley 24.240: contado, TEA, CFT) y libreta.
+Nota `docs/entregas/0.75.0-creditos-personales.md`. Sigue: **entrega B** (mora, adelantos y cancelación con quita, morosos, ND por cuota) y **C** (límite escalonado, BCRA, cobradores, portal).
