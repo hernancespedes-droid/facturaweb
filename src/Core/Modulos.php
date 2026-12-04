@@ -65,6 +65,11 @@ final class Modulos
         'compras_subir' => ['nombre' => 'Subir facturas de compra (fotos o PDF, lectura con IA)', 'menu' => ['compras_subidas'], 'rutas' => ['/compras/subidas'],
             'por_omision' => false, 'grupo' => 'Compras y gastos', 'requiere' => 'compras'],
 
+        // DECISIÓN D-175: créditos personales (venta en cuotas con financiación propia) se vende aparte; llega apagado a todos los clientes.
+        'creditos' => ['nombre' => 'Créditos personales (venta en cuotas, planes, límite de crédito y garantes)',
+            'menu' => ['creditos', 'creditos_simulador', 'creditos_limites', 'creditos_planes', 'creditos_config'], 'rutas' => ['/creditos'],
+            'por_omision' => false, 'grupo' => 'Créditos personales'],
+
         'agente' => ['nombre' => 'Agente de sincronización con el VFP', 'menu' => ['agente'], 'rutas' => ['/agente', '/api/v1/vfp', '/api/v1/ping'], 'por_omision' => false, 'grupo' => 'Sistema'],
         // DECISIÓN D-76: soporte prendido por omisión en todos los clientes; se apaga por cliente desde el master.
         'soporte' => ['nombre' => 'Tickets de soporte a O&S', 'menu' => ['soporte'], 'rutas' => ['/soporte'], 'por_omision' => true, 'grupo' => 'Sistema'],
