@@ -9,8 +9,11 @@ $cargadas = array_values(array_filter((array) ($pagoCargado['pagos'] ?? []), 'is
 if ($cargadas === []) {
     $cargadas = [['fpago' => $pv('fpago'), 'recibido' => $pv('recibido'), 'nro' => $pv('pago_nro'), 'banco' => $pv('pago_banco'), 'vto' => $pv('pago_vto')]];
 }
-$erroresPago = array_intersect_key($errores, array_flip(['forma_pago', 'credito', 'pagos', 'fpago', 'recibido', 'pago_nro', 'pago_banco', 'pago_vto']));
+$erroresPago = array_intersect_key($errores, array_flip(['forma_pago', 'credito', 'cuotas', 'pagos', 'fpago', 'recibido', 'pago_nro', 'pago_banco', 'pago_vto']));
 $yaEf = false;
+// Crédito personal en cuotas (módulo «creditos»): solo en facturas y presupuestos, con permiso y planes activos.
+$planesCredito = isset($c['tipo']) && in_array($c['tipo'], ['FC', 'PR'], true) && empty($c['presupuesto']) && \App\Core\Modulos::activo('creditos') && puede('creditos.otorgar')
+    ? (new \App\Modules\Creditos\CreditosService())->planes() : [];
 // Un medio de pago de la ventana «Cobrar venta» (D-137): con qué y cuánto paga. Lo que se paga de más es el vuelto (informativo).
 $lineaHtml = static function (string $n, array $p, bool $primera) use ($formas, $bancos, $formId, &$yaEf): string {
     $imp = (string) ($p['importe'] ?? '');
@@ -53,7 +56,9 @@ $avisoErrores = static function () use ($erroresPago): void {
         <legend><span>Forma de pago *</span></legend>
         <label class="check"><input type="radio" name="forma_pago" form="<?= e($formId) ?>" value="1" <?= $forma === '1' ? 'checked' : '' ?>> Contado</label>
         <label class="check"><input type="radio" name="forma_pago" form="<?= e($formId) ?>" value="2" <?= $forma === '2' ? 'checked' : '' ?>> Cuenta corriente</label>
+        <?php if ($planesCredito !== []): ?><label class="check"><input type="radio" name="forma_pago" form="<?= e($formId) ?>" value="3" <?= $forma === '3' ? 'checked' : '' ?>> Crédito personal en cuotas</label><?php endif; ?>
     </fieldset>
+    <?php if ($planesCredito !== []) { require dirname(__DIR__) . '/creditos/_en_pago.php'; } ?>
     <div data-contado hidden>
         <p class="cobro-resumen-corto" data-resumen-corto></p>
         <button type="button" class="btn" data-abrir-cobro>Cobrar venta…</button>

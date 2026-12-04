@@ -78,6 +78,15 @@ archivo en la base, hash, estado P/L/E/C/D, `lectura` JSON; `subir`, `leer`, `da
 `LectorFactura` (foto o PDF → lectura normalizada con renglones; simulado = `LectorFactura::ejemplo()`). `ComprasController::grabar` con `subida_id` suma el archivo como adjunto y cierra la subida.
 **La API de Claude va siempre por `Core\Ia`** (`modo`, `preguntar`, `json`, `$transporte`; `LectorFoto` y `LectorFactura` la usan). `public/assets/compras-subidas.js` achica fotos y lee de a una. e2e: `e2e/compras-subidas.js`.
 
+## Créditos personales en cuotas (0.75.0)
+
+Módulo `creditos` (grupo propio, apagado por omisión; permisos `creditos.ver|otorgar|exceder|cuota_manual|configurar`; D-175…D-184, propuesta en `docs/propuestas/creditos-personales.md`, entregas B y C pendientes).
+`Creditos/CreditoCalculo` (lógica pura: métodos coeficiente|directo|frances|manual, vencimientos, reparto francés/lineal, redondeo, TNA/TEA sin IVA y CFT con IVA), `CreditosConfig` (claves `creditos.*` de `configuracion`,
+fuera de la lista general), `CreditosService` (planes, `limite`/`excesos`, `situacion` del garante, `preparar`, `finalizar`, `grabar`, `listar`, `ver`; en `ver()` «cuotas» es el detalle y la cantidad va en `cantidad`).
+Se otorga con `forma_pago` 3 en «Cómo se paga» (`views/creditos/_en_pago.php` + `public/assets/creditos-pago.js`, campos `cuotas[...]`, vista previa de `/creditos/simular`): `ComprobantesService::armar` suma el renglón
+de financiación y recalcula; `grabar` deja la deuda en `ctact` y la pasa a cuotas en la misma transacción: fila **CP** (`tico` 11) imputada contra el comprobante y una **CU** por cuota (`tico` 6, `ctact.credito_id`/`cuota`,
+`creditos_cuotas.ctact_id`). Las cuotas se cobran con el recibo de siempre (son débitos < 7). El límite se vuelve a controlar con el cliente bloqueado (`CreditoExcedido`) salvo con CAE ya dado. e2e: `e2e/creditos.js` (fixture `tests/fixtures/e2e_creditos.php`).
+
 ## Cargar stock desde una imagen (0.76.0)
 
 Módulo `stock_imagen` (requiere `stock`, no hereda, grupo Stock; sin la sección `ia` no aparece en el menú), permiso `stock.mover` (costo con `articulos.precios`), D-185…D-188. `/stock/desde-imagen`:
@@ -99,7 +108,7 @@ Sistema → Agente → «Descargar el agente» (`/agente/descargar`, `agente.adm
 ## Cuenta corriente y recibos (etapa 4)
 
 - `Modules/CuentaCorriente/CuentaCorrienteService`: recibos (`armarRecibo` valida y calcula; `emitirRecibo` numera con `sucursales.ultimo_recibo` bloqueada, bloquea las filas de `ctact` y revalida el saldo adentro), `imputarManual`, `ajuste` (AD/AC), `anularRecibo`, cheques y deuda.
-- `ctact.tico`: débitos < 7 (FC 1, ND 2, AD 3), créditos ≥ 7 (RC 7, NC 8, AC 9). `ctact.saldo` es lo que falta cancelar; el recibo deja su anticipo como saldo propio. Cada cancelación es una fila de `imputaciones` (`ctact_db` / `ctact_cr`).
+- `ctact.tico`: débitos < 7 (FC 1, ND 2, AD 3, PR 4, CM 5, CU 6 cuota de crédito personal), créditos ≥ 7 (RC 7, NC 8, AC 9, NX 10, CP 11 pase a cuotas). `ctact.saldo` es lo que falta cancelar; el recibo deja su anticipo como saldo propio. Cada cancelación es una fila de `imputaciones` (`ctact_db` / `ctact_cr`).
 - Pantallas con cliente: `views/ctacte/_picker.php` + `public/assets/cliente-picker.js` (buscador + lupa, el usuario siempre elige).
 
 ## Presupuesto (0.16.0)

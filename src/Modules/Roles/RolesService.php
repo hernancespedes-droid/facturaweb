@@ -29,6 +29,8 @@ final class RolesService
         'cambios' => ['cambios.hacer', []],
         'kiosco' => ['kiosco.usar', ['kiosco.precio', 'kiosco.sin_stock']],
         'ctacte' => ['ctacte.ver', ['ctacte.cobrar', 'ctacte.imputar', 'ctacte.ajustar']],
+        'creditos' => ['creditos.ver', ['creditos.otorgar', 'creditos.exceder', 'creditos.cuota_manual']],
+        'creditos_planes' => ['creditos.configurar', []],
         'mp' => ['mercadopago.cobrar', ['mercadopago.administrar']],
         'mp_ingresos' => ['mercadopago.ingresos', []],
         'caja' => ['caja.turno', ['caja.mover']],

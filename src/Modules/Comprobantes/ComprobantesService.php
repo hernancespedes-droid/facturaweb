@@ -380,14 +380,18 @@ final class ComprobantesService
         }
 
         // Cálculo
-        $calc = null;
-        if ($letra !== '' && $items !== []) {
+        $calcular = static function (array $items) use ($sinIva, $letra, $desc): array {
             $calc = Calculadora::calcular($sinIva ? 'C' : $letra, $items, $desc);
             if ($sinIva) { // sin IVA discriminado, pero cada renglón conserva su alícuota (se usa si después se factura)
                 foreach ($calc['items'] as $i => $it) {
                     $calc['items'][$i]['alicuota'] = (float) $items[$i]['alicuota'];
                 }
             }
+            return $calc;
+        };
+        $calc = null;
+        if ($letra !== '' && $items !== []) {
+            $calc = $calcular($items);
             if ($calc['total'] <= 0) {
                 $err['items'] = trim(($err['items'] ?? '') . "\nEl total del comprobante tiene que ser mayor que cero.");
             } elseif ($calc['total'] > Calculadora::MAX_IMPORTE) {
@@ -395,10 +399,61 @@ final class ComprobantesService
             }
         }
 
+        // Crédito personal en cuotas (forma de pago 3; módulo «creditos», D-175…D-184): se valida el plan, el límite y el garante sobre el precio de contado,
+        // se agrega el renglón de financiación (D-183: los intereses van en la venta), se recalcula y las cuotas se fijan con el total financiado definitivo.
+        $credito = null;
+        $financiado = 0.0;
+        if ($necesitaPago && !$pagoPendiente && trim((string) ($in['forma_pago'] ?? '')) === '3' && $calc !== null && !isset($err['items']) && $cliente !== null) {
+            $cr = new \App\Modules\Creditos\CreditosService($this->pdo);
+            if (!\App\Core\Modulos::activo('creditos') || !$cr->usuarioPuede($usuarioId, 'creditos.otorgar')) {
+                $err['cuotas'] = 'No tenés habilitada la venta con crédito personal en cuotas.';
+            } else {
+                [$codFin, $pctFin] = self::alicuotaPredominante($items);
+                $ivaInteres = $interno || $sinIva || $letra === 'C' ? 0.0 : $pctFin;
+                $prep = $cr->preparar((array) ($in['cuotas'] ?? []), $cliente, (float) $calc['total'], $fecha,
+                    ['exceder' => $cr->usuarioPuede($usuarioId, 'creditos.exceder'), 'manual' => $cr->usuarioPuede($usuarioId, 'creditos.cuota_manual')], $ivaInteres);
+                if (!$prep['ok']) {
+                    $err['cuotas'] = implode("\n", $prep['errores']);
+                } else {
+                    $c0 = $prep['credito'];
+                    $interesFinal = (float) $c0['calculo']['interes'];
+                    if ($interesFinal > 0.004) {
+                        $precio = $letra === 'A' && !$sinIva && $pctFin > 0 ? $interesFinal / (1 + $pctFin / 100) : $interesFinal;
+                        if ($desc > 0 && $desc < 100) {
+                            $precio /= 1 - $desc / 100; // el descuento general no se lleva la financiación
+                        }
+                        $texto = strtr(\App\Modules\Creditos\CreditosConfig::valor('texto_financiacion'), ['{cuotas}' => (string) $c0['plan']['cuotas'],
+                            '{frecuencia}' => \App\Modules\Creditos\CreditoCalculo::textoFrecuencia((string) $c0['plan']['frecuencia']), '{plan}' => (string) $c0['plan_nombre']]);
+                        $items[] = ['articulo' => null, 'codigo_de_barras' => null, 'descripcion' => mb_substr(trim($texto) !== '' ? trim($texto) : 'Financiación', 0, 2000), 'texto' => '',
+                            'cantidad' => 1.0, 'precio' => round($precio, 4), 'alicuota' => $pctFin, 'cod_alicuota' => $codFin];
+                        $calc = $calcular($items);
+                    }
+                    $financiado = round((float) $calc['total'] - (float) $c0['anticipo'], 2);
+                    $credito = \App\Modules\Creditos\CreditosService::finalizar($c0, $financiado);
+                    if (!$credito['calculo']['ok']) {
+                        $err['cuotas'] = (string) $credito['calculo']['error'];
+                        $credito = null;
+                    }
+                }
+            }
+        }
+
         // Cómo se paga: una o varias formas de pago que suman el total (con vuelto si se entrega de más en una que lo acepta)
         $cuentaPago = 0.0;
         $fp = trim((string) ($in['forma_pago'] ?? ''));
-        if ($necesitaPago && !$pagoPendiente && $fp !== '' && !in_array($fp, ['1', '2'], true) && !$this->hayLineasDePago($in['pagos'] ?? null)) {
+        if ($fp === '3' && $necesitaPago && !$pagoPendiente) {
+            if ($credito !== null) { // el anticipo (si hay) con una forma de contado; el resto, a las cuotas
+                $ant = (float) $credito['anticipo'];
+                $inAnt = ['pagos' => $ant > 0.004 ? [['fpago' => (string) $credito['anticipo_fpago'], 'importe' => number_format($ant, 2, ',', '')]] : []];
+                $pagos = $this->resolverPagos($inAnt, $calc['total'], $err, $financiado);
+                if ($pagos !== null) {
+                    $cuentaPago = $pagos['cuenta'];
+                    $formaPago = 2;
+                }
+            } elseif (!isset($err['cuotas']) && !isset($err['items'])) {
+                $err['cuotas'] = 'Elegí el plan de cuotas.';
+            }
+        } elseif ($necesitaPago && !$pagoPendiente && $fp !== '' && !in_array($fp, ['1', '2'], true) && !$this->hayLineasDePago($in['pagos'] ?? null)) {
             $err['forma_pago'] = 'Elegí contado o cuenta corriente.';
         } elseif ($necesitaPago && !$pagoPendiente && $calc !== null && !isset($err['items'])) {
             $pagos = $this->resolverPagos($in, $calc['total'], $err);
@@ -421,7 +476,7 @@ final class ComprobantesService
         // cada comprobante a cuenta corriente de un cliente con límite 0 pedía autorización de un supervisor. Se cambia en
         // Configuración (comprobantes.credito_cero_sin_limite): destildado, el límite 0 significa "no se le puede fiar".
         $excede = false;
-        if ($calc !== null && $cliente !== null && $necesitaPago && $cuentaPago > 0.004 && ($ex = $this->creditoExcedido($cliente, $cuentaPago)) !== null) {
+        if ($calc !== null && $cliente !== null && $necesitaPago && $cuentaPago - $financiado > 0.004 && ($ex = $this->creditoExcedido($cliente, $cuentaPago - $financiado)) !== null) {
             $excede = true;
             if (!($puedeExcederCredito && ($in['excede_ok'] ?? '') === '1')) {
                 $err['credito'] = 'El comprobante excede el crédito del cliente (límite ' . plata($ex['limite']) . ', deuda actual ' . plata($ex['deuda'])
@@ -477,7 +532,8 @@ final class ComprobantesService
             'cliente' => $cliente, 'cond_arca' => $condArca, 'forma_pago' => $pagoPendiente ? null : $formaPago, 'pagos' => $pagos['lineas'] ?? [], 'pago_contado' => $pagos['contado'] ?? 0.0, 'pago_cuenta' => $pagos['cuenta'] ?? 0.0,
             'vuelto' => $pagos['vuelto'] ?? 0.0, 'pago_pendiente' => $pagoPendiente,
             'vendedor' => $vendedor, 'cond_pago' => $condPago, 'descuento' => $desc, 'observaciones' => $obs, 'orden_compra' => $oc,
-            'email' => $mails, 'asociado' => is_array($asoc) ? $asoc : null, 'calculo' => $calc, 'excede_credito' => $excede,
+            'email' => $mails, 'asociado' => is_array($asoc) ? $asoc : null, 'calculo' => $calc, 'excede_credito' => $excede, 'credito_personal' => $credito,
+            'iva_financiacion' => $calc !== null && $items !== [] && !($interno || $sinIva || $letra === 'C') ? self::alicuotaPredominante($items)[1] : 0.0,
             'tipo_afip' => Tipos::tipoAfip($tipo, $letra), 'emisor' => $emisor, 'sucursal_datos' => $suc, 'electronica' => $electronica,
             'concepto' => $concepto, 'serv_desde' => $servDesde, 'serv_hasta' => $servHasta, 'vto_pago' => $vtoPago,
             'interno' => $interno, 'sin_iva' => $sinIva, 'solo_subdiario' => $solo, 'presupuesto' => $presupuesto !== null ? (int) $presupuesto['fe_clave'] : null,
@@ -636,8 +692,23 @@ final class ComprobantesService
      * @param array<string,string> $err
      * @return array{lineas:array<int,array<string,mixed>>,contado:float,cuenta:float,vuelto:float}|null
      */
-    public function resolverPagos(array $in, float $total, array &$err): ?array
+    public function resolverPagos(array $in, float $total, array &$err, float $aCuotas = 0.0): ?array
     {
+        if ($aCuotas > 0.004) { // crédito personal: esa parte queda como deuda (después pasa a cuotas) y lo demás es el anticipo
+            $linea = ['codigo' => $this->codigoCuentaCorriente(), 'descripcion' => 'CRÉDITO PERSONAL', 'tipo' => 6, 'acepta_vuelto' => false, 'importe' => Calculadora::r2($aCuotas),
+                'recibido' => null, 'vuelto' => 0.0, 'nro' => null, 'banco' => 0, 'vencimiento' => null, 'credito_personal' => true];
+            $resto = Calculadora::r2($total - $aCuotas);
+            if ($resto <= 0.004) {
+                return ['lineas' => [$linea], 'contado' => 0.0, 'cuenta' => $linea['importe'], 'vuelto' => 0.0];
+            }
+            $r = $this->resolverPagos($in, $resto, $err);
+            if ($r === null) {
+                return null;
+            }
+            $r['lineas'][] = $linea;
+            $r['cuenta'] = Calculadora::r2($r['cuenta'] + $linea['importe']);
+            return $r;
+        }
         $vacia = ['fpago' => '', 'importe' => '', 'recibido' => '', 'nro' => '', 'banco' => '', 'vto' => ''];
         $entrada = [];
         $simple = false; // de una sola forma de pago (los errores se marcan en sus campos)
@@ -1099,6 +1170,12 @@ final class ComprobantesService
                     'sucursal' => $cbte['sucursal'], 'prefijo' => $cbte['prefijo'], 'numero' => $numero, 'neto' => $aCuenta, 'descuento' => 0,
                     'saldo' => $aCuenta, 'vencimiento' => $cbte['fecha'], 'valor_dolar' => $this->cotizacionDolar($cbte['fecha']), 'actualizacion' => $ahora,
                 ]);
+                // Crédito personal: esa deuda pasa a cuotas en esta misma transacción (con el CAE ya dado no se aborta por el límite)
+                if (!empty($cbte['credito_personal']) && !Tipos::credito($tipo)) {
+                    $origen = ['fe_clave' => (int) $this->pdo->lastInsertId(), 'tipo' => $tipo, 'tico' => Tipos::tico($tipo), 'letra' => $letra, 'numero' => $numero,
+                        'fecha' => $cbte['fecha'], 'sucursal' => $cbte['sucursal'], 'prefijo' => $cbte['prefijo']];
+                    (new \App\Modules\Creditos\CreditosService($this->pdo))->grabar($cbte['credito_personal'], $id, $origen, $usuarioId, $arca === null);
+                }
             }
             $this->pdo->prepare('UPDATE clientes SET ultima_compra = ? WHERE codigo = ?')->execute([$cbte['fecha'], $cli['codigo']]);
             $this->pdo->commit();
@@ -1122,6 +1199,24 @@ final class ComprobantesService
             throw $e;
         }
         return ['id' => $id, 'numero' => $numero, 'repetido' => false, 'vuelto' => (float) ($cbte['vuelto'] ?? 0)];
+    }
+
+    /**
+     * Alícuota del renglón de financiación de un crédito personal: la de los renglones que más pesan en la venta (D-183: los intereses de la financiación
+     * siguen el tratamiento de lo vendido). @param array<int,array<string,mixed>> $items @return array{0:string,1:float} código y porcentaje
+     */
+    private static function alicuotaPredominante(array $items): array
+    {
+        $peso = [];
+        $pct = [];
+        foreach ($items as $it) {
+            $c = (string) $it['cod_alicuota'];
+            $peso[$c] = ($peso[$c] ?? 0.0) + abs((float) $it['cantidad'] * (float) $it['precio']);
+            $pct[$c] = (float) $it['alicuota'];
+        }
+        arsort($peso);
+        $c = (string) array_key_first($peso);
+        return [$c, $pct[$c] ?? 0.0];
     }
 
     /** INSERT de una fila a partir de [columna => valor]; las columnas salen siempre del código. @param array<string,mixed> $fila */

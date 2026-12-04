@@ -113,7 +113,7 @@ final class ComprobantesController
     }
 
     /** Campos de «cómo se paga»: se piden en la pantalla de revisión (con el total a la vista) y se suman a lo cargado antes de emitir. */
-    private const CAMPOS_PAGO = ['forma_pago', 'fpago', 'pagos', 'pago_nro', 'pago_banco', 'pago_vto', 'recibido', 'excede_ok', 'autoriza_yo', 'autoriza_usuario', 'autoriza_clave'];
+    private const CAMPOS_PAGO = ['forma_pago', 'fpago', 'pagos', 'pago_nro', 'pago_banco', 'pago_vto', 'recibido', 'excede_ok', 'autoriza_yo', 'autoriza_usuario', 'autoriza_clave', 'cuotas'];
 
     /**
      * Pantalla de revisión: el comprobante calculado y, si se cobra (factura, nota de débito, presupuesto), cómo se paga.
@@ -152,7 +152,7 @@ final class ComprobantesController
         $r = $svc->armar($datos, Auth::puede('comprobantes.credito'), (int) Auth::id());
         if (!$r['ok']) {
             // Si solo falla lo del pago, se vuelve a la revisión (con el total y lo ya elegido) en vez de al formulario
-            $soloPago = ['forma_pago', 'fpago', 'pagos', 'pago_nro', 'pago_banco', 'pago_vto', 'recibido', 'credito', 'stock'];
+            $soloPago = ['forma_pago', 'fpago', 'pagos', 'pago_nro', 'pago_banco', 'pago_vto', 'recibido', 'credito', 'stock', 'cuotas'];
             if ($pagoCargado !== [] && array_diff(array_keys($r['errores']), $soloPago) === []) {
                 $base = $svc->armar(array_diff_key($datos, array_flip(self::CAMPOS_PAGO)), Auth::puede('comprobantes.credito'), (int) Auth::id());
                 if ($base['ok']) {
@@ -174,6 +174,12 @@ final class ComprobantesController
                 return self::pantallaRevisar($base['cbte'], $datos, ['stock' => $ex->getMessage()], $pagoCargado, 422);
             }
             return self::form($svc, $datos, ['stock' => $ex->getMessage()], 422);
+        } catch (\App\Modules\Creditos\CreditoExcedido $ex) { // otra venta usó el límite mientras tanto: vuelve a la revisión
+            $base = $svc->armar(array_diff_key($datos, array_flip(self::CAMPOS_PAGO)), Auth::puede('comprobantes.credito'), (int) Auth::id());
+            if ($base['ok']) {
+                return self::pantallaRevisar($base['cbte'], $datos, ['cuotas' => $ex->getMessage()], $pagoCargado, 422);
+            }
+            return self::form($svc, $datos, ['cuotas' => $ex->getMessage()], 422);
         } catch (PresupuestoYaFacturado $ex) {
             Session::flash('error', $ex->getMessage());
             return Response::redirect(url('/comprobantes/' . (int) ($r['cbte']['presupuesto'] ?? 0)));

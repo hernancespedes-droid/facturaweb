@@ -37,6 +37,11 @@ final class Menu
         $o['imputar'] = ['texto' => 'Imputación manual', 'ruta' => '/cuenta-corriente/imputar', 'permiso' => 'ctacte.imputar', 'grupo' => 'Cuenta corriente'];
         $o['ctacte_ajuste'] = ['texto' => 'Ajuste de cuenta corriente', 'ruta' => '/cuenta-corriente/ajuste', 'permiso' => 'ctacte.ajustar', 'grupo' => 'Cuenta corriente'];
         $o['cheques'] = ['texto' => 'Cheques en cartera', 'ruta' => '/cheques', 'permiso' => 'ctacte.ver', 'grupo' => 'Cuenta corriente'];
+        $o['creditos'] = ['texto' => 'Créditos otorgados', 'ruta' => '/creditos', 'permiso' => 'creditos.ver', 'grupo' => 'Créditos'];
+        $o['creditos_simulador'] = ['texto' => 'Simulador de cuotas', 'ruta' => '/creditos/simulador', 'permiso' => 'creditos.ver', 'grupo' => 'Créditos'];
+        $o['creditos_limites'] = ['texto' => 'Límites de crédito', 'ruta' => '/creditos/limites', 'permiso' => 'creditos.ver', 'grupo' => 'Créditos'];
+        $o['creditos_planes'] = ['texto' => 'Planes de cuotas', 'ruta' => '/creditos/planes', 'permiso' => 'creditos.configurar', 'grupo' => 'Créditos'];
+        $o['creditos_config'] = ['texto' => 'Configuración de créditos', 'ruta' => '/creditos/configuracion', 'permiso' => 'creditos.configurar', 'grupo' => 'Créditos'];
         $o['mp_ingresos'] = ['texto' => 'Ingresos de Mercado Pago', 'ruta' => '/mercadopago/ingresos', 'permiso' => 'mercadopago.ingresos', 'grupo' => 'Facturación'];
         $o['mp'] = ['texto' => 'Cobros con Mercado Pago', 'ruta' => '/mercadopago', 'permiso' => 'mercadopago.cobrar', 'grupo' => 'Facturación'];
         $o['caja'] = ['texto' => 'Mi caja (turno y movimientos)', 'ruta' => '/caja', 'permiso' => 'caja.turno', 'grupo' => 'Caja'];
@@ -142,11 +147,12 @@ final class Menu
         'servidor' => '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
         'ayuda' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><path d="M12 17h.01"/>',
         'bandeja' => '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/>',
+        'cuotas' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h2M11 15h2M15 15h2"/>',
     ];
 
     /** Ícono de cada grupo (también el de sus opciones sin ícono propio, como las tablas). */
     private const ICONO_GRUPO = [
-        'Maestros' => 'usuarios', 'Facturación' => 'ticket', 'Cuenta corriente' => 'billetera', 'Caja' => 'caja',
+        'Maestros' => 'usuarios', 'Facturación' => 'ticket', 'Cuenta corriente' => 'billetera', 'Créditos' => 'cuotas', 'Caja' => 'caja',
         'Listados' => 'barras', 'Compras' => 'bolsa', 'Tablas' => 'tabla', 'Stock' => 'capas', 'Sistema' => 'engranaje', 'Ayuda' => 'ayuda',
     ];
 
@@ -156,6 +162,7 @@ final class Menu
         'comprobantes_fc' => 'doc_mas', 'comprobantes_pr' => 'portapapeles', 'kiosco' => 'carrito', 'cambios' => 'cambio',
         'comprobantes_nc' => 'doc_menos', 'comprobantes_nd' => 'doc_mas', 'comprobantes' => 'docs', 'masiva' => 'subir', 'masiva_pegar' => 'lista', 'masiva_foto' => 'camara', 'mp_ingresos' => 'ingreso', 'mp' => 'celular',
         'ctacte' => 'billetera', 'recibos_nuevo' => 'doc_mas', 'recibos' => 'ticket', 'imputar' => 'enlace', 'ctacte_ajuste' => 'ajustes', 'cheques' => 'billete',
+        'creditos' => 'cuotas', 'creditos_simulador' => 'porcentaje', 'creditos_limites' => 'escudo', 'creditos_planes' => 'calendario', 'creditos_config' => 'ajustes',
         'caja' => 'caja', 'caja_turnos' => 'reloj', 'caja_auditoria' => 'escudo',
         'caja_diaria' => 'calendario', 'ventas_diarias' => 'tendencia', 'iva_ventas' => 'porcentaje', 'libro_iva' => 'libro',
         'estadistica' => 'barras', 'rentabilidad' => 'monedas', 'lista_costos' => 'etiqueta',
