@@ -30,7 +30,8 @@ final class Precios
     ];
 
     public const ORIGENES = ['FICHA' => 'Ficha del artículo', 'MASIVO' => 'Actualizar precios', 'STOCK' => 'Ingreso de stock', 'COMPRA' => 'Compra',
-        'IMPORTACION' => 'Importación', 'AUMENTO' => 'Actualización masiva', 'DESHACER' => 'Deshacer actualización'];
+        'IMPORTACION' => 'Importación', 'AUMENTO' => 'Actualización masiva', 'DESHACER' => 'Deshacer actualización',
+        'LISTA' => 'Lista del proveedor'];
 
     private PDO $pdo;
     /** @var array{margenes:array<string,?float>,redondeo:int,suma_iva:bool}|null */
@@ -150,11 +151,11 @@ final class Precios
 
     /**
      * Graba costo y/o precios de un artículo, con la fila bloqueada y su historial. Usa la transacción de quien llama si hay una abierta.
-     * $costo null = no cambia el costo; $precios = recalcular las listas que tienen margen.
+     * $costo null = no cambia el costo; $precios = recalcular las listas que tienen margen. $extra va al historial (ver registrar()).
      *
      * @return array{cambio:bool,antes:array<string,float>,despues:array<string,float>}
      */
-    public function aplicar(string $codigo, ?float $costo, bool $precios, string $origen, ?int $usuarioId, string $detalle = ''): array
+    public function aplicar(string $codigo, ?float $costo, bool $precios, string $origen, ?int $usuarioId, string $detalle = '', array $extra = []): array
     {
         $propia = !$this->pdo->inTransaction();
         if ($propia) {
@@ -179,7 +180,7 @@ final class Precios
                     }
                 }
             }
-            $cambio = $this->registrar($codigo, $antes, $despues, $origen, $usuarioId, $detalle);
+            $cambio = $this->registrar($codigo, $antes, $despues, $origen, $usuarioId, $detalle, $extra);
             if ($cambio) {
                 $set = ['costo = ?'];
                 $val = [$despues['costo']];

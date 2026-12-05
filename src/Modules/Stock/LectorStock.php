@@ -59,7 +59,9 @@ final class LectorStock
         }
         $bloques[] = ['type' => 'text', 'text' => count($archivos) > 1 ? 'Son las páginas de un mismo documento, en orden. Devolvé solo el JSON pedido.' : 'Devolvé solo el JSON pedido.'];
         try {
-            $texto = Ia::preguntar(self::instrucciones(), $bloques, 8000, self::$transporte);
+            $texto = Ia::preguntar(self::instrucciones(), $bloques, 8000, self::$transporte, 'stock_imagen');
+        } catch (\App\Core\IaSinCredito $e) {
+            throw $e;
         } catch (\RuntimeException $e) {
             throw new \RuntimeException('No se pudo leer la imagen (' . rtrim(lcfirst($e->getMessage()), '.') . ').');
         }

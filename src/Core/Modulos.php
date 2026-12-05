@@ -78,6 +78,12 @@ final class Modulos
 
         'agente' => ['nombre' => 'Agente de sincronización con el VFP', 'menu' => ['agente'], 'rutas' => ['/agente', '/api/v1/vfp', '/api/v1/ping'], 'por_omision' => false, 'grupo' => 'Sistema'],
         // DECISIÓN D-76: soporte prendido por omisión en todos los clientes; se apaga por cliente desde el master.
+        // DECISIÓN D-197: la lista de precios del proveedor → costos se vende aparte (el Excel con títulos no usa IA; PDF y fotos sí). Apagada por omisión.
+        'lista_proveedor' => ['nombre' => 'Lista de precios del proveedor → costos (Excel, PDF o fotos; con IA)', 'menu' => ['articulos_lista_proveedor'],
+            'rutas' => ['/articulos/lista-proveedor'], 'por_omision' => false, 'grupo' => 'Inteligencia artificial'],
+        // DECISIÓN D-194: IA incluida = el cliente usa la IA con la clave de O&S, pidiéndola al master, que descuenta lecturas. Apagada por omisión.
+        'ia' => ['nombre' => 'IA incluida (lecturas con la clave de O&S; el cupo se da en Sistema → IA de los clientes)', 'menu' => ['ia'], 'rutas' => ['/sistema/ia'],
+            'por_omision' => false, 'grupo' => 'Inteligencia artificial'],
         'soporte' => ['nombre' => 'Tickets de soporte a O&S', 'menu' => ['soporte'], 'rutas' => ['/soporte'], 'por_omision' => true, 'grupo' => 'Sistema'],
     ];
 

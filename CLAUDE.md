@@ -61,6 +61,15 @@ Módulo `conciliacion_banco` (Caja → Conciliar el banco, `/conciliacion`, perm
 guardado en `bancos_cuentas.modelo`; PDF con `Core\Ia` uso «conciliacion»; `normalizar` ordena y controla el saldo), `Emparejador` (lógica pura: `categoria` de gastos del banco, `cuit`, `clave` sin números,
 `puntaje`/`asignar`), `ConciliacionService` (cuentas, `grabarExtracto` con huella por cuenta, `delSistema` = caja con las formas de la cuenta + cheques depositados + `ordenes_pago_medios` T/P + `compras_pagos` T,
 `propuestas`, `conciliar` en `conciliaciones_vinculos` con clave única por movimiento del sistema, `marcar`, `deshacer`, `confirmarSeguras`, `resumen`). **Un origen nuevo de plata que pase por el banco → sumarlo en `delSistema`.** e2e: `e2e/conciliacion.js`.
+## IA incluida y lista de precios del proveedor (0.80.0)
+
+**IA incluida (D-194…D-196):** los clientes nunca tienen la clave de Anthropic. Con el módulo `ia` prendido, `Core\Ia::preguntar($instr, $contenido, $maxTokens, $transporte, $uso)` va al master por
+`/api/v1/ia/preguntar` (clave de soporte, `Ia\IaApi`); el master reserva lecturas (`Ia\MedidorIa`: `ia_saldos` cupo mensual + extra, `ia_consumos` tokens y US$, `ia_paquetes`), llama con su clave
+(`Ia::llamar`) y, si falla, devuelve. Sin saldo: `Core\IaSinCredito` (atraparla antes que RuntimeException). Lectura = `Ia::lecturas()` (1 por foto o página de PDF, texto 1 cada 20.000 caracteres).
+**Toda función nueva con IA pasa un `$uso` propio.** Panel del master y saldo del cliente: Sistema → IA (`/sistema/ia`). Pruebas: `tests/IaCreditosTest.php` (`Ia::$transporteMaster`).
+**Lista de precios del proveedor (D-197…D-199):** módulo `lista_proveedor`, `/articulos/lista-proveedor` (`articulos.precios`): `LectorListaPrecios` (Excel con títulos sin IA; PDF/fotos con IA), `ListaProveedor`
+(`armar` empareja con `listas_proveedor_alias` + `CoincidenciasArticulos`, `vistaPrevia`, `aplicar` con `Precios::aplicar` origen LISTA y fila en `precios_actualizaciones`: se deshace en «Actualización de precios»).
+La grilla manda lo elegido como JSON en `seleccion` (tope de campos del hosting). e2e: `e2e/lista-proveedor.js`.
 
 ## Fecha de la factura (0.63.0)
 

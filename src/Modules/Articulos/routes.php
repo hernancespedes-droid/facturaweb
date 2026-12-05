@@ -17,6 +17,12 @@ return function (Router $r): void {
     $r->post('/articulos/actualizacion', Guard::permiso('articulos.precios', [\App\Modules\Articulos\ActualizacionController::class, 'confirmar']));
     $r->post('/articulos/actualizacion/deshacer', Guard::permiso('articulos.precios', [\App\Modules\Articulos\ActualizacionController::class, 'deshacer']));
     $r->get('/articulos/actualizacion/buscar-articulo', Guard::permiso('articulos.precios', [\App\Modules\Articulos\ActualizacionController::class, 'buscarArticulo']));
+    // Lista de precios del proveedor → costos (0.80.0, módulo lista_proveedor, D-197…D-199): Excel sin IA; PDF y fotos con IA (lecturas)
+    $r->get('/articulos/lista-proveedor', Guard::permiso('articulos.precios', [\App\Modules\Articulos\ListaProveedorController::class, 'index']));
+    $r->post('/articulos/lista-proveedor', Guard::permiso('articulos.precios', [\App\Modules\Articulos\ListaProveedorController::class, 'leer']));
+    $r->get('/articulos/lista-proveedor/revisar', Guard::permiso('articulos.precios', [\App\Modules\Articulos\ListaProveedorController::class, 'revisar']));
+    $r->post('/articulos/lista-proveedor/aplicar', Guard::permiso('articulos.precios', [\App\Modules\Articulos\ListaProveedorController::class, 'aplicar']));
+    $r->post('/articulos/lista-proveedor/descartar', Guard::permiso('articulos.precios', [\App\Modules\Articulos\ListaProveedorController::class, 'descartar']));
     $r->get('/articulos/ficha', Guard::permiso('articulos.ver', [C::class, 'ver']));
     $r->post('/articulos/ficha', Guard::permiso('articulos.editar', [C::class, 'actualizar']));
     // Foto del artículo: la ven todos los que trabajan con artículos (tarjetas del kiosco, buscadores, fichas); subirla o quitarla es de quien edita
