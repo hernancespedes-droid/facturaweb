@@ -75,6 +75,9 @@ final class Modulos
 
         'agente' => ['nombre' => 'Agente de sincronización con el VFP', 'menu' => ['agente'], 'rutas' => ['/agente', '/api/v1/vfp', '/api/v1/ping'], 'por_omision' => false, 'grupo' => 'Sistema'],
         // DECISIÓN D-76: soporte prendido por omisión en todos los clientes; se apaga por cliente desde el master.
+        // DECISIÓN D-194: IA incluida = el cliente usa la IA con la clave de O&S, pidiéndola al master, que descuenta lecturas. Apagada por omisión.
+        'ia' => ['nombre' => 'IA incluida (lecturas con la clave de O&S; el cupo se da en Sistema → IA de los clientes)', 'menu' => ['ia'], 'rutas' => ['/sistema/ia'],
+            'por_omision' => false, 'grupo' => 'Sistema'],
         'soporte' => ['nombre' => 'Tickets de soporte a O&S', 'menu' => ['soporte'], 'rutas' => ['/soporte'], 'por_omision' => true, 'grupo' => 'Sistema'],
     ];
 
