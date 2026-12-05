@@ -351,4 +351,4 @@ adentro, y en simulado cada cobro pendiente tiene «Simular pago» en Cobros con
 0.77.2 (04/12, D-191): pedido de Hernán («la filosofía del soft es que sea lo más amigable y fácil de usar posible»): acreditado el pago de Mercado Pago, imprime el ticket solo y vuelve solo al kiosco / comprobante / recibo.
 ## Compartir listados por WhatsApp o mail (0.79.0, 05/12/2026)
 Pedido de Hernán: que los listados se compartan por mail o WhatsApp sin salir del sistema (fidelizar). «Compartir» al lado de cada «Excel»: WhatsApp con enlace de descarga (7 días, sin sesión),
-mail con el adjunto (Reply-To del usuario), copiar enlace y, en el celular, compartir el archivo directo; Excel o PDF de la grilla. D-193 a confirmar. Nota `docs/entregas/0.79.0-compartir-listados.md`.
+mail con el adjunto (Reply-To del usuario), copiar enlace y, en el celular, compartir el archivo directo; Excel o PDF de la grilla. D-193 aprobada por Hernán el 05/12/2026. Nota `docs/entregas/0.79.0-compartir-listados.md`.
