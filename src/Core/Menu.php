@@ -47,6 +47,7 @@ final class Menu
         $o['caja'] = ['texto' => 'Mi caja (turno y movimientos)', 'ruta' => '/caja', 'permiso' => 'caja.turno', 'grupo' => 'Caja'];
         $o['caja_turnos'] = ['texto' => 'Turnos y arqueos', 'ruta' => '/caja/turnos', 'permiso' => 'caja.turno', 'grupo' => 'Caja'];
         $o['caja_auditoria'] = ['texto' => 'Auditoría de caja', 'ruta' => '/caja/auditoria', 'permiso' => 'caja.auditar', 'grupo' => 'Caja'];
+        $o['conciliacion'] = ['texto' => 'Conciliar el banco', 'ruta' => '/conciliacion', 'permiso' => 'conciliacion.ver', 'grupo' => 'Caja'];
         $o['caja_diaria'] = ['texto' => 'Caja diaria', 'ruta' => '/listados/caja-diaria', 'permiso' => 'listados.ver', 'grupo' => 'Listados'];
         $o['ventas_diarias'] = ['texto' => 'Ventas diarias', 'ruta' => '/listados/ventas-diarias', 'permiso' => 'listados.ver', 'grupo' => 'Listados'];
         $o['iva_ventas'] = ['texto' => 'Subdiario IVA ventas', 'ruta' => '/listados/iva-ventas', 'permiso' => 'listados.ver', 'grupo' => 'Listados'];
@@ -163,7 +164,7 @@ final class Menu
         'comprobantes_nc' => 'doc_menos', 'comprobantes_nd' => 'doc_mas', 'comprobantes' => 'docs', 'masiva' => 'subir', 'masiva_pegar' => 'lista', 'masiva_foto' => 'camara', 'mp_ingresos' => 'ingreso', 'mp' => 'celular',
         'ctacte' => 'billetera', 'recibos_nuevo' => 'doc_mas', 'recibos' => 'ticket', 'imputar' => 'enlace', 'ctacte_ajuste' => 'ajustes', 'cheques' => 'billete',
         'creditos' => 'cuotas', 'creditos_simulador' => 'porcentaje', 'creditos_limites' => 'escudo', 'creditos_planes' => 'calendario', 'creditos_config' => 'ajustes',
-        'caja' => 'caja', 'caja_turnos' => 'reloj', 'caja_auditoria' => 'escudo',
+        'caja' => 'caja', 'caja_turnos' => 'reloj', 'caja_auditoria' => 'escudo', 'conciliacion' => 'edificio',
         'caja_diaria' => 'calendario', 'ventas_diarias' => 'tendencia', 'iva_ventas' => 'porcentaje', 'libro_iva' => 'libro',
         'estadistica' => 'barras', 'rentabilidad' => 'monedas', 'lista_costos' => 'etiqueta',
         'compras' => 'barras', 'compras_nueva' => 'doc_mas', 'compras_qr' => 'qr', 'compras_subidas' => 'camara', 'compras_lista' => 'lista', 'compras_apagar' => 'calendario',

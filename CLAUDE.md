@@ -55,6 +55,13 @@ Junto a todo «Excel» (`a[href*="excel=grilla"]` de `grilla.js` y los `excel=1`
 (`?excel=grilla&formato=pdf` → `Core\GrillaPdf`, sobre `GrillaExcel::tabla`). `Compartir/CompartirService` vuelve a pedir la descarga **adentro** con la sesión del usuario (`ruta()` solo acepta `excel=` o `…/pdf`), `porMail`, `enlace`
 (tabla `compartidos`, hash del token, `DIAS` = 7) y `/compartido/{token}` sin sesión. Un listado con Excel propio nuevo ya queda compartible si su enlace lleva `excel=1` (PDF: `data-compartir-pdf="<url …/pdf>"` o el de su grilla, `data-compartir-tabla=N`; 0.79.1); `data-sin-compartir` lo excluye. «Compartir el archivo…» solo con pantalla táctil. e2e: `e2e/compartir.js`.
 
+## Conciliar el banco (0.81.0)
+
+Módulo `conciliacion_banco` (Caja → Conciliar el banco, `/conciliacion`, permisos `conciliacion.ver|conciliar`, D-200…D-206). `Conciliacion/LectorExtracto` (Excel/CSV/TXT en el código con `Importacion\Lector`: `reconocer` títulos o el modelo
+guardado en `bancos_cuentas.modelo`; PDF con `Core\Ia` uso «conciliacion»; `normalizar` ordena y controla el saldo), `Emparejador` (lógica pura: `categoria` de gastos del banco, `cuit`, `clave` sin números,
+`puntaje`/`asignar`), `ConciliacionService` (cuentas, `grabarExtracto` con huella por cuenta, `delSistema` = caja con las formas de la cuenta + cheques depositados + `ordenes_pago_medios` T/P + `compras_pagos` T,
+`propuestas`, `conciliar` en `conciliaciones_vinculos` con clave única por movimiento del sistema, `marcar`, `deshacer`, `confirmarSeguras`, `resumen`). **Un origen nuevo de plata que pase por el banco → sumarlo en `delSistema`.** e2e: `e2e/conciliacion.js`.
+
 ## Fecha de la factura (0.63.0)
 
 FC/NC/ND llevan `fecha` (no los internos, siempre hoy): `ComprobantesService::problemaFecha` (5 días productos, 10 servicios) y `fechaUltimoComprobante` (orden por tipo + letra + PV + entorno), nota no anterior a lo que corrige; va a ARCA como `CbteFch`. La caja usa la fecha del cobro (D-149, D-150).

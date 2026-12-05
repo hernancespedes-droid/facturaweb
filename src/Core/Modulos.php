@@ -72,6 +72,9 @@ final class Modulos
         'creditos' => ['nombre' => 'Créditos personales (venta en cuotas, planes, límite de crédito y garantes)',
             'menu' => ['creditos', 'creditos_simulador', 'creditos_limites', 'creditos_planes', 'creditos_config'], 'rutas' => ['/creditos'],
             'por_omision' => false, 'grupo' => 'Créditos personales'],
+        // DECISIÓN D-200: conciliar el extracto del banco se vende aparte (llega apagado). Mercado Pago será otra parte del mismo grupo.
+        'conciliacion_banco' => ['nombre' => 'Conciliar el extracto del banco (Excel o CSV; el PDF se lee con IA)', 'menu' => ['conciliacion'], 'rutas' => ['/conciliacion'],
+            'por_omision' => false, 'grupo' => 'Bancos y conciliación'],
 
         'agente' => ['nombre' => 'Agente de sincronización con el VFP', 'menu' => ['agente'], 'rutas' => ['/agente', '/api/v1/vfp', '/api/v1/ping'], 'por_omision' => false, 'grupo' => 'Sistema'],
         // DECISIÓN D-76: soporte prendido por omisión en todos los clientes; se apaga por cliente desde el master.

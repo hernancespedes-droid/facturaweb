@@ -35,6 +35,7 @@ final class RolesService
         'mp_ingresos' => ['mercadopago.ingresos', []],
         'caja' => ['caja.turno', ['caja.mover']],
         'caja_auditoria' => ['caja.auditar', []],
+        'conciliacion' => ['conciliacion.ver', ['conciliacion.conciliar']],
         'iva_ventas' => ['listados.ver', []],
         'lista_costos' => ['listados.costos', []],
         'compras' => ['compras.ver', ['compras.cargar', 'compras.pagar']],

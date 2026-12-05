@@ -1743,3 +1743,12 @@ form.en-linea { display: inline; margin: 0; }
 .ventana-compartir .compartir-copiar input { flex: 1 1 auto; min-width: 0; }
 .ventana-compartir [data-estado] { margin: 10px 0 0; }
 @media (max-width: 760px) { .ventana-compartir .actions .btn { flex: 1 1 auto; } }
+
+/* Conciliar el banco (0.81.0) */
+.chip-check { display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 999px; font-size: .9rem; cursor: pointer; }
+.chip-check:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 12%, transparent); }
+.acciones-celda { white-space: normal; }
+.acciones-celda > * { margin: 2px 0; }
+.acciones-celda select { max-width: 13rem; }
+[data-elegido].pill-ok { padding: 0 .4rem; border-radius: 6px; }
+@media (max-width: 760px) { #tabla-conciliacion td:empty { display: none; } }
