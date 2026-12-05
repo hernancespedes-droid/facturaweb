@@ -133,7 +133,7 @@ final class App
             }
             // Instalación de cliente: módulo no contratado o suscripción bloqueada (el portal y la API tampoco responden).
             if (\App\Core\Modulos::apagadoPorRuta($req->path) !== null
-                || (\App\Modules\Instancias\Suscripcion::bloqueada() && ($esApi || str_starts_with($req->path, '/portal')))) {
+                || (\App\Modules\Instancias\Suscripcion::bloqueada() && ($esApi || str_starts_with($req->path, '/portal') || str_starts_with($req->path, '/compartido')))) {
                 return $this->withSecurityHeaders($this->errorPage(404));
             }
             $res = $this->router->dispatch($req);
@@ -146,7 +146,19 @@ final class App
         }
 
         if (\App\Core\GrillaExcel::$pedido && $res->status === 200 && str_starts_with((string) ($res->headers['Content-Type'] ?? ''), 'text/html')) {
-            $xlsx = \App\Core\GrillaExcel::desdeHtml($res->body, max(0, (int) ($req->query['tabla'] ?? 0)));
+            $indice = max(0, (int) ($req->query['tabla'] ?? 0));
+            if (($req->query['formato'] ?? '') === 'pdf') {
+                // La misma grilla en PDF (Compartir, D-193): para leer en el celular sin Excel.
+                $pdfGrilla = \App\Core\GrillaPdf::desdeHtml($res->body, $indice, \App\Modules\Compartir\CompartirService::empresa());
+                if ($pdfGrilla !== null) {
+                    $res = new Response(200, $pdfGrilla, [
+                        'Content-Type' => 'application/pdf',
+                        'Content-Disposition' => 'attachment; filename="' . \App\Core\GrillaExcel::nombre($res->body, 'pdf') . '"',
+                        'Cache-Control' => 'no-store',
+                    ]);
+                }
+            }
+            $xlsx = str_starts_with((string) ($res->headers['Content-Type'] ?? ''), 'text/html') ? \App\Core\GrillaExcel::desdeHtml($res->body, $indice) : null;
             if ($xlsx !== null) {
                 $res = new Response(200, $xlsx, [
                     'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

@@ -32,6 +32,7 @@ const RECORRIDOS = [
   'stock-imagen.js',
   'mp-recibo.js',
   'copiar-comprobante.js',
+  'compartir.js',
 ];
 
 for (const archivo of RECORRIDOS) {

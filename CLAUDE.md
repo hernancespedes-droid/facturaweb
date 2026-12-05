@@ -49,6 +49,12 @@ Sin Composer (Packagist bloqueado): autoloader propio, pruebas propias (`tests/r
 
 Ficha de FC/ND/PR → «Copiar comprobante» (`GET /comprobantes/{id}/copiar`, `comprobantes.emitir`, D-192): `ComprobantesService::entradaParaCopiar` arma la entrada del formulario (mismo tipo, precios del original convertidos si cambió la letra A↔B, sin fecha ni pago ni renglón de financiación; `copia_de` muestra el aviso). Tipos en `ComprobantesService::COPIABLES`. e2e: `e2e/copiar-comprobante.js`.
 
+## Compartir listados (0.79.0)
+
+Junto a todo «Excel» (`a[href*="excel=grilla"]` de `grilla.js` y los `excel=1` propios) `public/assets/compartir-listado.js` pone «Compartir» (D-193): WhatsApp (enlace), mail (adjunto) y copiar enlace; en grillas Excel o PDF
+(`?excel=grilla&formato=pdf` → `Core\GrillaPdf`, sobre `GrillaExcel::tabla`). `Compartir/CompartirService` vuelve a pedir la descarga **adentro** con la sesión del usuario (`ruta()` solo acepta `excel=` o `…/pdf`), `porMail`, `enlace`
+(tabla `compartidos`, hash del token, `DIAS` = 7) y `/compartido/{token}` sin sesión. Un listado con Excel propio nuevo ya queda compartible si su enlace lleva `excel=1`; `data-sin-compartir` lo excluye. e2e: `e2e/compartir.js`.
+
 ## Fecha de la factura (0.63.0)
 
 FC/NC/ND llevan `fecha` (no los internos, siempre hoy): `ComprobantesService::problemaFecha` (5 días productos, 10 servicios) y `fechaUltimoComprobante` (orden por tipo + letra + PV + entorno), nota no anterior a lo que corrige; va a ARCA como `CbteFch`. La caja usa la fecha del cobro (D-149, D-150).

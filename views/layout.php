@@ -49,6 +49,11 @@ if ($alDia && Menu::visible('mp_ingresos')) {
     <?php if ($iconoUrl !== null): ?><link rel="icon" type="image/png" href="<?= e($iconoUrl) ?>"><?php endif; ?>
     <script src="<?= e(asset('assets/app.js')) ?>" defer data-sw="<?= e(url('/sw.js')) ?>"></script>
     <script src="<?= e(asset('assets/grilla.js')) ?>" defer></script>
+    <?php if ($alDia): /* Compartir listados por mail o WhatsApp (0.79.0, D-193): botón al lado de cada «Excel». */ ?>
+    <script src="<?= e(asset('assets/compartir-listado.js')) ?>" defer data-url-mail="<?= e(url('/compartir/mail')) ?>" data-url-enlace="<?= e(url('/compartir/enlace')) ?>"
+        data-mail="<?= \App\Core\Mailer::configurado() ? '1' : '0' ?>" data-csrf-campo="<?= e(\App\Core\Csrf::CAMPO) ?>" data-csrf="<?= e(\App\Core\Csrf::token()) ?>"
+        data-dias="<?= \App\Modules\Compartir\CompartirService::DIAS ?>"></script>
+    <?php endif; ?>
     <script src="<?= e(asset('assets/carga.js')) ?>" defer></script>
     <script src="<?= e(asset('assets/calendario.js')) ?>" defer></script>
 </head>
