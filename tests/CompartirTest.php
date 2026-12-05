@@ -129,6 +129,19 @@ final class CompartirTest extends ComprobantesTestCase
         $this->assertNull(GrillaPdf::desdeHtml('<p>sin grilla</p>', 0));
     }
 
+    public function testSubdiarioEnPdfEsElDelLibro(): void
+    {
+        $this->loginComo($this->crearUsuario('t_adm', 'admin'));
+        $hoy = date('d/m/Y');
+        $r = $this->post('/compartir/enlace', ['url' => '/listados/iva-ventas/pdf?desde=' . $hoy . '&hasta=' . $hoy . '&pruebas=1&folio=1', 'titulo' => 'Subdiario de IVA ventas']);
+        $j = json_decode($r->body, true);
+        $this->assertTrue($j['ok'], $r->body);
+        $this->assertSame(1, preg_match('/^subdiario-iva-ventas-.+\.pdf$/', $j['nombre']), $j['nombre']);
+        preg_match('#/compartido/([0-9a-f]{48})$#', $j['url'], $m);
+        Session::clear();
+        $this->assertStringStartsWith('%PDF', $this->get('/compartido/' . $m[1])->body);
+    }
+
     public function testRespetaLosPermisosDeQuienComparte(): void
     {
         $this->loginComo($this->crearUsuario('t_ope', 'operador'));

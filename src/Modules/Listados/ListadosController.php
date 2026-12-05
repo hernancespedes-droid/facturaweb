@@ -85,8 +85,10 @@ final class ListadosController
     {
         $f = self::filtros($req);
         $folio = max(1, min(99999, (int) ($req->query['folio'] ?? 1)));
-        $pdf = SubdiarioPdf::generar(IvaVentas::libro($f), (new \App\Modules\Comprobantes\ComprobantesService())->emisor(), self::periodo($f), $folio);
-        return new Response(200, $pdf, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="subdiario-iva-ventas.pdf"', 'Cache-Control' => 'no-store']);
+        $periodo = self::periodo($f);
+        $pdf = SubdiarioPdf::generar(IvaVentas::libro($f), (new \App\Modules\Comprobantes\ComprobantesService())->emisor(), $periodo, $folio);
+        $nombre = 'subdiario-iva-ventas-' . trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower((string) iconv('UTF-8', 'ASCII//TRANSLIT', $periodo))), '-') . '.pdf';
+        return new Response(200, $pdf, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="' . $nombre . '"', 'Cache-Control' => 'no-store']);
     }
 
     /** "Noviembre 2026" si es un mes completo; si no, "01/11/2026 al 15/11/2026". */

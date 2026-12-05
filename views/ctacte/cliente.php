@@ -10,7 +10,7 @@ $hoy = date('Y-m-d');
         <?php if (puede('ctacte.cobrar')): ?><a class="btn" href="<?= e(url('/recibos/nuevo?cliente=' . (int) $cli['codigo'])) ?>">+ Recibo</a><?php endif; ?>
         <?php if (puede('ctacte.imputar')): ?><a class="btn btn-ghost" href="<?= e(url('/cuenta-corriente/imputar?cliente=' . (int) $cli['codigo'])) ?>">Imputar</a><?php endif; ?>
         <?php if (puede('ctacte.ajustar')): ?><a class="btn btn-ghost" href="<?= e(url('/cuenta-corriente/ajuste?cliente=' . (int) $cli['codigo'])) ?>">Ajuste</a><?php endif; ?>
-        <a class="btn btn-ghost" href="<?= e(url('/cuenta-corriente/cliente/' . (int) $cli['codigo']) . '?' . http_build_query($f + ['excel' => '1'])) ?>">Excel</a>
+        <a class="btn btn-ghost" href="<?= e(url('/cuenta-corriente/cliente/' . (int) $cli['codigo']) . '?' . http_build_query($f + ['excel' => '1'])) ?>" data-compartir-tabla="1">Excel</a>
     </div>
 </div>
 <section class="card"><dl class="datos datos-col">
