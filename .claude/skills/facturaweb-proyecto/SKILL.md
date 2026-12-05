@@ -353,3 +353,9 @@ adentro, y en simulado cada cobro pendiente tiene «Simular pago» en Cobros con
 Pedido de Hernán: que los listados se compartan por mail o WhatsApp sin salir del sistema (fidelizar). «Compartir» al lado de cada «Excel»: WhatsApp con enlace de descarga (7 días, sin sesión),
 mail con el adjunto (Reply-To del usuario), copiar enlace y, en el celular, compartir el archivo directo; Excel o PDF de la grilla. D-193 aprobada por Hernán el 05/12/2026. Nota `docs/entregas/0.79.0-compartir-listados.md`.
 0.79.1 (05/12): Hernán no encontraba el PDF en el subdiario (solo las grillas lo tenían) y «Compartir el archivo…» no hacía nada en la PC: ahora todo listado ofrece PDF (el subdiario, el del libro) y ese botón es solo del celular. Nota `docs/entregas/0.79.1-compartir-pdf-subdiario.md`.
+
+## Conciliar el banco (0.81.0, 05/12/2026)
+Pedido de Hernán: orientar la IA al plan «IA incluida» y sacar primero los agentes de listas de precios (0.80.0, otro hilo) y **conciliación del extracto, primero banco y luego Mercado Pago**.
+Caja → Conciliar el banco (módulo aparte `conciliacion_banco`): cuentas con sus formas de pago, extracto en Excel/CSV (sin IA) o PDF (IA, descuenta lecturas), propuestas en el código (importe, fecha, CUIT, nombre),
+«Confirmar las propuestas seguras», gastos del banco por concepto, «Hacer el recibo» para transferencias de clientes sin recibo, «En el sistema y no en el banco». D-200 a D-206 aprobadas por Hernán el 05/12/2026.
+Nota `docs/entregas/0.81.0-conciliar-banco.md`. Sigue: Mercado Pago.

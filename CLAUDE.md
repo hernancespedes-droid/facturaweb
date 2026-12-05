@@ -55,6 +55,12 @@ Junto a todo «Excel» (`a[href*="excel=grilla"]` de `grilla.js` y los `excel=1`
 (`?excel=grilla&formato=pdf` → `Core\GrillaPdf`, sobre `GrillaExcel::tabla`). `Compartir/CompartirService` vuelve a pedir la descarga **adentro** con la sesión del usuario (`ruta()` solo acepta `excel=` o `…/pdf`), `porMail`, `enlace`
 (tabla `compartidos`, hash del token, `DIAS` = 7) y `/compartido/{token}` sin sesión. Un listado con Excel propio nuevo ya queda compartible si su enlace lleva `excel=1` (PDF: `data-compartir-pdf="<url …/pdf>"` o el de su grilla, `data-compartir-tabla=N`; 0.79.1); `data-sin-compartir` lo excluye. «Compartir el archivo…» solo con pantalla táctil. e2e: `e2e/compartir.js`.
 
+## Conciliar el banco (0.81.0)
+
+Módulo `conciliacion_banco` (Caja → Conciliar el banco, `/conciliacion`, permisos `conciliacion.ver|conciliar`, D-200…D-206). `Conciliacion/LectorExtracto` (Excel/CSV/TXT en el código con `Importacion\Lector`: `reconocer` títulos o el modelo
+guardado en `bancos_cuentas.modelo`; PDF con `Core\Ia` uso «conciliacion»; `normalizar` ordena y controla el saldo), `Emparejador` (lógica pura: `categoria` de gastos del banco, `cuit`, `clave` sin números,
+`puntaje`/`asignar`), `ConciliacionService` (cuentas, `grabarExtracto` con huella por cuenta, `delSistema` = caja con las formas de la cuenta + cheques depositados + `ordenes_pago_medios` T/P + `compras_pagos` T,
+`propuestas`, `conciliar` en `conciliaciones_vinculos` con clave única por movimiento del sistema, `marcar`, `deshacer`, `confirmarSeguras`, `resumen`). **Un origen nuevo de plata que pase por el banco → sumarlo en `delSistema`.** e2e: `e2e/conciliacion.js`.
 ## IA incluida y lista de precios del proveedor (0.80.0)
 
 **IA incluida (D-194…D-196):** los clientes nunca tienen la clave de Anthropic. Con el módulo `ia` prendido, `Core\Ia::preguntar($instr, $contenido, $maxTokens, $transporte, $uso)` va al master por
