@@ -20,6 +20,7 @@ final class Menu
             'articulos' => ['texto' => 'Artículos', 'ruta' => '/articulos', 'permiso' => 'articulos.ver', 'grupo' => 'Maestros'],
             'articulos_precios' => ['texto' => 'Precios por margen', 'ruta' => '/articulos/precios', 'permiso' => 'articulos.precios', 'grupo' => 'Maestros'],
             'articulos_actualizacion' => ['texto' => 'Actualización de precios', 'ruta' => '/articulos/actualizacion', 'permiso' => 'articulos.precios', 'grupo' => 'Maestros'],
+            'articulos_lista_proveedor' => ['texto' => 'Lista de precios del proveedor', 'ruta' => '/articulos/lista-proveedor', 'permiso' => 'articulos.precios', 'grupo' => 'Maestros'],
         ];
         $o['comprobantes_fc'] = ['texto' => 'Nueva factura', 'ruta' => '/comprobantes/nuevo?tipo=FC', 'permiso' => 'comprobantes.emitir', 'grupo' => 'Facturación'];
         $o['comprobantes_pr'] = ['texto' => 'Nuevo presupuesto', 'ruta' => '/comprobantes/nuevo?tipo=PR', 'permiso' => 'comprobantes.emitir', 'grupo' => 'Facturación'];
@@ -90,6 +91,7 @@ final class Menu
         $o['mail_salida'] = ['texto' => 'Mail de salida', 'ruta' => '/sistema/mail', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['mp_master'] = ['texto' => 'Mercado Pago', 'ruta' => '/sistema/mercadopago', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['instancias'] = ['texto' => 'Instalaciones de clientes', 'ruta' => '/instancias', 'permiso' => null, 'grupo' => 'Sistema'];
+        $o['ia'] = ['texto' => 'IA', 'ruta' => '/sistema/ia', 'permiso' => 'configuracion.administrar', 'grupo' => 'Sistema'];
         $o['soporte_bandeja'] = ['texto' => 'Tickets de soporte', 'ruta' => '/soporte/bandeja', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['soporte'] = ['texto' => 'Soporte de O&S (tickets)', 'ruta' => '/soporte', 'permiso' => 'soporte.usar', 'grupo' => 'Ayuda'];
         return $o;
@@ -113,6 +115,7 @@ final class Menu
         'carrito' => '<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
         'cambio' => '<path d="M4 12V9a3 3 0 0 1 3-3h12l-3-3"/><path d="M20 12v3a3 3 0 0 1-3 3H5l3 3"/>',
         'billetera' => '<path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15v12H5a2 2 0 0 1-2-2V6"/><circle cx="16" cy="14" r="1.2"/>',
+        'chispa' => '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
         'enlace' => '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
         'ajustes' => '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
         'billete' => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
@@ -158,7 +161,7 @@ final class Menu
 
     /** Ícono de cada opción del menú. */
     private const ICONO = [
-        'inicio' => 'inicio', 'clientes' => 'usuario', 'articulos' => 'caja_art', 'articulos_precios' => 'etiqueta', 'articulos_actualizacion' => 'tendencia',
+        'inicio' => 'inicio', 'clientes' => 'usuario', 'articulos' => 'caja_art', 'articulos_precios' => 'etiqueta', 'articulos_actualizacion' => 'tendencia', 'articulos_lista_proveedor' => 'subir',
         'comprobantes_fc' => 'doc_mas', 'comprobantes_pr' => 'portapapeles', 'kiosco' => 'carrito', 'cambios' => 'cambio',
         'comprobantes_nc' => 'doc_menos', 'comprobantes_nd' => 'doc_mas', 'comprobantes' => 'docs', 'masiva' => 'subir', 'masiva_pegar' => 'lista', 'masiva_foto' => 'camara', 'mp_ingresos' => 'ingreso', 'mp' => 'celular',
         'ctacte' => 'billetera', 'recibos_nuevo' => 'doc_mas', 'recibos' => 'ticket', 'imputar' => 'enlace', 'ctacte_ajuste' => 'ajustes', 'cheques' => 'billete',
@@ -172,7 +175,7 @@ final class Menu
         'stock' => 'capas', 'stock_movimientos' => 'flechas', 'stock_existencias' => 'deposito', 'stock_ventas_sin_stock' => 'alerta',
         'stock_ajuste' => 'ajustes', 'stock_transferir' => 'flechas', 'stock_imagen' => 'camara', 'stock_depositos' => 'deposito',
         'usuarios' => 'usuarios', 'roles' => 'llave', 'configuracion' => 'ajustes', 'importar' => 'subir', 'agente' => 'sincronizar',
-        'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'mp_master' => 'billetera', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
+        'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'ia' => 'chispa', 'mp_master' => 'billetera', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
     ];
 
     /** SVG del ícono de una opción (o del de su grupo si no tiene propio). Es código fijo: se imprime sin escapar. */
@@ -226,6 +229,9 @@ final class Menu
         }
         if ($clave === 'mail_salida') {
             return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // el mail del sitio master (los clientes: en Instalaciones)
+        }
+        if ($clave === 'ia' && \App\Modules\Instancias\InstanciasService::disponible()) {
+            return Auth::esMaster(); // en el master: el panel de la IA de los clientes
         }
         if ($clave === 'soporte_bandeja') {
             return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // bandeja de O&S: solo en la principal

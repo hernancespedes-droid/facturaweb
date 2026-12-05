@@ -11,6 +11,12 @@ namespace App\Core;
  *   modo   apagado | simulado | produccion  (simulado: cada lector devuelve un ejemplo fijo, para pruebas sin internet)
  *   clave  clave de la API de Anthropic (console.anthropic.com), nunca al repositorio
  *   modelo modelo con visión (por omisión claude-sonnet-5-5)
+ *
+ * IA incluida (0.80.0, D-194…D-196): un cliente NO tiene la clave. Con el módulo «ia» prendido (Instalaciones → Módulos) y conectado con el master
+ * (la sección 'soporte' que escribe el master), preguntar() le pide la IA al master por /api/v1/ia/preguntar con su clave de soporte. El master
+ * controla el saldo de lecturas, llama a Anthropic con SU clave, anota tokens y costo (Ia\MedidorIa) y descuenta. Sin saldo: IaSinCredito.
+ * En la principal (o un cliente con clave propia) se llama directo y igual se anota el consumo, sin tope.
+ * Lectura = 1 por página de PDF o foto; el texto suelto, 1 cada 20.000 caracteres; mínimo 1 por pedido (lecturas()).
  */
 final class Ia
 {
@@ -19,8 +25,30 @@ final class Ia
     /** @var null|callable(string $url, string[] $cabeceras, string $cuerpo): array{status:int,body:string} para pruebas */
     public static $transporte = null;
 
+    /** Caracteres de texto que valen una lectura. */
+    public const CARACTERES_LECTURA = 20000;
+    /** Tope de páginas (fotos + páginas de PDF) por pedido y de tamaño del pedido. */
+    public const MAX_PAGINAS = 20;
+    public const MAX_BYTES = 20 * 1024 * 1024;
+
+    /** Para pruebas: el pedido al master. function (string $url, array $cabeceras, array $cuerpo): array{status:int,body:string} */
+    public static $transporteMaster = null;
+
+    /** Lo último que se gastó en esta instalación (lecturas y saldo que queda, si lo informó el master), para mostrarlo. @var array{lecturas:int,disponibles:?int}|null */
+    public static ?array $ultimo = null;
+
+    /** ¿Este pedido va al master? Cliente sin clave propia, con el módulo «ia» y conectado con el master. */
+    public static function porMaster(): bool
+    {
+        return Modulos::esCliente() && trim((string) Config::get('ia.clave', '')) === '' && (string) Config::get('ia.modo', '') !== 'simulado'
+            && Modulos::activo('ia') && (string) Config::get('soporte.url', '') !== '' && (string) Config::get('soporte.clave', '') !== '';
+    }
+
     public static function modo(): string
     {
+        if (self::porMaster()) {
+            return 'produccion';
+        }
         $m = (string) Config::get('ia.modo', 'apagado');
         if ($m === 'produccion' && trim((string) Config::get('ia.clave', '')) === '') {
             return 'apagado';
@@ -38,10 +66,29 @@ final class Ia
      * @param array<int,array<string,mixed>> $contenido bloques de la API (image, document, text)
      * @param null|callable $transporte el de quien llama (si tiene uno para pruebas); si no, Ia::$transporte o curl
      */
-    public static function preguntar(string $instrucciones, array $contenido, int $maxTokens = 4000, ?callable $transporte = null): string
+    public static function preguntar(string $instrucciones, array $contenido, int $maxTokens = 4000, ?callable $transporte = null, string $uso = ''): string
     {
+        $lecturas = self::lecturas($contenido);
+        if (self::porMaster()) {
+            return self::alMaster($instrucciones, $contenido, $maxTokens, $uso, $lecturas);
+        }
+        $r = self::llamar($instrucciones, $contenido, $maxTokens, $transporte);
+        // En la principal (o con clave propia) se anota igual, sin tope: así se ve cuánto gasta cada función.
+        \App\Modules\Ia\MedidorIa::anotarLibre('', $lecturas, $uso, self::usuario(), $r['entrada'], $r['salida'], $r['modelo']);
+        self::$ultimo = ['lecturas' => $lecturas, 'disponibles' => null];
+        return $r['texto'];
+    }
+
+    /**
+     * Llama a Anthropic con la clave de esta instalación y devuelve el texto y lo que consumió (lo usa el master para atender a los clientes).
+     * @param array<int,array<string,mixed>> $contenido
+     * @return array{texto:string,entrada:int,salida:int,modelo:string}
+     */
+    public static function llamar(string $instrucciones, array $contenido, int $maxTokens = 4000, ?callable $transporte = null): array
+    {
+        $modelo = (string) Config::get('ia.modelo', 'claude-sonnet-5-5') ?: 'claude-sonnet-5-5';
         $cuerpo = (string) json_encode([
-            'model' => (string) Config::get('ia.modelo', 'claude-sonnet-5-5') ?: 'claude-sonnet-5-5',
+            'model' => $modelo,
             'max_tokens' => $maxTokens,
             'system' => $instrucciones,
             'messages' => [['role' => 'user', 'content' => $contenido]],
@@ -60,7 +107,121 @@ final class Ia
                 $texto .= (string) $c['text'];
             }
         }
-        return $texto;
+        $u = is_array($d['usage'] ?? null) ? $d['usage'] : [];
+        $entrada = (int) ($u['input_tokens'] ?? 0) + (int) ($u['cache_creation_input_tokens'] ?? 0) + (int) ($u['cache_read_input_tokens'] ?? 0);
+        return ['texto' => $texto, 'entrada' => $entrada, 'salida' => (int) ($u['output_tokens'] ?? 0), 'modelo' => (string) ($d['model'] ?? $modelo)];
+    }
+
+    /**
+     * Lecturas que vale un pedido (DECISIÓN D-195): 1 por foto, 1 por página de PDF, el texto 1 cada CARACTERES_LECTURA; mínimo 1.
+     * Las instrucciones no cuentan (son del sistema, no del cliente).
+     * @param array<int,array<string,mixed>> $contenido
+     */
+    public static function lecturas(array $contenido): int
+    {
+        $paginas = 0;
+        $caracteres = 0;
+        foreach ($contenido as $b) {
+            $tipo = (string) ($b['type'] ?? '');
+            if ($tipo === 'image') {
+                $paginas++;
+            } elseif ($tipo === 'document') {
+                $src = (array) ($b['source'] ?? []);
+                if (($src['media_type'] ?? '') === 'application/pdf') {
+                    $paginas += self::paginasPdf((string) base64_decode((string) ($src['data'] ?? ''), true));
+                } else {
+                    $caracteres += mb_strlen((string) ($src['data'] ?? ''));
+                }
+            } elseif ($tipo === 'text') {
+                $caracteres += mb_strlen((string) ($b['text'] ?? ''));
+            }
+        }
+        // El texto corto que acompaña a una imagen («devolvé solo el JSON») no suma: se redondea hacia abajo si ya hay páginas.
+        $deTexto = $paginas > 0 ? intdiv($caracteres, self::CARACTERES_LECTURA) : (int) ceil($caracteres / self::CARACTERES_LECTURA);
+        return max(1, $paginas + $deTexto);
+    }
+
+    /** Páginas de un PDF (cuenta los objetos /Type /Page; si no encuentra ninguno, 1). */
+    public static function paginasPdf(string $pdf): int
+    {
+        $n = preg_match_all('#/Type\s*/Page(?![a-zA-Z])#', $pdf);
+        if (!$n) {
+            // PDF con los objetos comprimidos: el /Count del árbol de páginas
+            $n = preg_match_all('#/Count\s+(\d+)#', $pdf, $m) ? max(array_map('intval', $m[1])) : 0;
+        }
+        return max(1, (int) $n);
+    }
+
+    private static function usuario(): string
+    {
+        try {
+            $u = \App\Modules\Auth\Auth::usuario();
+            return is_array($u) ? (string) ($u['usuario'] ?? '') : '';
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
+    /** @param array<int,array<string,mixed>> $contenido */
+    private static function alMaster(string $instrucciones, array $contenido, int $maxTokens, string $uso, int $lecturas): string
+    {
+        $pedido = (string) json_encode(['instrucciones' => $instrucciones, 'contenido' => $contenido, 'max_tokens' => $maxTokens, 'uso' => $uso,
+            'usuario' => self::usuario()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (strlen($pedido) > self::MAX_BYTES * 1.4) {
+            throw new \RuntimeException('Lo que se quiere leer es muy pesado (hasta ' . (self::MAX_BYTES >> 20) . ' MB por vez).');
+        }
+        $r = self::pedirAlMaster('/preguntar', ['pedido' => $pedido]);
+        $d = json_decode($r['body'], true);
+        $d = is_array($d) ? $d : [];
+        if ($r['status'] === 402) {
+            throw new IaSinCredito((string) ($d['error'] ?? 'No te quedan lecturas de IA.'));
+        }
+        if ($r['status'] < 200 || $r['status'] >= 300 || empty($d['ok'])) {
+            throw new \RuntimeException((string) ($d['error'] ?? ('El servicio de IA de O&S no respondió (' . ($r['status'] ?: 'sin respuesta') . ').')));
+        }
+        self::$ultimo = ['lecturas' => (int) ($d['lecturas'] ?? $lecturas), 'disponibles' => isset($d['saldo']['disponibles']) ? (int) $d['saldo']['disponibles'] : null];
+        return (string) ($d['texto'] ?? '');
+    }
+
+    /**
+     * Saldo de lecturas de esta instalación (en un cliente se lo pregunta al master) y sus últimos consumos.
+     * @return array<string,mixed>|null null si la IA no pasa por el master
+     */
+    public static function saldoDelMaster(): ?array
+    {
+        if (!self::porMaster()) {
+            return null;
+        }
+        $r = self::pedirAlMaster('/saldo', []);
+        $d = json_decode($r['body'], true);
+        if ($r['status'] < 200 || $r['status'] >= 300 || !is_array($d) || empty($d['ok'])) {
+            throw new \RuntimeException('No se pudo consultar el saldo de IA en O&S (' . ($r['status'] ?: 'sin respuesta') . ').');
+        }
+        return $d;
+    }
+
+    /** @param array<string,string> $cuerpo @return array{status:int,body:string} */
+    private static function pedirAlMaster(string $ruta, array $cuerpo): array
+    {
+        $url = rtrim((string) Config::get('soporte.url'), '/') . '/api/v1/ia' . $ruta;
+        $cab = ['X-FW-Instancia' => (string) Config::get('instancia.host', ''), 'X-FW-Clave' => (string) Config::get('soporte.clave', ''), 'Accept' => 'application/json'];
+        if (self::$transporteMaster !== null) {
+            return (self::$transporteMaster)($url, $cab, $cuerpo);
+        }
+        if (!function_exists('curl_init')) {
+            throw new \RuntimeException('Este servidor no tiene curl: no se puede usar la lectura con IA.');
+        }
+        $h = [];
+        foreach ($cab as $k => $v) {
+            $h[] = $k . ': ' . $v;
+        }
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_HTTPHEADER => $h, CURLOPT_POSTFIELDS => http_build_query($cuerpo), CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 150]);
+        $body = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        return ['status' => $body === false ? 0 : $status, 'body' => (string) $body];
     }
 
     /** El primer objeto JSON de la respuesta (tolera texto o ```json alrededor). @return array<string,mixed>|null */

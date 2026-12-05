@@ -47,7 +47,9 @@ final class LectorFactura
             $bloque = ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $mime, 'data' => base64_encode($bytes)]];
         }
         try {
-            $texto = Ia::preguntar(self::instrucciones(), [$bloque, ['type' => 'text', 'text' => 'Leé este comprobante y devolvé solo el JSON pedido.']], 4000, self::$transporte);
+            $texto = Ia::preguntar(self::instrucciones(), [$bloque, ['type' => 'text', 'text' => 'Leé este comprobante y devolvé solo el JSON pedido.']], 4000, self::$transporte, 'compras_subir');
+        } catch (\App\Core\IaSinCredito $e) {
+            throw $e;
         } catch (\RuntimeException $e) {
             throw new \RuntimeException('No se pudo leer la factura (' . rtrim(lcfirst($e->getMessage()), '.') . ').');
         }

@@ -55,6 +55,16 @@ Junto a todo «Excel» (`a[href*="excel=grilla"]` de `grilla.js` y los `excel=1`
 (`?excel=grilla&formato=pdf` → `Core\GrillaPdf`, sobre `GrillaExcel::tabla`). `Compartir/CompartirService` vuelve a pedir la descarga **adentro** con la sesión del usuario (`ruta()` solo acepta `excel=` o `…/pdf`), `porMail`, `enlace`
 (tabla `compartidos`, hash del token, `DIAS` = 7) y `/compartido/{token}` sin sesión. Un listado con Excel propio nuevo ya queda compartible si su enlace lleva `excel=1` (PDF: `data-compartir-pdf="<url …/pdf>"` o el de su grilla, `data-compartir-tabla=N`; 0.79.1); `data-sin-compartir` lo excluye. «Compartir el archivo…» solo con pantalla táctil. e2e: `e2e/compartir.js`.
 
+## IA incluida y lista de precios del proveedor (0.80.0)
+
+**IA incluida (D-194…D-196):** los clientes nunca tienen la clave de Anthropic. Con el módulo `ia` prendido, `Core\Ia::preguntar($instr, $contenido, $maxTokens, $transporte, $uso)` va al master por
+`/api/v1/ia/preguntar` (clave de soporte, `Ia\IaApi`); el master reserva lecturas (`Ia\MedidorIa`: `ia_saldos` cupo mensual + extra, `ia_consumos` tokens y US$, `ia_paquetes`), llama con su clave
+(`Ia::llamar`) y, si falla, devuelve. Sin saldo: `Core\IaSinCredito` (atraparla antes que RuntimeException). Lectura = `Ia::lecturas()` (1 por foto o página de PDF, texto 1 cada 20.000 caracteres).
+**Toda función nueva con IA pasa un `$uso` propio.** Panel del master y saldo del cliente: Sistema → IA (`/sistema/ia`). Pruebas: `tests/IaCreditosTest.php` (`Ia::$transporteMaster`).
+**Lista de precios del proveedor (D-197…D-199):** módulo `lista_proveedor`, `/articulos/lista-proveedor` (`articulos.precios`): `LectorListaPrecios` (Excel con títulos sin IA; PDF/fotos con IA), `ListaProveedor`
+(`armar` empareja con `listas_proveedor_alias` + `CoincidenciasArticulos`, `vistaPrevia`, `aplicar` con `Precios::aplicar` origen LISTA y fila en `precios_actualizaciones`: se deshace en «Actualización de precios»).
+La grilla manda lo elegido como JSON en `seleccion` (tope de campos del hosting). e2e: `e2e/lista-proveedor.js`.
+
 ## Fecha de la factura (0.63.0)
 
 FC/NC/ND llevan `fecha` (no los internos, siempre hoy): `ComprobantesService::problemaFecha` (5 días productos, 10 servicios) y `fechaUltimoComprobante` (orden por tipo + letra + PV + entorno), nota no anterior a lo que corrige; va a ARCA como `CbteFch`. La caja usa la fecha del cobro (D-149, D-150).
