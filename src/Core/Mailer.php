@@ -45,9 +45,10 @@ final class Mailer
      * @param string[] $para
      * @param array<string,string> $adjuntos nombre de archivo => contenido
      * @param array<string,mixed>|null $config otra configuración (probarla antes de guardarla), o null para la vigente
+     * @param ?string $responderA mail al que van las respuestas (Reply-To), p. ej. el del usuario que comparte un listado
      * @return string|null el motivo del error, o null si el servidor aceptó el mensaje
      */
-    public static function enviar(array $para, string $asunto, string $texto, array $adjuntos = [], ?array $config = null): ?string
+    public static function enviar(array $para, string $asunto, string $texto, array $adjuntos = [], ?array $config = null, ?string $responderA = null): ?string
     {
         $c = $config ?? self::config();
         if (!self::configurado($c)) {
@@ -57,7 +58,7 @@ final class Mailer
         if ($para === []) {
             return 'No hay ningún mail válido para enviar.';
         }
-        $mensaje = self::mensaje((string) $c['from'], (string) ($c['from_name'] ?? ''), $para, $asunto, $texto, $adjuntos);
+        $mensaje = self::mensaje((string) $c['from'], (string) ($c['from_name'] ?? ''), $para, $asunto, $texto, $adjuntos, $responderA);
         try {
             self::smtp($c, (string) $c['from'], $para, $mensaje);
         } catch (\RuntimeException $e) {
@@ -67,7 +68,7 @@ final class Mailer
     }
 
     /** El mensaje completo (cabeceras y cuerpo MIME). @param string[] $para @param array<string,string> $adjuntos */
-    public static function mensaje(string $de, string $nombreDe, array $para, string $asunto, string $texto, array $adjuntos = []): string
+    public static function mensaje(string $de, string $nombreDe, array $para, string $asunto, string $texto, array $adjuntos = [], ?string $responderA = null): string
     {
         $limpio = static fn (string $s): string => trim(str_replace(["\r", "\n"], ' ', $s));
         $codificar = static fn (string $s): string => preg_match('/^[\x20-\x7e]*$/', $s) === 1 ? $s : '=?UTF-8?B?' . base64_encode($s) . '?=';
@@ -79,6 +80,7 @@ final class Mailer
             'Subject: ' . $codificar($limpio($asunto)),
             'Date: ' . date('r'),
             'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $dominio . '>',
+            ...($responderA !== null && filter_var($responderA, FILTER_VALIDATE_EMAIL) !== false ? ['Reply-To: ' . $responderA] : []),
             'MIME-Version: 1.0',
             'Content-Type: multipart/mixed; boundary="' . $borde . '"',
         ];
@@ -86,10 +88,22 @@ final class Mailer
             . chunk_split(base64_encode($texto), 76, "\r\n");
         foreach ($adjuntos as $nombre => $contenido) {
             $n = $limpio(str_replace('"', '', (string) $nombre));
-            $m .= "--{$borde}\r\nContent-Type: application/pdf; name=\"{$n}\"\r\nContent-Transfer-Encoding: base64\r\n"
+            $m .= "--{$borde}\r\nContent-Type: " . self::tipo($n) . "; name=\"{$n}\"\r\nContent-Transfer-Encoding: base64\r\n"
                 . "Content-Disposition: attachment; filename=\"{$n}\"\r\n\r\n" . chunk_split(base64_encode($contenido), 76, "\r\n");
         }
         return $m . "--{$borde}--\r\n";
+    }
+
+    /** Content-Type del adjunto por la extensión (PDF de los comprobantes; Excel, CSV o ZIP de los listados compartidos). */
+    public static function tipo(string $nombre): string
+    {
+        return match (strtolower(pathinfo($nombre, PATHINFO_EXTENSION))) {
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'csv' => 'text/csv',
+            'txt' => 'text/plain',
+            'zip' => 'application/zip',
+            default => 'application/pdf',
+        };
     }
 
     /** @param array<string,mixed> $c @param string[] $para */

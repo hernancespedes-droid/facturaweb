@@ -1723,3 +1723,23 @@ tr.mp-no-visto td { background: color-mix(in srgb, var(--ok) 10%, transparent); 
 .chips { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin-top: .3rem; }
 form.en-linea { display: inline; margin: 0; }
 [data-stock-revisar] td input[name$="[cantidad]"], [data-stock-revisar] td input[name$="[costo]"] { max-width: 9rem; }
+
+/* Compartir listados por WhatsApp o mail (0.79.0, D-193; compartir-listado.js) */
+.grilla-barra { gap: 6px; }
+.ventana-compartir { width: min(560px, calc(100vw - 24px)); }
+.ventana-compartir .compartir-que { margin: 2px 0 10px; font-weight: 700; }
+.ventana-compartir .compartir-formato { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ventana-compartir .compartir-formato > span { color: var(--muted); font-size: .9rem; }
+.ventana-compartir .compartir-formato .chip { cursor: pointer; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); border-radius: 8px; padding: 5px 12px; font: 600 .9rem var(--f-body); }
+.ventana-compartir .compartir-formato .chip.activo { border-color: var(--brand); background: var(--brand-soft); }
+.ventana-compartir .compartir-bloque { border-top: 1px solid var(--line-2); padding: 10px 0 4px; }
+.ventana-compartir .compartir-bloque h3 { margin: 0 0 6px; font-size: 1rem; }
+.ventana-compartir .compartir-bloque .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.ventana-compartir .compartir-bloque .field span { font-size: .85rem; color: var(--muted); }
+.ventana-compartir .compartir-bloque .muted { font-size: .85rem; margin: 6px 0 0; }
+.ventana-compartir .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ventana-compartir .btn-wa { background: #1f9d55; border-color: #1f9d55; color: #fff; }
+.ventana-compartir .compartir-copiar { display: flex; gap: 8px; }
+.ventana-compartir .compartir-copiar input { flex: 1 1 auto; min-width: 0; }
+.ventana-compartir [data-estado] { margin: 10px 0 0; }
+@media (max-width: 760px) { .ventana-compartir .actions .btn { flex: 1 1 auto; } }
