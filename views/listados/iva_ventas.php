@@ -22,7 +22,8 @@ $nombreAlic = static fn (float $a) => rtrim(rtrim(number_format($a, 2, ',', ''),
             <label class="field"><span>Hoja inicial</span><input name="folio" value="1" inputmode="numeric" size="4" title="Número de hoja del libro desde el que se imprime"></label>
             <button class="btn" type="submit">Imprimir para el libro</button>
         </form>
-        <a class="btn btn-ghost" href="<?= e(url('/listados/iva-ventas') . '?' . http_build_query(['excel' => 1] + $f)) ?>">Enviar a Excel</a>
+        <a class="btn btn-ghost" href="<?= e(url('/listados/iva-ventas') . '?' . http_build_query(['excel' => 1] + $f)) ?>"
+           data-compartir-pdf="<?= e(url('/listados/iva-ventas/pdf') . '?' . http_build_query(array_diff_key($f, ['orden' => 1]) + ['folio' => 1])) ?>">Enviar a Excel</a>
     </div>
 </div>
 

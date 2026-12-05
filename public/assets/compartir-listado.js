@@ -5,7 +5,7 @@
  *    En el celular, además, «Compartir el archivo» lo manda directo (WhatsApp, Telegram, Drive…), con el menú del teléfono.
  *  - Mail: el servidor arma el archivo y lo manda adjunto (con el mail de salida del sistema; las respuestas le llegan al usuario).
  *  - Copiar el enlace.
- * Formato: Excel o PDF (el PDF solo en las grillas: ?excel=grilla&formato=pdf). El archivo SIEMPRE lo arma el servidor con los permisos del usuario.
+ * Formato: Excel o PDF (en las grillas ?excel=grilla&formato=pdf; en los listados con Excel propio, data-compartir-pdf o el PDF de su grilla). El archivo SIEMPRE lo arma el servidor con los permisos del usuario.
  */
 (function () {
   'use strict';
@@ -98,11 +98,31 @@
     dlg.querySelector('[data-compartir-archivo]').addEventListener('click', compartirArchivo);
   }
 
+  // Solo en celulares y tabletas (pantalla táctil): en la PC Windows ofrece su propio menú, que casi nunca tiene WhatsApp y parece no hacer nada.
   function puedeCompartirArchivos() {
+    if (!window.matchMedia('(pointer: coarse)').matches) return false;
     try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) { return false; }
   }
 
+  // Listados con Excel propio: el PDF es el que declaran (data-compartir-pdf, p. ej. el subdiario «para el libro») o el de la grilla de la
+  // pantalla (?excel=grilla&tabla=N&formato=pdf; N = data-compartir-tabla, 0 si no dice).
+  function hayGrilla() {
+    return Array.prototype.some.call(document.querySelectorAll('main table.table'), function (t) { return t.getAttribute('data-grilla') !== 'no'; });
+  }
+
   function urlDe(a, fmt) {
+    if (fmt === 'pdf' && a.hasAttribute('data-compartir-pdf')) {
+      var p = new URL(a.getAttribute('data-compartir-pdf'), window.location.href);
+      return p.pathname + p.search;
+    }
+    if (fmt === 'pdf' && !/excel=grilla/.test(a.getAttribute('href'))) {
+      var g = new URL(window.location.href);
+      g.searchParams.delete('pagina');
+      g.searchParams.set('excel', 'grilla');
+      g.searchParams.set('tabla', a.getAttribute('data-compartir-tabla') || '0');
+      g.searchParams.set('formato', 'pdf');
+      return g.pathname + g.search;
+    }
     var u = new URL(a.href, window.location.href);
     u.searchParams.delete('pagina');
     if (fmt === 'pdf') u.searchParams.set('formato', 'pdf'); else u.searchParams.delete('formato');
@@ -118,7 +138,7 @@
   function abrir(a) {
     if (!dlg) armar();
     origen = a;
-    var conPdf = /excel=grilla/.test(a.getAttribute('href'));
+    var conPdf = /excel=grilla/.test(a.getAttribute('href')) || a.hasAttribute('data-compartir-pdf') || hayGrilla();
     dlg.querySelector('[data-formatos]').hidden = !conPdf;
     dlg.querySelector('[data-que]').textContent = titulo();
     elegirFormato(conPdf ? (sessionStorage.getItem('compartir_formato') || 'xlsx') : 'xlsx');
@@ -157,14 +177,21 @@
       .then(function (x) {
         if (pedido !== urlDe(origen, formato)) return; // cambió el formato mientras bajaba
         archivoListo = new File([x.b], x.nombre, { type: x.tipo || x.b.type });
-        btn.disabled = !navigator.canShare({ files: [archivoListo] });
+        // Algunos teléfonos no dejan compartir un Excel como archivo: entonces el botón no aparece (el PDF o el enlace sí van).
+        var puede = false;
+        try { puede = navigator.canShare({ files: [archivoListo] }); } catch (e) { puede = false; }
+        btn.hidden = !puede;
+        btn.disabled = !puede;
       })
       .catch(function () { btn.hidden = true; });
   }
 
   function compartirArchivo() {
-    if (!archivoListo) return;
-    navigator.share({ files: [archivoListo], title: titulo(), text: titulo() }).catch(function () { /* canceló */ });
+    if (!archivoListo) { aviso('El archivo todavía se está preparando: probá de nuevo en un momento.', ''); return; }
+    navigator.share({ files: [archivoListo], title: titulo() }).catch(function (e) {
+      if (e && e.name === 'AbortError') return; // cerró el menú sin elegir
+      aviso('Este teléfono no dejó compartir el archivo' + (formato === 'xlsx' ? ' en Excel: probá con PDF' : '') + ' o usá «Enviar por WhatsApp», que manda el enlace.', 'error');
+    });
   }
 
   function post(url, datos) {

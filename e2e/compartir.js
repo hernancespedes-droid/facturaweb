@@ -55,6 +55,7 @@ async function copiarEnlace(page) {
     ok(await dlg.isVisible(), 'abre la ventana para compartir');
     ok((await dlg.locator('[data-que]').textContent()).trim().length > 0, 'muestra qué se comparte');
     ok(await dlg.locator('[data-formatos]').isVisible(), 'en una grilla se elige Excel o PDF');
+    ok(!(await dlg.locator('[data-compartir-archivo]').isVisible()), 'en la PC no aparece «Compartir el archivo…» (es del celular)');
     await foto(page, '1-compartir-escritorio');
 
     const enlace = await copiarEnlace(page);
@@ -92,15 +93,34 @@ async function copiarEnlace(page) {
     await dlg.locator('[data-cerrar]').click();
     ok(!(await dlg.isVisible()), 'se cierra');
 
-    // Listado con Excel propio (recibos): también se comparte, solo en Excel
+    // Listado con Excel propio (recibos): también se comparte, en Excel o en el PDF de su grilla
     await page.goto(BASE + '/recibos');
     const btn2 = page.locator('a[href*="excel=1"] + [data-compartir-listado]');
     ok(await btn2.count() === 1, 'listado con Excel propio: «Compartir» al lado');
     await btn2.click();
-    ok(!(await page.locator('dialog.ventana-compartir [data-formatos]').isVisible()), 'ahí no se ofrece PDF');
+    const conGrilla = await page.locator('main table.table').count() > 0; // sin recibos no hay grilla: solo Excel
+    ok(await page.locator('dialog.ventana-compartir [data-formatos]').isVisible() === conGrilla, conGrilla ? 'con grilla también ofrece PDF' : 'sin grilla, solo Excel');
+    if (conGrilla) await page.locator('dialog.ventana-compartir [data-formato="xlsx"]').click();
     const enlace3 = await copiarEnlace(page);
     const r3 = await fetch(enlace3);
     ok(r3.status === 200, 'el enlace del listado de recibos baja el archivo');
+    if (conGrilla) {
+      await page.locator('dialog.ventana-compartir [data-formato="pdf"]').click();
+      const r3b = await fetch(await copiarEnlace(page));
+      ok(r3b.status === 200 && (r3b.headers.get('content-type') || '') === 'application/pdf', 'recibos en PDF');
+    }
+    await page.locator('dialog.ventana-compartir [data-cerrar]').click();
+
+    // Subdiario de IVA ventas: el PDF es el de «Imprimir para el libro»
+    await page.goto(BASE + '/listados/iva-ventas');
+    await page.locator('a[href*="excel=1"] + [data-compartir-listado]').click();
+    ok(await page.locator('dialog.ventana-compartir [data-formatos]').isVisible(), 'subdiario: ofrece Excel o PDF');
+    await page.locator('dialog.ventana-compartir [data-formato="pdf"]').click();
+    const r5 = await fetch(await copiarEnlace(page));
+    const pdf5 = Buffer.from(await r5.arrayBuffer()).toString('latin1');
+    ok(r5.status === 200 && pdf5.startsWith('%PDF') && /subdiario-iva-ventas-/.test(r5.headers.get('content-disposition') || ''), 'subdiario en PDF: el del libro');
+    await foto(page, '3-compartir-subdiario');
+    await page.locator('dialog.ventana-compartir [data-cerrar]').click();
 
     // Enlace inventado: página amable
     const r4 = await fetch(BASE + '/compartido/' + 'f'.repeat(48));

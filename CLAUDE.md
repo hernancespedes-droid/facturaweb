@@ -53,7 +53,7 @@ Ficha de FC/ND/PR → «Copiar comprobante» (`GET /comprobantes/{id}/copiar`, `
 
 Junto a todo «Excel» (`a[href*="excel=grilla"]` de `grilla.js` y los `excel=1` propios) `public/assets/compartir-listado.js` pone «Compartir» (D-193): WhatsApp (enlace), mail (adjunto) y copiar enlace; en grillas Excel o PDF
 (`?excel=grilla&formato=pdf` → `Core\GrillaPdf`, sobre `GrillaExcel::tabla`). `Compartir/CompartirService` vuelve a pedir la descarga **adentro** con la sesión del usuario (`ruta()` solo acepta `excel=` o `…/pdf`), `porMail`, `enlace`
-(tabla `compartidos`, hash del token, `DIAS` = 7) y `/compartido/{token}` sin sesión. Un listado con Excel propio nuevo ya queda compartible si su enlace lleva `excel=1`; `data-sin-compartir` lo excluye. e2e: `e2e/compartir.js`.
+(tabla `compartidos`, hash del token, `DIAS` = 7) y `/compartido/{token}` sin sesión. Un listado con Excel propio nuevo ya queda compartible si su enlace lleva `excel=1` (PDF: `data-compartir-pdf="<url …/pdf>"` o el de su grilla, `data-compartir-tabla=N`; 0.79.1); `data-sin-compartir` lo excluye. «Compartir el archivo…» solo con pantalla táctil. e2e: `e2e/compartir.js`.
 
 ## Fecha de la factura (0.63.0)
 
