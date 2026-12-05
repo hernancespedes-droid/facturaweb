@@ -20,6 +20,7 @@ final class Menu
             'articulos' => ['texto' => 'Artículos', 'ruta' => '/articulos', 'permiso' => 'articulos.ver', 'grupo' => 'Maestros'],
             'articulos_precios' => ['texto' => 'Precios por margen', 'ruta' => '/articulos/precios', 'permiso' => 'articulos.precios', 'grupo' => 'Maestros'],
             'articulos_actualizacion' => ['texto' => 'Actualización de precios', 'ruta' => '/articulos/actualizacion', 'permiso' => 'articulos.precios', 'grupo' => 'Maestros'],
+            'articulos_lista_proveedor' => ['texto' => 'Lista de precios del proveedor', 'ruta' => '/articulos/lista-proveedor', 'permiso' => 'articulos.precios', 'grupo' => 'Maestros'],
         ];
         $o['comprobantes_fc'] = ['texto' => 'Nueva factura', 'ruta' => '/comprobantes/nuevo?tipo=FC', 'permiso' => 'comprobantes.emitir', 'grupo' => 'Facturación'];
         $o['comprobantes_pr'] = ['texto' => 'Nuevo presupuesto', 'ruta' => '/comprobantes/nuevo?tipo=PR', 'permiso' => 'comprobantes.emitir', 'grupo' => 'Facturación'];
@@ -160,7 +161,7 @@ final class Menu
 
     /** Ícono de cada opción del menú. */
     private const ICONO = [
-        'inicio' => 'inicio', 'clientes' => 'usuario', 'articulos' => 'caja_art', 'articulos_precios' => 'etiqueta', 'articulos_actualizacion' => 'tendencia',
+        'inicio' => 'inicio', 'clientes' => 'usuario', 'articulos' => 'caja_art', 'articulos_precios' => 'etiqueta', 'articulos_actualizacion' => 'tendencia', 'articulos_lista_proveedor' => 'subir',
         'comprobantes_fc' => 'doc_mas', 'comprobantes_pr' => 'portapapeles', 'kiosco' => 'carrito', 'cambios' => 'cambio',
         'comprobantes_nc' => 'doc_menos', 'comprobantes_nd' => 'doc_mas', 'comprobantes' => 'docs', 'masiva' => 'subir', 'masiva_pegar' => 'lista', 'masiva_foto' => 'camara', 'mp_ingresos' => 'ingreso', 'mp' => 'celular',
         'ctacte' => 'billetera', 'recibos_nuevo' => 'doc_mas', 'recibos' => 'ticket', 'imputar' => 'enlace', 'ctacte_ajuste' => 'ajustes', 'cheques' => 'billete',

@@ -358,8 +358,9 @@ final class ActualizacionMasiva
                 $this->pdo->rollBack();
                 return ['ok' => false, 'deshechos' => 0, 'no_deshechos' => [], 'error' => 'Solo se puede deshacer la última actualización que sigue vigente.'];
             }
-            $h = $this->pdo->prepare('SELECT * FROM articulos_precios_historial WHERE actualizacion_id = ? AND origen = ? ORDER BY articulo');
-            $h->execute([$id, 'AUMENTO']);
+            // también deshace una lista de precios del proveedor (0.80.0, origen LISTA): queda en el mismo registro (D-198)
+            $h = $this->pdo->prepare("SELECT * FROM articulos_precios_historial WHERE actualizacion_id = ? AND origen IN ('AUMENTO', 'LISTA') ORDER BY articulo");
+            $h->execute([$id]);
             $art = $this->pdo->prepare('SELECT * FROM articulos WHERE codigo = ? FOR UPDATE');
             $n = 0;
             $no = [];

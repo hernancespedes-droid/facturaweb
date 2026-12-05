@@ -38,11 +38,11 @@ foreach ($resumen as $r) { $tot['lecturas'] += $r['lecturas']; $tot['costo'] += 
             <td class="num" data-label="Lecturas del mes"><?= $r['lecturas'] ?? 0 ?><?= ($r['errores'] ?? 0) > 0 ? ' <span class="muted small">(' . $r['errores'] . ' con error)</span>' : '' ?></td>
             <td class="num" data-label="US$ del mes"><?= $fmt((float) ($r['costo_usd'] ?? 0)) ?></td>
             <td data-label="Cambiar"><details><summary class="btn btn-ghost btn-sm">Cupo y paquetes</summary>
-                <form method="post" action="<?= e($u) ?>" class="form-grid" data-ia-form><?= csrf_field() ?>
+                <form method="post" action="<?= e($u) ?>" data-ia-form><?= csrf_field() ?>
                     <input type="hidden" name="instancia" value="<?= e($h) ?>">
                     <label class="field"><span>Cupo por mes (lecturas)</span><input name="cupo_mensual" type="number" min="0" value="<?= (int) ($s['cupo_mensual'] ?? 100) ?>"></label>
                     <label class="field"><span>Tope por día (0 = sin tope)</span><input name="tope_diario" type="number" min="0" value="<?= (int) ($s['tope_diario'] ?? 50) ?>"></label>
-                    <label class="field field-check"><input type="checkbox" name="activo" value="1" <?= $s === null || $s['activo'] ? 'checked' : '' ?>> IA habilitada</label>
+                    <label class="check"><input type="checkbox" name="activo" value="1" <?= $s === null || $s['activo'] ? 'checked' : '' ?>> IA habilitada</label>
                     <label class="field"><span>Sumar paquete (lecturas; negativo resta)</span><input name="paquete" type="number" value="0"></label>
                     <label class="field"><span>Importe cobrado ($)</span><input name="importe" data-decimales="2" inputmode="decimal"></label>
                     <label class="field"><span>Nota</span><input name="nota" maxlength="200" placeholder="Paquete 500, pagado por transferencia"></label>

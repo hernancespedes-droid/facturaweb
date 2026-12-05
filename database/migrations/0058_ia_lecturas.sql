@@ -49,3 +49,17 @@ CREATE TABLE IF NOT EXISTS ia_paquetes (
   PRIMARY KEY (id),
   KEY ix_ia_paquetes_inst (instancia, creado_en)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Lista de precios del proveedor → costos (0.80.0, D-197…D-199). Lo que el usuario eligió para cada código o descripción de la lista de un proveedor,
+-- para reconocerlo solo la próxima vez. La lista aplicada queda en precios_actualizaciones (se ve y se deshace en «Actualización de precios»).
+CREATE TABLE IF NOT EXISTS listas_proveedor_alias (
+  proveedor       VARCHAR(120) NOT NULL COMMENT 'nombre del proveedor normalizado (minúsculas, sin acentos)',
+  clave           VARCHAR(200) NOT NULL COMMENT 'cod:<código de la lista> o des:<descripción normalizada>',
+  articulo        VARCHAR(15) NOT NULL,
+  texto_original  VARCHAR(200) NOT NULL DEFAULT '',
+  usos            INT UNSIGNED NOT NULL DEFAULT 1,
+  actualizado_en  DATETIME NOT NULL,
+  usuario_id      INT UNSIGNED NULL,
+  PRIMARY KEY (proveedor, clave),
+  KEY ix_lpa_articulo (articulo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

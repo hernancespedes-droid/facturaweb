@@ -33,6 +33,7 @@ const RECORRIDOS = [
   'mp-recibo.js',
   'copiar-comprobante.js',
   'compartir.js',
+  'lista-proveedor.js',
 ];
 
 for (const archivo of RECORRIDOS) {
