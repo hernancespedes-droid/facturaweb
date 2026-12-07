@@ -357,6 +357,7 @@ Toda grilla: **orden por columna** (con páginas, en el servidor con `Core\Orden
 Sentencias preparadas siempre (los nombres de tabla/columna solo salen de definiciones del código), `password_hash`, CSRF en todo POST,
 permisos verificados en el servidor en cada ruta (y probados: qué NO puede cada rol), errores a `storage/logs/`.
 Nada de datos reales de clientes en el repo ni en pruebas (las pruebas del migrador generan sus DBF con `tests/DbfFalso.php`).
+Cabeceras de seguridad en `App::withSecurityHeaders` (HSTS solo con `App::esHttps()`, CSP mínima sin tocar scripts propios; 0.81.1). Auditoría y pendientes: `docs/seguridad/auditoria-2026-12.md`.
 
 ## Un módulo está terminado cuando
 

@@ -328,6 +328,15 @@ final class MercadoPagoTest extends ComprobantesTestCase
         // la misma notificación otra vez no emite de nuevo
         $this->assertSame(200, $enviar($firma)->status);
         $this->assertSame(1, $this->subdiarios());
+        // una firma sin id en la dirección no sirve para hacer procesar el id que venga en el cuerpo
+        MercadoPagoController::$cuerpoCrudo = json_encode(['type' => 'payment', 'data' => ['id' => '111']]);
+        try {
+            $sinId = $this->app->handle(new Request('POST', '/api/v1/mercadopago/webhook', ['type' => 'payment'], [],
+                ['HTTP_X_SIGNATURE' => 'ts=' . $ts . ',v1=' . hash_hmac('sha256', 'request-id:' . $reqId . ';ts:' . $ts . ';', 'secreto-de-prueba'), 'HTTP_X_REQUEST_ID' => $reqId]));
+            $this->assertSame(400, $sinId->status);
+        } finally {
+            MercadoPagoController::$cuerpoCrudo = null;
+        }
     }
 
     public function testNotificacionDeOrdenComercialYConsultaPorReferencia(): void

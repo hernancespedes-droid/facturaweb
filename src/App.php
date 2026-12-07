@@ -209,11 +209,28 @@ final class App
             'X-Frame-Options'        => 'DENY',
             'Referrer-Policy'        => 'same-origin',
         ];
+        if (self::esHttps()) {
+            // Una vez que entró por HTTPS, el navegador no vuelve a usar http:// en un año (sin includeSubDomains: cada cliente es un subdominio).
+            $res->headers += ['Strict-Transport-Security' => 'max-age=31536000'];
+        }
         if (str_starts_with($res->headers['Content-Type'] ?? '', 'text/html')) {
             // Pantallas con datos del usuario: que el navegador no las guarde en caché.
             $res->headers += ['Cache-Control' => 'no-store'];
+            // Política mínima que no toca los scripts ni los estilos propios: sin <base> ajeno, sin plugins, sin ser enmarcada.
+            // La cámara queda permitida (leer el QR de la factura y sacar fotos desde el celular).
+            $res->headers += [
+                'Content-Security-Policy' => "base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
+                'Permissions-Policy'      => 'geolocation=(), microphone=(), payment=(), usb=()',
+            ];
         }
         return $res;
+    }
+
+    /** El pedido llegó por HTTPS (directo o detrás del proxy del hosting). */
+    public static function esHttps(): bool
+    {
+        $https = (string) ($_SERVER['HTTPS'] ?? '');
+        return ($https !== '' && strtolower($https) !== 'off') || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
     }
 
     private function log(\Throwable $e): void

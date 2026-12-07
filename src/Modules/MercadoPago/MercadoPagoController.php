@@ -228,6 +228,11 @@ final class MercadoPagoController
         if (!MercadoPago::firmaValida($idFirmado, $firma, $reqId)) {
             return Response::json(['ok' => false, 'motivo' => 'firma'], 401);
         }
+        // Se procesa solo el id que cubre la firma: una firma sin id en la dirección no sirve para mandar uno en el cuerpo.
+        if ($idFirmado === '') {
+            return Response::json(['ok' => false, 'motivo' => 'id'], 400);
+        }
+        $id = $idFirmado;
         try {
             // Suscripciones de FacturaWeb (solo en el master, que es donde se crean): se consulta a Mercado Pago, nunca se usa el cuerpo.
             if (in_array($tipo, ['subscription_preapproval', 'preapproval', 'subscription_authorized_payment', 'authorized_payment'], true)) {

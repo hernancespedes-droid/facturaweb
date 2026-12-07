@@ -55,6 +55,19 @@ final class AppTest extends TestCase
 
         $this->assertSame('nosniff', $res->headers['X-Content-Type-Options']);
         $this->assertSame('DENY', $res->headers['X-Frame-Options']);
+        $login = $this->app->handle(Request::make('GET', '/login'));
+        $this->assertStringContainsString("frame-ancestors 'none'", $login->headers['Content-Security-Policy'] ?? '');
+        $this->assertStringContainsString("object-src 'none'", $login->headers['Content-Security-Policy'] ?? '');
+        $this->assertStringContainsString('microphone=()', $login->headers['Permissions-Policy'] ?? '');
+        // HSTS solo cuando el pedido llegó por HTTPS (por http:// el navegador lo ignoraría y en desarrollo molestaría).
+        $this->assertFalse(isset($login->headers['Strict-Transport-Security']));
+        $_SERVER['HTTPS'] = 'on';
+        try {
+            $seguro = $this->app->handle(Request::make('GET', '/login'));
+        } finally {
+            unset($_SERVER['HTTPS']);
+        }
+        $this->assertSame('max-age=31536000', $seguro->headers['Strict-Transport-Security'] ?? null);
     }
 
     public function testEscapeDeHtml(): void
