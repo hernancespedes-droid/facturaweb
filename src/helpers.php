@@ -18,6 +18,29 @@ if (!function_exists('env')) {
     }
 }
 
+if (!function_exists('leer_php_fresco')) {
+    /**
+     * Lee un archivo PHP de datos que se reescribe en caliente (config.php de cada cliente, _principal.php), siempre con lo último grabado.
+     * DECISIÓN D-210: el master graba el config del cliente desde otro sitio (otro proceso de PHP y, con dos carpetas, otra carpeta), así que
+     * su opcache_invalidate no llega a la caché del cliente; si el hosting no revisa las fechas (opcache.validate_timestamps = 0), el cliente
+     * seguía con los módulos de cuando se creó. Acá se invalida solo si el archivo es más nuevo que lo cacheado y, si la API de OPcache está
+     * restringida, se lee el archivo sin caché.
+     */
+    function leer_php_fresco(string $archivo): mixed
+    {
+        if (function_exists('opcache_invalidate') && filter_var(ini_get('opcache.enable'), FILTER_VALIDATE_BOOLEAN)
+            && (PHP_SAPI !== 'cli' || filter_var(ini_get('opcache.enable_cli'), FILTER_VALIDATE_BOOLEAN))) {
+            if (@opcache_invalidate($archivo, false) === false) {
+                $php = @file_get_contents($archivo);
+                if (is_string($php)) {
+                    return eval('?>' . $php); // mismo archivo que el require, escrito solo por el sistema
+                }
+            }
+        }
+        return require $archivo;
+    }
+}
+
 if (!function_exists('e')) {
     /** Escapa texto para mostrarlo en HTML. Usar SIEMPRE al imprimir datos en las vistas. */
     function e(mixed $value): string

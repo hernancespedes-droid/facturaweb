@@ -83,7 +83,9 @@ $raizInstancias = dirname(__DIR__) . '/storage/instancias';
 $hostValido = $host !== '' && strlen($host) <= 190
     && preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/', $host) === 1;
 if ($hostValido && is_file($raizInstancias . '/' . $host . '/config.php')) {
-    $instancia = require $raizInstancias . '/' . $host . '/config.php';
+    // Siempre lo último que grabó el master (D-210): el master escribe este archivo desde otro proceso y su caché de OPcache no es la nuestra.
+    $archivoInstancia = $raizInstancias . '/' . $host . '/config.php';
+    $instancia = function_exists('leer_php_fresco') ? leer_php_fresco($archivoInstancia) : require $archivoInstancia;
     $cfg = array_replace_recursive($base, is_array($instancia) ? $instancia : []);
     $cfg['instancia'] = ['host' => $host, 'dir' => $raizInstancias . '/' . $host];
     return $cfg;
@@ -91,7 +93,8 @@ if ($hostValido && is_file($raizInstancias . '/' . $host . '/config.php')) {
 // Una vez creada alguna instalación, local.php (la principal) solo responde en sus propias direcciones: un subdominio
 // nuevo sin instalación todavía no puede mostrar los datos de la principal.
 // En la carpeta de los clientes (dos carpetas: master y clientes) el archivo existe vacío: ahí ninguna dirección usa local.php.
-$principal = is_file($raizInstancias . '/_principal.php') ? (array) require $raizInstancias . '/_principal.php' : null;
+$principal = is_file($raizInstancias . '/_principal.php')
+    ? (array) (function_exists('leer_php_fresco') ? leer_php_fresco($raizInstancias . '/_principal.php') : require $raizInstancias . '/_principal.php') : null;
 // Un pedido web sin dirección (Host vacío) tampoco ve la principal; por consola sin FACTURAWEB_HOST sí (bin/*.php).
 if ($principal !== null && ($host !== '' || PHP_SAPI !== 'cli') && !in_array($host, $principal, true)) {
     $cfg['instancia'] = ['desconocida' => $host];
