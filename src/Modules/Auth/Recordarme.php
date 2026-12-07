@@ -90,7 +90,7 @@ final class Recordarme
         setcookie(self::COOKIE, $valor, [
             'expires'  => $vence,
             'path'     => ((string) Config::get('app.base_path', '')) . '/',
-            'secure'   => ($_SERVER['HTTPS'] ?? '') !== '' && ($_SERVER['HTTPS'] ?? '') !== 'off',
+            'secure'   => \App\App::esHttps(),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);

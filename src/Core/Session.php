@@ -41,7 +41,7 @@ final class Session
         ini_set('session.gc_probability', '1');
         ini_set('session.gc_divisor', '100');
         session_name('fw_sesion');
-        $https = ($_SERVER['HTTPS'] ?? '') !== '' && ($_SERVER['HTTPS'] ?? '') !== 'off';
+        $https = App::esHttps();
         session_set_cookie_params([
             'lifetime' => 0,
             'path'     => ((string) Config::get('app.base_path', '')) . '/',
