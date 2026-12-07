@@ -359,3 +359,7 @@ Pedido de Hernán: orientar la IA al plan «IA incluida» y sacar primero los ag
 Caja → Conciliar el banco (módulo aparte `conciliacion_banco`): cuentas con sus formas de pago, extracto en Excel/CSV (sin IA) o PDF (IA, descuenta lecturas), propuestas en el código (importe, fecha, CUIT, nombre),
 «Confirmar las propuestas seguras», gastos del banco por concepto, «Hacer el recibo» para transferencias de clientes sin recibo, «En el sistema y no en el banco». D-200 a D-206 aprobadas por Hernán el 05/12/2026.
 Nota `docs/entregas/0.81.0-conciliar-banco.md`. Sigue: Mercado Pago.
+
+## Módulos del cliente que no se aplicaban (0.81.2, 07/12/2026)
+br.orgysis.site seguía con los módulos de cuando se creó: el master graba el config.php del cliente desde otro sitio y la caché de PHP (OPcache) del cliente no se enteraba.
+Ahora se lee con `leer_php_fresco()` (D-210). Prender Kiosco o Cambios desde Administrar los enciende también en Parámetros del cliente (D-211). Nota `docs/entregas/0.81.2-modulos-cliente.md`.

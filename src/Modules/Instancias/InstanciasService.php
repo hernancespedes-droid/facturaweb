@@ -94,7 +94,7 @@ final class InstanciasService
     public static function principal(): array
     {
         $f = self::raizPrincipal() . '/_principal.php';
-        return is_file($f) ? array_values(array_filter((array) require $f, 'is_string')) : [];
+        return is_file($f) ? array_values(array_filter((array) leer_php_fresco($f), 'is_string')) : [];
     }
 
     /** @param string[] $hosts */
@@ -146,7 +146,7 @@ final class InstanciasService
         if (!self::hostValido($host) || !is_file(self::raiz() . '/' . $host . '/config.php')) {
             throw new \RuntimeException('No existe la instalación ' . $host . '.');
         }
-        $c = require self::raiz() . '/' . $host . '/config.php';
+        $c = leer_php_fresco(self::raiz() . '/' . $host . '/config.php');
         return is_array($c) ? $c : [];
     }
 
@@ -235,11 +235,14 @@ final class InstanciasService
      * Cambia lo que el cliente necesita sin entrar al hosting: mail de salida, modo de ARCA y licencia.
      *
      * @param array<string,mixed> $d
+     * @param string[] $avisos lo que además se hizo en el cliente (para el cartel de «Guardado»)
      * @return array<string,string> errores (vacío = guardado)
      */
-    public static function editar(string $host, array $d): array
+    public static function editar(string $host, array $d, ?array &$avisos = null): array
     {
+        $avisos = [];
         $c = self::config($host);
+        $modulosAntes = (array) ($c['modulos'] ?? []);
         $modo = (string) ($d['afip_modo'] ?? 'interno');
         if (!in_array($modo, ['interno', 'simulado', 'homologacion', 'produccion'], true)) {
             return ['afip_modo' => 'Modo de ARCA inválido.'];
@@ -276,7 +279,40 @@ final class InstanciasService
         }
         $c['mp'] = $mp;
         self::escribirPhp(self::raiz() . '/' . $host . '/config.php', $c);
+        $avisos = self::encenderEnParametros($c, $modulosAntes);
         return [];
+    }
+
+    /** Módulos que además tienen su llave en Parámetros del cliente (Tablas → Parámetros): sin ella la opción no aparece en el menú. */
+    private const LLAVE_EN_PARAMETROS = ['kiosco' => ['kiosco', 'el modo Kiosco'], 'cambios' => ['ticket_cambio', 'el ticket de cambio']];
+
+    /**
+     * DECISIÓN D-211: prender desde «Administrar» un módulo que también se enciende en Parámetros (Kiosco, Cambio de mercadería) lo deja encendido
+     * en Parámetros del cliente; si no, el módulo quedaba prendido pero sin aparecer en el menú. Solo al pasar de apagado a prendido: apagarlo no
+     * toca Parámetros (el módulo apagado ya lo oculta) y lo que el cliente apagó a mano en Parámetros no se vuelve a prender en cada guardado.
+     * Si la base del cliente no responde, el módulo queda guardado igual y se avisa.
+     * @param array<string,mixed> $c config ya grabado @param array<string,mixed> $modulosAntes @return string[]
+     */
+    private static function encenderEnParametros(array $c, array $modulosAntes): array
+    {
+        $prender = [];
+        foreach (self::LLAVE_EN_PARAMETROS as $modulo => [$columna, $nombre]) {
+            if (!Modulos::valor($modulosAntes, $modulo) && Modulos::valor((array) ($c['modulos'] ?? []), $modulo)) {
+                $prender[$columna] = $nombre;
+            }
+        }
+        if ($prender === []) {
+            return [];
+        }
+        try {
+            $pdo = self::conectar((array) ($c['db'] ?? []));
+            foreach (array_keys($prender) as $columna) { // nombres de columna de la constante de arriba, nunca del formulario
+                $pdo->exec('UPDATE parametros SET `' . $columna . '` = 1 WHERE id = 1');
+            }
+            return ['También se encendió en Parámetros del cliente: ' . implode(' y ', $prender) . '.'];
+        } catch (\Throwable $e) {
+            return ['No se pudo encender ' . implode(' y ', $prender) . ' en Parámetros del cliente (' . $e->getMessage() . '): que lo tilde en Tablas → Parámetros.'];
+        }
     }
 
     /**

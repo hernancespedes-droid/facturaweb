@@ -293,6 +293,15 @@ final class InstanciasTest extends DbTestCase
         $c = InstanciasService::config(self::HOST);
         $this->assertSame(['aviso', 'Debés noviembre', '2030-01-10'], [$c['suscripcion']['estado'], $c['suscripcion']['mensaje'], $c['suscripcion']['sin_emision_desde']]);
         $this->assertSame([false, true], [$c['modulos']['stock'], $c['modulos']['kiosco']]);
+        // D-211: prender el Kiosco desde Administrar lo enciende también en Parámetros del cliente (si no, no aparecía en el menú).
+        $this->assertSame(1, (int) $pdo->query('SELECT kiosco FROM parametros WHERE id = 1')->fetchColumn());
+        $this->assertSame(0, (int) $pdo->query('SELECT ticket_cambio FROM parametros WHERE id = 1')->fetchColumn());
+        $this->assertStringContainsString('También se encendió en Parámetros del cliente: el modo Kiosco', $this->get('/instancias')->body);
+        // Si el cliente lo apaga en Parámetros, guardar de nuevo con el módulo ya prendido no lo vuelve a encender.
+        $pdo->exec('UPDATE parametros SET kiosco = 0 WHERE id = 1');
+        $this->post('/instancias/editar', ['host' => self::HOST, 'afip_modo' => 'interno', 'suscripcion' => 'aviso', 'suscripcion_mensaje' => 'Debés noviembre',
+            'sin_emision_desde' => '2030-01-10', 'bloqueo_desde' => '', 'modulos_enviados' => '1', 'modulos' => ['kiosco' => '1']]);
+        $this->assertSame(0, (int) $pdo->query('SELECT kiosco FROM parametros WHERE id = 1')->fetchColumn());
         $this->assertStringContainsString('Aviso de pago pendiente', $this->get('/instancias')->body);
 
         // Copia de la base del cliente.

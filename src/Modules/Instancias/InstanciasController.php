@@ -117,11 +117,11 @@ final class InstanciasController
         } catch (\RuntimeException) {
             return new Response(404);
         }
-        $errores = InstanciasService::editar($host, $req->post);
+        $errores = InstanciasService::editar($host, $req->post, $avisos);
         if ($errores !== []) {
             return self::editarVista($host, $req->post, $errores, false, 422);
         }
-        Session::flash('ok', 'Guardado: ' . $host . '.');
+        Session::flash('ok', trim('Guardado: ' . $host . '. ' . implode(' ', $avisos)));
         return Response::redirect(url('/instancias'));
     }
 
