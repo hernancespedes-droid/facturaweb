@@ -242,7 +242,6 @@ final class InstanciasService
     {
         $avisos = [];
         $c = self::config($host);
-        $modulosAntes = (array) ($c['modulos'] ?? []);
         $modo = (string) ($d['afip_modo'] ?? 'interno');
         if (!in_array($modo, ['interno', 'simulado', 'homologacion', 'produccion'], true)) {
             return ['afip_modo' => 'Modo de ARCA inválido.'];
@@ -279,7 +278,7 @@ final class InstanciasService
         }
         $c['mp'] = $mp;
         self::escribirPhp(self::raiz() . '/' . $host . '/config.php', $c);
-        $avisos = self::encenderEnParametros($c, $modulosAntes);
+        $avisos = self::encenderEnParametros($c);
         return [];
     }
 
@@ -287,17 +286,18 @@ final class InstanciasService
     private const LLAVE_EN_PARAMETROS = ['kiosco' => ['kiosco', 'el modo Kiosco'], 'cambios' => ['ticket_cambio', 'el ticket de cambio']];
 
     /**
-     * DECISIÓN D-211: prender desde «Administrar» un módulo que también se enciende en Parámetros (Kiosco, Cambio de mercadería) lo deja encendido
-     * en Parámetros del cliente; si no, el módulo quedaba prendido pero sin aparecer en el menú. Solo al pasar de apagado a prendido: apagarlo no
-     * toca Parámetros (el módulo apagado ya lo oculta) y lo que el cliente apagó a mano en Parámetros no se vuelve a prender en cada guardado.
-     * Si la base del cliente no responde, el módulo queda guardado igual y se avisa.
-     * @param array<string,mixed> $c config ya grabado @param array<string,mixed> $modulosAntes @return string[]
+     * DECISIÓN D-211 (cambiada por D-213 en 0.82.1): un módulo que también se enciende en Parámetros (Kiosco, Cambio de mercadería) prendido desde
+     * «Administrar» queda encendido en Parámetros del cliente; si no, el módulo quedaba prendido pero sin aparecer en el menú.
+     * D-213: se controla en CADA guardado con el módulo prendido, no solo al pasar de apagado a prendido (en br el Kiosco ya estaba tildado de antes y
+     * guardar no lo encendía nunca). Lo manda el master: si el cliente lo apaga en Parámetros, el próximo guardado en Administrar lo vuelve a encender.
+     * Apagar el módulo no toca Parámetros (el módulo apagado ya lo oculta). Si la base del cliente no responde, se guarda igual y se avisa.
+     * @param array<string,mixed> $c config ya grabado @return string[]
      */
-    private static function encenderEnParametros(array $c, array $modulosAntes): array
+    private static function encenderEnParametros(array $c): array
     {
         $prender = [];
         foreach (self::LLAVE_EN_PARAMETROS as $modulo => [$columna, $nombre]) {
-            if (!Modulos::valor($modulosAntes, $modulo) && Modulos::valor((array) ($c['modulos'] ?? []), $modulo)) {
+            if (Modulos::valor((array) ($c['modulos'] ?? []), $modulo)) {
                 $prender[$columna] = $nombre;
             }
         }
@@ -306,10 +306,13 @@ final class InstanciasService
         }
         try {
             $pdo = self::conectar((array) ($c['db'] ?? []));
-            foreach (array_keys($prender) as $columna) { // nombres de columna de la constante de arriba, nunca del formulario
-                $pdo->exec('UPDATE parametros SET `' . $columna . '` = 1 WHERE id = 1');
+            $hechos = [];
+            foreach ($prender as $columna => $nombre) { // nombres de columna de la constante de arriba, nunca del formulario
+                if ($pdo->exec('UPDATE parametros SET `' . $columna . '` = 1 WHERE id = 1 AND `' . $columna . '` = 0') > 0) {
+                    $hechos[] = $nombre;
+                }
             }
-            return ['También se encendió en Parámetros del cliente: ' . implode(' y ', $prender) . '.'];
+            return $hechos === [] ? [] : ['También se encendió en Parámetros del cliente: ' . implode(' y ', $hechos) . '.'];
         } catch (\Throwable $e) {
             return ['No se pudo encender ' . implode(' y ', $prender) . ' en Parámetros del cliente (' . $e->getMessage() . '): que lo tilde en Tablas → Parámetros.'];
         }

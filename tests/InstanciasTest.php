@@ -297,11 +297,16 @@ final class InstanciasTest extends DbTestCase
         $this->assertSame(1, (int) $pdo->query('SELECT kiosco FROM parametros WHERE id = 1')->fetchColumn());
         $this->assertSame(0, (int) $pdo->query('SELECT ticket_cambio FROM parametros WHERE id = 1')->fetchColumn());
         $this->assertStringContainsString('También se encendió en Parámetros del cliente: el modo Kiosco', $this->get('/instancias')->body);
-        // Si el cliente lo apaga en Parámetros, guardar de nuevo con el módulo ya prendido no lo vuelve a encender.
+        // D-213 (br.orgysis.site): con el módulo YA prendido de antes y Parámetros apagado, guardar de nuevo lo enciende (antes solo al pasar de apagado a prendido).
         $pdo->exec('UPDATE parametros SET kiosco = 0 WHERE id = 1');
         $this->post('/instancias/editar', ['host' => self::HOST, 'afip_modo' => 'interno', 'suscripcion' => 'aviso', 'suscripcion_mensaje' => 'Debés noviembre',
             'sin_emision_desde' => '2030-01-10', 'bloqueo_desde' => '', 'modulos_enviados' => '1', 'modulos' => ['kiosco' => '1']]);
-        $this->assertSame(0, (int) $pdo->query('SELECT kiosco FROM parametros WHERE id = 1')->fetchColumn());
+        $this->assertSame(1, (int) $pdo->query('SELECT kiosco FROM parametros WHERE id = 1')->fetchColumn());
+        $this->assertStringContainsString('También se encendió en Parámetros del cliente: el modo Kiosco', $this->get('/instancias')->body);
+        // Ya encendido: guardar otra vez no repite el aviso.
+        $this->post('/instancias/editar', ['host' => self::HOST, 'afip_modo' => 'interno', 'suscripcion' => 'aviso', 'suscripcion_mensaje' => 'Debés noviembre',
+            'sin_emision_desde' => '2030-01-10', 'bloqueo_desde' => '', 'modulos_enviados' => '1', 'modulos' => ['kiosco' => '1']]);
+        $this->assertStringNotContainsString('También se encendió', $this->get('/instancias')->body);
         $this->assertStringContainsString('Aviso de pago pendiente', $this->get('/instancias')->body);
 
         // Copia de la base del cliente.

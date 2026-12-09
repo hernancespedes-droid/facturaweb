@@ -367,3 +367,4 @@ Ahora se lee con `leer_php_fresco()` (D-210). Prender Kiosco o Cambios desde Adm
 ## Carga de ítems con renglón de carga y grilla (0.82.0, 09/12/2026)
 Los clientes se quejaban de los renglones de la factura. Hernán propuso un solo renglón de carga y los ítems en una grilla compacta con scroll; aprobó además: Enter suma y deja el cursor listo,
 corregir cantidad/precio o borrar desde la grilla, total fijo y lista compacta en el celular; la búsqueda de artículos sigue igual (lupa con la ventana de siempre). D-212. Nota `docs/entregas/0.82.0-carga-de-items.md`.
+0.82.1 (09/12/2026, D-213): en BR el Kiosco seguía oculto porque D-211 solo encendía Parámetros al pasar de apagado a prendido; ahora cada guardado en Administrar con el módulo prendido lo enciende.
