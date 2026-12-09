@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Core\Db;
+use App\Core\Config;
 
 final class TablasTest extends DbTestCase
 {
@@ -95,5 +96,34 @@ final class TablasTest extends DbTestCase
         $this->post('/tablas/parametros/1', ['empresa' => 'T EMPRESA', 'cuit' => '30-71435753-7', 'iva' => '1', 'impresion' => 'a4']);
         $this->assertSame('30714357537', (string) Db::pdo()->query('SELECT cuit FROM parametros WHERE id = 1')->fetchColumn());
         Db::pdo()->prepare('UPDATE parametros SET empresa = ?, cuit = ? WHERE id = 1')->execute([$antes['empresa'], $antes['cuit']]);
+    }
+
+    /** D-213 (BR, 09/12/2026): en un cliente, Parámetros muestra solo las opciones que el master le dio (módulos) y el cliente decide si las marca. */
+    public function testParametrosDelClienteMuestraSoloLasOpcionesQueDioElMaster(): void
+    {
+        $this->loginComo($this->crearUsuario('t_adm', 'admin'));
+        $antes = Db::pdo()->query('SELECT empresa, cuit, kiosco, ticket_cambio FROM parametros WHERE id = 1')->fetch();
+        $datos = ['empresa' => 'T EMPRESA', 'cuit' => '30-71435753-7', 'iva' => '1', 'impresion' => 'a4', 'kiosco' => '1', 'ticket_cambio' => '1'];
+        try {
+            Config::set('instancia', ['host' => 'tparam.prueba.test', 'dir' => sys_get_temp_dir()]);
+            Config::set('modulos', ['kiosco' => false, 'cambios' => true]);
+            $form = $this->get('/tablas/parametros/1')->body;
+            $this->assertStringNotContainsString('Habilitar modo Kiosco', $form, 'sin el módulo, la opción no aparece');
+            $this->assertStringContainsString('Habilita modo ticket de cambio', $form);
+            Db::pdo()->exec('UPDATE parametros SET kiosco = 0, ticket_cambio = 0 WHERE id = 1');
+            $this->post('/tablas/parametros/1', $datos);
+            $fila = Db::pdo()->query('SELECT kiosco, ticket_cambio FROM parametros WHERE id = 1')->fetch();
+            $this->assertSame([0, 1], [(int) $fila['kiosco'], (int) $fila['ticket_cambio']], 'lo no habilitado no se graba aunque venga en el pedido');
+
+            Config::set('modulos', ['kiosco' => true, 'cambios' => true]);
+            $this->assertStringContainsString('Habilitar modo Kiosco', $this->get('/tablas/parametros/1')->body);
+            $this->post('/tablas/parametros/1', $datos);
+            $this->assertSame(1, (int) Db::pdo()->query('SELECT kiosco FROM parametros WHERE id = 1')->fetchColumn(), 'con el módulo, el cliente lo marca');
+        } finally {
+            Config::set('instancia', []);
+            Config::set('modulos', []);
+            Db::pdo()->prepare('UPDATE parametros SET empresa = ?, cuit = ?, kiosco = ?, ticket_cambio = ? WHERE id = 1')
+                ->execute([$antes['empresa'], $antes['cuit'], $antes['kiosco'], $antes['ticket_cambio']]);
+        }
     }
 }
