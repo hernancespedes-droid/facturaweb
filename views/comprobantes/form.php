@@ -17,10 +17,6 @@ $v = static fn (string $k, string $d = ''): string => (string) ($datos[$k] ?? $d
 $nombre = $tipo === 'NX' ? 'Nota de crédito' : Tipos::NOMBRES[$tipo];
 $interno = Tipos::interno($tipo);
 $credito = Tipos::credito($tipo);
-$items = array_values((array) ($datos['items'] ?? []));
-while (count($items) < 3) {
-    $items[] = [];
-}
 $alicDefecto = '';
 foreach ($alicuotas as $a) {
     if ($alicDefecto === '' || abs((float) $a['porcentaje'] - 21) < 0.001) {
@@ -120,38 +116,57 @@ if ($prefactura !== null) {
         <?php endif; ?>
     </div>
 
-    <h2>Renglones</h2>
+    <h2>Ítems</h2>
     <div class="alerta alerta-warn small" role="status" data-reserva-aviso hidden>Hay productos reservados por otro puesto o sin stock suficiente: para venderlos igual, al emitir hace falta la autorización de un supervisor.</div>
     <?php if (isset($errores['items'])): ?><div class="alerta alerta-error" role="alert"><?= nl2br(e($errores['items'])) ?></div><?php endif; ?>
     <p class="small muted" data-leyenda-precio></p>
-    <div class="table-wrap">
-        <table class="table table-cards renglones" data-renglones data-grilla="no">
-            <thead><tr><th>Artículo</th><th>Descripción</th><th>Cantidad</th><th data-th-precio>Precio</th><th>IVA</th><th>Importe</th><th></th></tr></thead>
+
+    <?php /* Renglón de carga (0.82.0, D-212): se completa acá y Enter lo suma a la grilla; no viaja al servidor (name="carga[…]") */ ?>
+    <div class="carga-item" data-carga>
+        <label class="field ci-articulo"><span>Artículo</span>
+            <div class="campo-con-boton"><input name="carga[articulo]" maxlength="60" placeholder="Código, barras, SKU o descripción" data-articulo autocomplete="off" role="combobox" aria-autocomplete="list"><?= icono_lista('data-lista-articulos', 'artículos') ?></div></label>
+        <label class="field ci-descripcion"><span>Descripción</span>
+            <input name="carga[descripcion]" maxlength="255" data-descripcion placeholder="Se completa con el artículo, o escribila para un ítem libre"></label>
+        <label class="field ci-cantidad"><span>Cantidad</span>
+            <input name="carga[cantidad]" inputmode="decimal" data-decimales="3" data-cantidad></label>
+        <label class="field ci-precio"><span data-th-precio>Precio</span>
+            <input name="carga[precio]" inputmode="decimal" data-decimales="4" data-precio></label>
+        <label class="field ci-iva"><span>IVA</span>
+            <select name="carga[alicuota]" data-alicuota data-defecto="<?= e($alicDefecto) ?>">
+                <?php foreach ($alicuotas as $a): ?><option value="<?= e($a['codigo']) ?>" data-pct="<?= e((float) $a['porcentaje']) ?>" <?= (string) $a['codigo'] === $alicDefecto ? 'selected' : '' ?>><?= e(numero($a['porcentaje']) . ' %') ?></option><?php endforeach; ?>
+            </select></label>
+        <div class="ci-agregar">
+            <span class="ci-importe nw" data-carga-importe></span>
+            <button type="button" class="btn btn-sm" data-agregar title="Sumar el ítem (Enter)">Agregar ↵</button>
+        </div>
+        <label class="field ci-texto"><textarea name="carga[texto]" rows="1" maxlength="2000" placeholder="Texto adicional que se imprime debajo de la descripción (opcional)" data-texto></textarea></label>
+        <small class="texto-error ci-error" data-carga-error hidden></small>
+    </div>
+
+    <div class="items-caja" data-items-caja>
+        <table class="table items-tabla" data-items data-grilla="no">
+            <thead><tr><th class="it-n">#</th><th>Artículo</th><th>Descripción</th><th class="num">Cant.</th><th class="num" data-th-precio>Precio</th><th class="num">IVA</th><th class="num">Importe</th><th></th></tr></thead>
             <tbody data-renglones-cuerpo>
-            <?php foreach ($items as $i => $it): ?>
-                <tr data-renglon>
-                    <td data-label="Artículo"><div class="campo-con-boton"><input name="items[<?= $i ?>][articulo]" value="<?= e($it['articulo'] ?? '') ?>" maxlength="60" placeholder="Código, barras, SKU o descripción" data-articulo autocomplete="off" role="combobox" aria-autocomplete="list"><?= icono_lista('data-lista-articulos', 'artículos') ?></div></td>
-                    <td data-label="Descripción"><input name="items[<?= $i ?>][descripcion]" value="<?= e($it['descripcion'] ?? '') ?>" maxlength="255" data-descripcion>
-                        <textarea name="items[<?= $i ?>][texto]" rows="1" maxlength="2000" placeholder="Texto adicional que se imprime en la factura (opcional)" data-texto><?= e($it['texto'] ?? '') ?></textarea>
-                        <small data-reserva-estado hidden></small></td>
-                    <td data-label="Cantidad"><input name="items[<?= $i ?>][cantidad]" value="<?= e($it['cantidad'] ?? '') ?>" inputmode="decimal" data-decimales="3" data-cantidad></td>
-                    <td data-label="Precio"><input name="items[<?= $i ?>][precio]" value="<?= e($it['precio'] ?? '') ?>" inputmode="decimal" data-decimales="4" data-precio></td>
-                    <td data-label="IVA"><select name="items[<?= $i ?>][alicuota]" data-alicuota>
-                        <?php $sel = (string) ($it['alicuota'] ?? $alicDefecto); foreach ($alicuotas as $a): ?>
-                            <option value="<?= e($a['codigo']) ?>" data-pct="<?= e((float) $a['porcentaje']) ?>" <?= $sel === (string) $a['codigo'] ? 'selected' : '' ?>><?= e(numero($a['porcentaje']) . ' %') ?></option>
-                        <?php endforeach; ?></select></td>
-                    <td data-label="Importe" class="nw" data-importe>—</td>
-                    <td><button type="button" class="btn btn-ghost btn-sm" data-quitar aria-label="Quitar renglón" title="Quitar renglón">✕</button></td>
-                </tr>
-            <?php endforeach; ?>
+            <?php $i = 0; foreach ((array) ($datos['items'] ?? []) as $it) {
+                $it = is_array($it) ? $it : [];
+                if (trim((string) ($it['articulo'] ?? '')) === '' && trim((string) ($it['descripcion'] ?? '')) === '' && trim((string) ($it['cantidad'] ?? '')) === '' && trim((string) ($it['precio'] ?? '')) === '') {
+                    continue;
+                }
+                $alicCod = (string) ($it['alicuota'] ?? $alicDefecto);
+                $alicPct = 0.0;
+                foreach ($alicuotas as $a) { if ((string) $a['codigo'] === $alicCod) { $alicPct = (float) $a['porcentaje']; } }
+                require __DIR__ . '/_item.php';
+                $i++;
+            } ?>
             </tbody>
         </table>
+        <p class="items-vacio muted small" data-items-vacio>Todavía no hay ítems. Buscá el artículo arriba (o tocá la lupa), poné la cantidad y apretá <b>Enter</b>.</p>
     </div>
     <ul class="sugerencias" id="articulos-sugerencias" role="listbox" hidden></ul>
-    <p><button type="button" class="btn btn-ghost btn-sm" data-agregar>+ Agregar renglón</button></p>
 
-    <div class="totales card-interno" data-totales aria-live="polite">
-        <div><span>Subtotal</span><b data-t-subtotal>—</b></div>
+    <div class="totales totales-fijos card-interno" data-totales aria-live="polite">
+        <div class="tf-cuenta small muted" data-items-cuenta></div>
+        <div class="tf-subtotal"><span>Subtotal</span><b data-t-subtotal>—</b></div>
         <div data-t-desc-fila hidden><span>Descuento</span><b data-t-desc>—</b></div>
         <div data-t-iva-filas></div>
         <div class="total-final"><span>Total</span><b data-t-total>—</b></div>
@@ -223,20 +238,7 @@ if ($prefactura !== null) {
     <?php endif; ?>
 </form>
 
-<template id="renglon-plantilla">
-    <tr data-renglon>
-        <td data-label="Artículo"><div class="campo-con-boton"><input name="items[__I__][articulo]" maxlength="60" placeholder="Código, barras, SKU o descripción" data-articulo autocomplete="off" role="combobox" aria-autocomplete="list"><?= icono_lista('data-lista-articulos', 'artículos') ?></div></td>
-        <td data-label="Descripción"><input name="items[__I__][descripcion]" maxlength="255" data-descripcion>
-            <textarea name="items[__I__][texto]" rows="1" maxlength="2000" placeholder="Texto adicional que se imprime en la factura (opcional)" data-texto></textarea>
-            <small data-reserva-estado hidden></small></td>
-        <td data-label="Cantidad"><input name="items[__I__][cantidad]" inputmode="decimal" data-decimales="3" data-cantidad></td>
-        <td data-label="Precio"><input name="items[__I__][precio]" inputmode="decimal" data-decimales="4" data-precio></td>
-        <td data-label="IVA"><select name="items[__I__][alicuota]" data-alicuota>
-            <?php foreach ($alicuotas as $a): ?><option value="<?= e($a['codigo']) ?>" data-pct="<?= e((float) $a['porcentaje']) ?>" <?= (string) $a['codigo'] === $alicDefecto ? 'selected' : '' ?>><?= e(numero($a['porcentaje']) . ' %') ?></option><?php endforeach; ?></select></td>
-        <td data-label="Importe" class="nw" data-importe>—</td>
-        <td><button type="button" class="btn btn-ghost btn-sm" data-quitar aria-label="Quitar renglón" title="Quitar renglón">✕</button></td>
-    </tr>
-</template>
+<template id="renglon-plantilla"><?php $i = '__I__'; $it = []; $alicCod = ''; $alicPct = 0.0; require __DIR__ . '/_item.php'; ?></template>
 <script src="<?= e(asset('assets/stock-articulo.js')) ?>" defer></script>
 <script src="<?= e(asset('assets/ventana-lista.js')) ?>" defer></script>
 <script src="<?= e(asset('assets/reservas.js')) ?>" defer></script>

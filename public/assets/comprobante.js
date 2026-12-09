@@ -18,6 +18,8 @@
   var sinIva = form.getAttribute('data-sin-iva') === '1'; // «Presupuestos sin IVA»: el precio es el final, no se calcula IVA
   function sinImpuesto() { return letra === 'C' || sinIva; }
   var siguiente = cuerpo.querySelectorAll('[data-renglon]').length;
+  var carga = form.querySelector('[data-carga]'); // renglón de carga (D-212): se completa y Enter lo suma a la grilla
+  function cg(sel) { return carga.querySelector(sel); }
 
   // ---- números (formato argentino: 1.234,56)
   function num(txt) {
@@ -38,7 +40,8 @@
     var t = form.parentNode.querySelector('[data-letra-titulo]') || document.querySelector('[data-letra-titulo]');
     if (t) t.textContent = letra;
     var ley = form.querySelector('[data-leyenda-precio]');
-    var th = form.querySelector('[data-th-precio]');
+    var ths = form.querySelectorAll('[data-th-precio]');
+    var th = { set textContent(t) { ths.forEach(function (x) { x.textContent = t; }); } };
     if (letra === 'A') { ley.textContent = 'Factura A: los precios van sin IVA (netos); el IVA se suma al total.'; th.textContent = 'Precio neto'; }
     else if (letra === 'B') { ley.textContent = 'Factura B: los precios van con el IVA incluido.'; th.textContent = 'Precio con IVA'; }
     else if (letra === 'C') { ley.textContent = 'Factura C: los precios son finales, sin IVA discriminado.'; th.textContent = 'Precio final'; }
@@ -90,7 +93,7 @@
       var precio = num(tr.querySelector('[data-precio]').value);
       var celda = tr.querySelector('[data-importe]');
       if (isNaN(cant) || isNaN(precio)) { celda.textContent = '—'; return; }
-      var alic = sinImpuesto() ? 0 : parseFloat(tr.querySelector('[data-alicuota] option:checked').getAttribute('data-pct') || '0');
+      var alic = sinImpuesto() ? 0 : parseFloat(tr.querySelector('[data-alicuota]').getAttribute('data-pct') || '0');
       var importe = r2(cant * precio);
       var con = r2(importe * factor);
       celda.textContent = fmt(importe);
@@ -116,6 +119,18 @@
     form.querySelector('[data-t-desc]').textContent = '− ' + fmt(r2(subtotal - despues));
     form.querySelector('[data-t-iva-filas]').innerHTML = filas;
     form.querySelector('[data-t-total]').textContent = fmt(total);
+    // grilla: numeración, cantidad de ítems y aviso de vacía
+    var filasG = cuerpo.querySelectorAll('[data-renglon]'), uds = 0;
+    filasG.forEach(function (tr, k) { tr.querySelector('[data-it-n]').textContent = String(k + 1); var c = num(tr.querySelector('[data-cantidad]').value); if (!isNaN(c)) uds += c; });
+    form.querySelector('[data-items-vacio]').hidden = filasG.length > 0;
+    form.querySelector('[data-items-caja]').classList.toggle('vacia', filasG.length === 0);
+    form.querySelector('[data-items-cuenta]').textContent = filasG.length ? filasG.length + (filasG.length === 1 ? ' ítem' : ' ítems') + ' · ' + uds.toLocaleString('es-AR', { maximumFractionDigits: 3 }) + ' u.' : 'Sin ítems';
+    importeCarga();
+  }
+  // vista previa del importe del renglón de carga
+  function importeCarga() {
+    var c = num(cg('[data-cantidad]').value), p = num(cg('[data-precio]').value);
+    cg('[data-carga-importe]').textContent = !isNaN(c) && !isNaN(p) ? fmt(r2(c * p)) : '';
   }
 
   // ---- cliente
@@ -216,25 +231,94 @@
   var fpago = form.querySelector('[data-fpago]');
   if (fpago) fpago.addEventListener('change', formaPago);
 
-  // ---- renglones
-  function agregarRenglon() {
-    var html = plantilla.innerHTML.replace(/__I__/g, String(siguiente++));
-    var t = document.createElement('tbody');
-    t.innerHTML = html;
-    cuerpo.appendChild(t.firstElementChild);
-    recalcular();
+  // ---- ítems (D-212): un renglón de carga arriba y la grilla compacta abajo, donde se corrige cantidad o precio, se vuelve a cargar (✎) o se quita (✕)
+  function errorCarga(t) { var e = cg('[data-carga-error]'); e.textContent = t || ''; e.hidden = !t; }
+  function cargaTieneDatos() {
+    return ['[data-articulo]', '[data-descripcion]', '[data-cantidad]', '[data-precio]', '[data-texto]'].some(function (k) { return cg(k).value.trim() !== ''; });
   }
-  form.querySelector('[data-agregar]').addEventListener('click', agregarRenglon);
-  cuerpo.addEventListener('click', function (ev) {
-    var b = ev.target.closest('[data-quitar]');
-    if (!b) return;
-    var tr = b.closest('[data-renglon]');
-    if (cuerpo.querySelectorAll('[data-renglon]').length > 1) tr.remove();
-    else tr.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+  function limpiarCarga() {
+    ['[data-articulo]', '[data-descripcion]', '[data-cantidad]', '[data-precio]', '[data-texto]'].forEach(function (k) { cg(k).value = ''; });
+    var sel = cg('[data-alicuota]'), def = sel.getAttribute('data-defecto');
+    for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === def) sel.selectedIndex = i;
+    errorCarga('');
+    importeCarga();
+  }
+  function ponerFila(tr, d) {
+    var set = function (k, v) { tr.querySelector('[data-' + k + ']').value = v; };
+    set('articulo', d.articulo); set('descripcion', d.descripcion); set('texto', d.texto); set('cantidad', d.cantidad); set('precio', d.precio);
+    var al = tr.querySelector('[data-alicuota]'); al.value = d.alicuota; al.setAttribute('data-pct', d.pct);
+    tr.querySelector('[data-v-articulo]').textContent = d.articulo;
+    tr.querySelector('[data-v-descripcion]').textContent = d.descripcion;
+    tr.querySelector('[data-v-texto]').textContent = d.texto;
+    tr.querySelector('[data-v-alicuota]').textContent = d.pctTxt;
+  }
+  // pasa lo del renglón de carga a la grilla; si el artículo escrito no está resuelto, lo busca primero (cb(true) si se sumó)
+  function agregarItem(cb, resuelto) {
+    cb = cb || function () {};
+    var art = cg('[data-articulo]').value.trim(), desc = cg('[data-descripcion]').value.trim();
+    if (art !== '' && desc === '' && !resuelto) {
+      buscarExacto(cg('[data-articulo]'), function () { agregarItem(cb, true); }, function () {
+        errorCarga('No hay un artículo con «' + art + '»: elegilo de la lista (lupa) o borrá el código y escribí la descripción.');
+        cg('[data-articulo]').focus(); cb(false);
+      });
+      return;
+    }
+    var cant = num(cg('[data-cantidad]').value), precio = num(cg('[data-precio]').value);
+    if (art === '' && desc === '') { errorCarga('Buscá un artículo o escribí la descripción del ítem.'); cg('[data-articulo]').focus(); return cb(false); }
+    if (isNaN(cant) || cant <= 0) { errorCarga('Poné la cantidad.'); cg('[data-cantidad]').focus(); return cb(false); }
+    if (isNaN(precio) || precio < 0) { errorCarga('Poné el precio.'); cg('[data-precio]').focus(); return cb(false); }
+    var sel = cg('[data-alicuota]'), op = sel.options[sel.selectedIndex];
+    var t = document.createElement('tbody');
+    t.innerHTML = plantilla.innerHTML.replace(/__I__/g, String(siguiente++));
+    var tr = t.firstElementChild;
+    ponerFila(tr, { articulo: art, descripcion: desc, texto: cg('[data-texto]').value.trim(), cantidad: cg('[data-cantidad]').value.trim(), precio: cg('[data-precio]').value.trim(),
+      alicuota: sel.value, pct: op ? op.getAttribute('data-pct') : '0', pctTxt: op ? op.textContent : '' });
+    cuerpo.appendChild(tr);
+    limpiarCarga();
     recalcular();
+    var caja = form.querySelector('[data-items-caja]');
+    caja.scrollTop = caja.scrollHeight;
+    tr.classList.add('recien');
+    setTimeout(function () { tr.classList.remove('recien'); }, 1200);
+    cg('[data-articulo]').focus();
+    cb(true);
+  }
+  form.querySelector('[data-agregar]').addEventListener('click', function () { agregarItem(); });
+  // ✎ vuelve el ítem al renglón de carga (si había algo a medio cargar, primero se suma eso); ✕ lo quita
+  cuerpo.addEventListener('click', function (ev) {
+    var q = ev.target.closest('[data-quitar]');
+    if (q) { q.closest('[data-renglon]').remove(); recalcular(); cg('[data-articulo]').focus(); return; }
+    var ed = ev.target.closest('[data-editar]');
+    if (!ed) return;
+    var tr = ed.closest('[data-renglon]');
+    var pasar = function () {
+      ['articulo', 'descripcion', 'texto', 'cantidad', 'precio'].forEach(function (k) { cg('[data-' + k + ']').value = tr.querySelector('[data-' + k + ']').value; });
+      var sel = cg('[data-alicuota]'), v = tr.querySelector('[data-alicuota]').value;
+      for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === v) sel.selectedIndex = i;
+      tr.remove(); recalcular();
+      carga.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      var c = cg('[data-cantidad]'); c.focus(); c.select();
+    };
+    if (cargaTieneDatos()) agregarItem(function (ok) { if (ok) pasar(); }); else pasar();
+  });
+  // en la grilla, Enter en cantidad o precio confirma y vuelve al buscador
+  cuerpo.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' || !ev.target.matches('[data-cantidad], [data-precio]')) return;
+    ev.preventDefault();
+    cg('[data-articulo]').focus();
   });
   cuerpo.addEventListener('input', recalcular);
   cuerpo.addEventListener('change', recalcular);
+  carga.addEventListener('input', function () { errorCarga(''); importeCarga(); });
+  // Enter en el renglón de carga: descripción → cantidad → (con precio) se suma; precio o IVA → se suma
+  carga.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' || ev.target.matches('[data-articulo], textarea')) return;
+    ev.preventDefault();
+    var t = ev.target;
+    if (t.matches('[data-descripcion]')) { var c = cg('[data-cantidad]'); if (c.value.trim() === '') c.value = '1'; c.focus(); c.select(); }
+    else if (t.matches('[data-cantidad]') && (cg('[data-precio]').value.trim() === '' || cg('[data-articulo]').value.trim() === '' && cg('[data-descripcion]').value.trim() === '')) { var p = cg('[data-precio]'); p.focus(); p.select(); }
+    else agregarItem();
+  });
   form.querySelector('[data-descuento]').addEventListener('input', recalcular);
 
   // artículo: buscador por código, código de barras (EAN-13 / DUN-14), SKU o descripción; sugiere mientras se escribe
@@ -244,6 +328,7 @@
   var timerArt = null, pedido = 0, activo = null, opciones = [], marcada = -1;
   function cerrarLista() { listaArt.hidden = true; listaArt.innerHTML = ''; opciones = []; marcada = -1; }
   function aplicar(tr, a) {
+    errorCarga('');
     tr.querySelector('[data-articulo]').value = a.codigo;
     tr.querySelector('[data-descripcion]').value = a.descripcion;
     if (a.precio) tr.querySelector('[data-precio]').value = a.precio;
@@ -256,7 +341,7 @@
   }
   function elegir(i) {
     if (!activo || !opciones[i]) return;
-    var tr = activo.closest('[data-renglon]');
+    var tr = carga;
     aplicar(tr, opciones[i]);
     cerrarLista();
     var c = tr.querySelector('[data-cantidad]'); c.focus(); c.select();
@@ -295,21 +380,24 @@
     listaArt.style.minWidth = Math.max(r.width, 320) + 'px';
     listaArt.hidden = false;
   }
-  function buscarExacto(inp, alResolver) {
+  function buscarExacto(inp, alResolver, sinResultado) {
     var q = inp.value.trim();
     if (q === '') return;
     fetch(urlArt + sepArt + 'exacto=1&q=' + encodeURIComponent(q), { credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
-      .then(function (arr) { if (arr.length) { aplicar(inp.closest('[data-renglon]'), arr[0]); if (alResolver) alResolver(); } });
+      .then(function (arr) {
+        if (arr.length === 1) { aplicar(carga, arr[0]); if (alResolver) alResolver(); }
+        else if (arr.length > 1) { mostrar(inp, arr); if (sinResultado) sinResultado(); } // código repetido: el usuario elige
+        else if (sinResultado) sinResultado();
+      });
   }
   // «Lista»: ventana con los artículos para buscar y elegir uno
-  cuerpo.addEventListener('click', function (ev) {
+  carga.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-lista-articulos]');
     if (!b || !window.VentanaLista) return;
-    var tr = b.closest('[data-renglon]');
-    window.VentanaLista.articulos(urlArt, function (a) { aplicar(tr, a); var c = tr.querySelector('[data-cantidad]'); c.focus(); c.select(); });
+    window.VentanaLista.articulos(urlArt, function (a) { aplicar(carga, a); var c = cg('[data-cantidad]'); c.focus(); c.select(); });
   });
-  cuerpo.addEventListener('input', function (ev) {
+  carga.addEventListener('input', function (ev) {
     var inp = ev.target.closest('[data-articulo]');
     if (!inp) return;
     activo = inp;
@@ -322,7 +410,7 @@
         .then(function (arr) { if (n === pedido && document.activeElement === inp) mostrar(inp, arr); });
     }, 200);
   });
-  cuerpo.addEventListener('keydown', function (ev) {
+  carga.addEventListener('keydown', function (ev) {
     var inp = ev.target.closest('[data-articulo]');
     if (!inp) return;
     if (ev.key === 'ArrowDown') { if (!listaArt.hidden) { ev.preventDefault(); marcar(marcada + 1); } }
@@ -333,16 +421,16 @@
       clearTimeout(timerArt); pedido++;
       if (!listaArt.hidden && opciones.length && marcada >= 0) elegir(marcada);
       else if (!listaArt.hidden && opciones.length === 1) elegir(0);
-      else { cerrarLista(); buscarExacto(inp, function () { var c = inp.closest('[data-renglon]').querySelector('[data-cantidad]'); c.focus(); c.select(); }); }
+      else if (inp.value.trim() === '') { cerrarLista(); cg('[data-descripcion]').focus(); } // sin código: ítem libre
+      else { cerrarLista(); buscarExacto(inp, function () { var c = cg('[data-cantidad]'); c.focus(); c.select(); }); }
     }
   });
-  cuerpo.addEventListener('focusout', function (ev) {
+  carga.addEventListener('focusout', function (ev) {
     var inp = ev.target.closest('[data-articulo]');
     if (!inp) return;
     setTimeout(function () { // sin elegir de la listaArt: se intenta resolver lo escrito como código exacto
       cerrarLista();
-      var tr = inp.closest('[data-renglon]');
-      if (tr && inp.value.trim() !== '' && tr.querySelector('[data-descripcion]').value.trim() === '') buscarExacto(inp);
+      if (inp.value.trim() !== '' && cg('[data-descripcion]').value.trim() === '') buscarExacto(inp);
     }, 150);
   });
   window.addEventListener('scroll', cerrarLista, true);
@@ -363,8 +451,16 @@
   }
   if (concepto) concepto.addEventListener('change', function () { form.querySelector('[data-servicios]').hidden = concepto.value === '1'; limitesFecha(); });
 
+  // al enviar, lo que quedó en el renglón de carga se suma solo (si está completo); si no, se avisa y no se envía
+  form.addEventListener('submit', function (ev) {
+    if (!cargaTieneDatos()) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    agregarItem(function (ok) { if (ok) setTimeout(function () { if (form.requestSubmit) form.requestSubmit(); else form.submit(); }, 0); }); // fuera del evento: el navegador ignora un envío dentro de otro
+  });
   // un solo envío
-  form.addEventListener('submit', function () {
+  form.addEventListener('submit', function (ev) {
+    if (ev.defaultPrevented) return;
     setTimeout(function () { form.querySelectorAll('button[type=submit]').forEach(function (b) { b.disabled = true; }); }, 0);
   });
   document.querySelectorAll('[data-un-solo-envio]').forEach(function (b) {

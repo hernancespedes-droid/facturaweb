@@ -1752,3 +1752,76 @@ form.en-linea { display: inline; margin: 0; }
 .acciones-celda select { max-width: 13rem; }
 [data-elegido].pill-ok { padding: 0 .4rem; border-radius: 6px; }
 @media (max-width: 760px) { #tabla-conciliacion td:empty { display: none; } }
+
+/* ---- Ítems del comprobante (0.82.0, D-212): renglón de carga + grilla compacta con scroll + total fijo ---- */
+.carga-item { display: grid; grid-template-columns: minmax(200px, 1.3fr) minmax(180px, 2fr) 92px 130px 92px auto; gap: 6px 10px; align-items: end;
+  padding: 12px; border: 1px solid color-mix(in srgb, var(--brand) 40%, var(--line)); border-radius: var(--radius, 10px);
+  background: color-mix(in srgb, var(--brand) 6%, var(--panel)); }
+.carga-item .field { margin: 0; }
+.carga-item .field > span { font-size: .78rem; }
+.carga-item input, .carga-item select { width: 100%; min-width: 0; }
+.carga-item .ci-agregar { display: flex; align-items: center; gap: 10px; justify-content: flex-end; min-height: 38px; }
+.carga-item .ci-importe { font-weight: 600; font-size: .9rem; white-space: nowrap; }
+.carga-item .ci-agregar .btn { white-space: nowrap; }
+.carga-item .ci-texto { grid-column: 2 / span 4; }
+.carga-item .ci-texto textarea { width: 100%; resize: vertical; font-size: .82rem; min-height: 0; padding-top: 4px; padding-bottom: 4px; }
+.carga-item .ci-error { grid-column: 1 / -1; }
+.items-caja { margin-top: 10px; max-height: min(46vh, 440px); overflow: auto; border: 1px solid var(--line); border-radius: var(--radius, 10px); }
+.items-caja.vacia { max-height: none; }
+.items-caja.vacia .items-tabla { display: none; }
+.items-vacio { margin: 0; padding: 18px 14px; text-align: center; }
+.items-tabla { font-size: .84rem; margin: 0; width: 100%; }
+.items-tabla thead th { position: sticky; top: 0; z-index: 1; background: var(--panel-2, var(--panel)); font-size: .74rem; text-transform: uppercase; letter-spacing: .03em; padding: 6px 8px; }
+.items-tabla td { padding: 3px 8px; vertical-align: middle; }
+.items-tabla .it-n { width: 2.2em; color: var(--muted); text-align: right; }
+.items-tabla .it-cod { white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+.items-tabla .it-desc { min-width: 14em; }
+.items-tabla .it-texto { display: block; font-size: .76rem; }
+.items-tabla .it-texto:empty { display: none; }
+.items-tabla .it-cant input, .items-tabla .it-precio input { width: 100%; max-width: 8.5em; min-width: 4.5em; text-align: right; font-size: .84rem;
+  padding: 2px 6px; min-height: 0; height: 28px; border-color: transparent; background: transparent; }
+.items-tabla .it-cant input { max-width: 6em; }
+.items-tabla .it-cant input:hover, .items-tabla .it-precio input:hover { border-color: var(--line-2); }
+.items-tabla .it-cant input:focus, .items-tabla .it-precio input:focus { border-color: var(--brand); background: var(--panel); }
+.items-tabla .it-acciones { text-align: right; width: 1%; white-space: nowrap; }
+.items-tabla .it-acciones .btn { display: inline-flex; padding: 2px 8px; min-height: 0; height: 26px; align-items: center; }
+.items-tabla tr.recien td { background: color-mix(in srgb, var(--brand) 16%, transparent) !important; transition: background .3s; }
+.items-tabla .reserva-estado { display: block; }
+.totales-fijos { position: sticky; bottom: 0; z-index: 5; margin: 12px 0 8px auto; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line-2);
+  border-radius: var(--radius, 10px); box-shadow: 0 -8px 20px -14px rgba(0, 0, 0, .45); }
+.totales-fijos .tf-cuenta { justify-content: flex-start; }
+@media (max-width: 1100px) {
+  .carga-item { grid-template-columns: 1fr 1fr 90px 120px 90px; }
+  .carga-item .ci-agregar { grid-column: 1 / -1; }
+  .carga-item .ci-texto { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .carga-item { grid-template-columns: 1fr 1fr; padding: 10px; }
+  .carga-item .ci-articulo, .carga-item .ci-descripcion { grid-column: 1 / -1; }
+  .carga-item .ci-iva { grid-column: 1; }
+  .carga-item .ci-agregar { grid-column: 2; }
+  .carga-item .ci-agregar .btn { flex: 1; }
+  .items-caja { max-height: 52vh; }
+  .items-tabla thead { display: none; }
+  .items-tabla, .items-tabla tbody { display: block; }
+  .items-tabla tr { display: grid; grid-template-columns: auto auto auto 1fr auto; grid-template-areas: "n desc desc desc acc" "n cant precio imp imp"; gap: 0 6px; align-items: center; padding: 6px 8px;
+    border-bottom: 1px solid var(--line); }
+  .items-tabla td { display: block; padding: 0; border: 0 !important; background: transparent !important; }
+  .items-tabla td::before { display: none; }
+  .items-tabla .it-n { grid-area: n; width: auto; padding-top: 2px; }
+  .items-tabla .it-cod { display: none; }
+  .items-tabla .it-desc { grid-area: desc; min-width: 0; font-weight: 600; }
+  .items-tabla .it-acciones { grid-area: acc; width: auto; }
+  .items-tabla .it-cant { grid-area: cant; display: flex; align-items: center; gap: 4px; }
+  .items-tabla .it-cant::after { content: "×"; color: var(--muted); }
+  .items-tabla .it-precio { grid-area: precio; }
+  .items-tabla .it-iva { display: none; }
+  .items-tabla .it-importe { grid-area: imp; text-align: right; font-weight: 600; }
+  .items-tabla .it-cant input { width: 5.2em; }
+  .items-tabla .it-precio input { width: 7.5em; }
+  .totales-fijos { margin-left: -4px; margin-right: -4px; padding: 8px 12px; gap: 2px; }
+  .totales-fijos .tf-subtotal { display: none; }
+  .totales-fijos .total-final { padding-top: 4px; }
+  .carga-item .ci-iva { grid-column: 1; }
+  .carga-item .ci-agregar { grid-column: 2; justify-content: space-between; align-self: end; }
+}

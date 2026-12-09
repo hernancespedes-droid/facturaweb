@@ -39,10 +39,11 @@ async function cargar(page, fecha, concepto) {
   await page.fill('#cliente-q', 'E2E FECHA');
   await page.waitForSelector('[data-cliente-lista] li');
   await page.click('[data-cliente-lista] li');
-  const r = page.locator('[data-renglon]').nth(0);
+  const r = page.locator('[data-carga]'); // renglón de carga (D-212)
   await r.locator('[data-descripcion]').fill('Servicio con fecha');
   await r.locator('[data-cantidad]').fill('1');
   await r.locator('[data-precio]').fill('100');
+  await r.locator('[data-precio]').press('Enter'); // lo suma a la grilla
   if (concepto) await page.selectOption('[data-concepto]', concepto);
   if (fecha) await page.fill('[data-fecha-cbte]', fecha);
   await Promise.all([page.waitForNavigation(), page.click('button:has-text("Revisar")')]);

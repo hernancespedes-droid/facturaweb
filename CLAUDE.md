@@ -45,6 +45,12 @@ Sin Composer (Packagist bloqueado): autoloader propio, pruebas propias (`tests/r
   están en `docs/decisiones-pendientes.md`: al decidir algo de negocio sin consultar, marcarla así y sumarla ahí.
 - Los campos de importe usan `data-decimales` (la máscara de `app.js` pone puntos de miles: `Valida::decimal` y `comprobante.js` los leen igual).
 
+## Ítems del comprobante: renglón de carga + grilla (0.82.0)
+
+`views/comprobantes/form.php`: renglón de carga `[data-carga]` (campos `carga[…]`, no viajan) y grilla `[data-items]` con una fila por ítem (`views/comprobantes/_item.php`, también la plantilla de JS):
+hidden `items[n][articulo|descripcion|texto|alicuota]` + inputs `items[n][cantidad|precio]`. `comprobante.js` (`agregarItem`): Enter suma y vuelve al buscador, ✎ (`data-editar`) devuelve al renglón de carga, «Revisar» suma lo pendiente (D-212).
+En e2e: completar `[data-carga]` y `press('Enter')` en el precio (o enviar, que lo suma solo); `[data-renglon]` son las filas de la grilla.
+
 ## Copiar comprobante (0.78.0)
 
 Ficha de FC/ND/PR → «Copiar comprobante» (`GET /comprobantes/{id}/copiar`, `comprobantes.emitir`, D-192): `ComprobantesService::entradaParaCopiar` arma la entrada del formulario (mismo tipo, precios del original convertidos si cambió la letra A↔B, sin fecha ni pago ni renglón de financiación; `copia_de` muestra el aviso). Tipos en `ComprobantesService::COPIABLES`. e2e: `e2e/copiar-comprobante.js`.
