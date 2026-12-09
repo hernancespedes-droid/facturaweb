@@ -363,3 +363,7 @@ Nota `docs/entregas/0.81.0-conciliar-banco.md`. Sigue: Mercado Pago.
 ## Módulos del cliente que no se aplicaban (0.81.2, 07/12/2026)
 br.orgysis.site seguía con los módulos de cuando se creó: el master graba el config.php del cliente desde otro sitio y la caché de PHP (OPcache) del cliente no se enteraba.
 Ahora se lee con `leer_php_fresco()` (D-210). Prender Kiosco o Cambios desde Administrar los enciende también en Parámetros del cliente (D-211). Nota `docs/entregas/0.81.2-modulos-cliente.md`.
+
+## Carga de ítems con renglón de carga y grilla (0.82.0, 09/12/2026)
+Los clientes se quejaban de los renglones de la factura. Hernán propuso un solo renglón de carga y los ítems en una grilla compacta con scroll; aprobó además: Enter suma y deja el cursor listo,
+corregir cantidad/precio o borrar desde la grilla, total fijo y lista compacta en el celular; la búsqueda de artículos sigue igual (lupa con la ventana de siempre). D-212. Nota `docs/entregas/0.82.0-carga-de-items.md`.

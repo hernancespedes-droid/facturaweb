@@ -141,14 +141,14 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
 
     // Ventana de búsqueda: «Lista» muestra los artículos, se filtra y el usuario elige
     await page.goto(BASE + '/comprobantes/nuevo?tipo=FC');
-    await page.locator('[data-renglon]').nth(0).locator('[data-lista-articulos]').click();
+    await page.locator('[data-carga] [data-lista-articulos]').click();
     await page.waitForSelector('dialog.ventana-articulos[open] .va-fila');
     await page.fill('.va-buscar', 'abono por mant');
     await page.waitForFunction(() => document.querySelectorAll('.va-fila').length >= 1 && [...document.querySelectorAll('.va-fila')].every((f) => f.textContent.toUpperCase().includes('MANTENIMIENTO')));
     await page.screenshot({ path: path.join(CAPTURAS, 'ventana-articulos.png') });
     await page.locator('.va-fila').first().click();
     ok(await page.locator('dialog.ventana-articulos').evaluate((d) => !d.open), 'al elegir se cierra la ventana');
-    ok((await page.locator('[data-renglon]').nth(0).locator('[data-descripcion]').inputValue()).includes('ABONO'), 'la ventana carga el artículo elegido en el renglón');
+    ok((await page.locator('[data-carga] [data-descripcion]').inputValue()).includes('ABONO'), 'la ventana carga el artículo elegido en el renglón de carga');
     // Lupa del cliente: ventana con la lista de clientes
     await page.locator('[data-lista-clientes]').click();
     await page.waitForSelector('dialog.ventana-lista[open] .va-fila');
@@ -170,7 +170,7 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     ok((await page.textContent('[data-cliente-info]')).includes('Inscripto'), 'elige el cliente y muestra su condición');
     ok((await page.textContent('[data-letra-titulo]')).trim() === 'A', 'cliente inscripto: factura A');
     // renglón 1: artículo del maestro
-    const r1 = page.locator('[data-renglon]').nth(0);
+    const r1 = page.locator('[data-carga]'); // renglón de carga (D-212)
     await r1.locator('[data-articulo]').fill('abono por mant');   // el buscador sugiere por descripción
     await page.waitForSelector('#articulos-sugerencias li');
     ok((await page.textContent('#articulos-sugerencias')).toUpperCase().includes('MANTENIMIENTO'), 'el buscador muestra coincidencias por descripción');
@@ -183,12 +183,24 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     ok((await r1.locator('[data-descripcion]').inputValue()).includes('ABONO'), 'el artículo trae su descripción');
     await r1.locator('[data-cantidad]').fill('2');
     await r1.locator('[data-precio]').fill('1000');
+    await r1.locator('[data-precio]').press('Enter'); // lo suma a la grilla
     // renglón 2: libre, al 10,5 %
-    const r2 = page.locator('[data-renglon]').nth(1);
+    ok((await page.locator('[data-renglon]').count()) === 1 && (await page.locator('[data-carga] [data-articulo]').inputValue()) === '', 'Enter suma el ítem a la grilla y deja el renglón de carga vacío');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.matches('[data-carga] [data-articulo]')), 'el cursor queda en el buscador para el siguiente ítem');
+    const r2 = page.locator('[data-carga]');
     await r2.locator('[data-descripcion]').fill('Servicio libre');
     await r2.locator('[data-cantidad]').fill('1');
-    await r2.locator('[data-precio]').fill('500');
     await r2.locator('[data-alicuota]').selectOption({ label: '10,5 %' });
+    await r2.locator('[data-precio]').fill('400');
+    await r2.locator('[data-precio]').press('Enter');
+    ok((await page.locator('[data-renglon]').count()) === 2, 'el ítem libre también se suma a la grilla');
+    // se corrige el precio desde la grilla, sin volver a cargarlo
+    await page.locator('[data-renglon]').nth(1).locator('[data-precio]').fill('500');
+    // ✎ vuelve el ítem al renglón de carga y ✕ lo quita
+    await page.locator('[data-renglon]').nth(1).locator('[data-editar]').click();
+    ok((await page.locator('[data-renglon]').count()) === 1 && (await r2.locator('[data-descripcion]').inputValue()) === 'Servicio libre', '✎ pasa el ítem al renglón de carga para corregirlo');
+    await r2.locator('[data-precio]').press('Enter');
+    ok((await page.locator('[data-renglon]').count()) === 2, 'y Enter lo vuelve a sumar');
     ok((await page.textContent('[data-t-total]')).includes('2.972,50'), 'total en vivo: 2.000 + 500 + IVA 472,50 = 2.972,50');
     ok((await page.textContent('[data-t-iva-filas]')).includes('420,00'), 'IVA 21 % discriminado en la A');
     await page.screenshot({ path: path.join(CAPTURAS, 'factura-form.png'), fullPage: true });
@@ -224,10 +236,11 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     await page.click('[data-cliente-lista] li');
     ok((await page.textContent('[data-letra-titulo]')).trim() === 'B', 'consumidor final: factura B');
     ok((await page.locator('input[name=forma_pago]').count()) === 0, 'la forma de pago no se pide en el formulario');
-    const b1 = page.locator('[data-renglon]').nth(0);
+    const b1 = page.locator('[data-carga]'); // renglón de carga (D-212)
     await b1.locator('[data-descripcion]').fill('Consulta');
     await b1.locator('[data-cantidad]').fill('1');
     await b1.locator('[data-precio]').fill('1210');
+    await b1.locator('[data-precio]').press('Enter'); // lo suma a la grilla
     ok((await page.textContent('[data-t-total]')).includes('1.210,00'), 'en la B el total es el precio con IVA');
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Revisar")')]);
     ok((await page.textContent('.totales-rev')).includes('IVA contenido: $ 210,00'), 'IVA contenido de la B');
@@ -305,7 +318,7 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     await page.fill('#cliente-q', 'CLIENTE E2E FINAL');
     await page.waitForSelector('[data-cliente-lista] li');
     await page.click('[data-cliente-lista] li');
-    await page.fill('[data-renglon] [data-articulo]', 'articulo e2');
+    await page.fill('[data-carga] [data-articulo]', 'articulo e2');
     await page.waitForSelector('#articulos-sugerencias li .stock-art');
     const sugStock = await page.textContent('#articulos-sugerencias');
     ok(sugStock.includes('Stock') && sugStock.includes('E2E SEGUNDO'), 'comprobante: el buscador muestra el stock de cada depósito');
@@ -327,10 +340,11 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     await page.fill('#cliente-q', 'CLIENTE E2E FINAL');
     await page.waitForSelector('[data-cliente-lista] li');
     await page.click('[data-cliente-lista] li');
-    const rs = page.locator('[data-renglon]').nth(0);
+    const rs = page.locator('[data-carga]'); // renglón de carga (D-212)
     await rs.locator('[data-descripcion]').fill('Producto sin IVA');
     await rs.locator('[data-cantidad]').fill('2');
     await rs.locator('[data-precio]').fill('121');
+    await rs.locator('[data-precio]').press('Enter'); // lo suma a la grilla
     ok((await page.textContent('[data-leyenda-precio]')).includes('sin IVA'), 'presupuestos sin IVA: la leyenda lo dice');
     ok((await page.textContent('[data-t-total]')).includes('242,00') && (await page.locator('[data-t-iva-filas] div').count()) === 0, 'presupuestos sin IVA: el total es 2 x 121, sin IVA');
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Revisar")')]);
@@ -364,11 +378,11 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     await page.fill('#cliente-q', 'CLIENTE E2E FINAL');
     await page.waitForSelector('[data-cliente-lista] li');
     await page.click('[data-cliente-lista] li');
-    await page.fill('[data-renglon] [data-articulo]', 'E2E-001');
+    await page.fill('[data-carga] [data-articulo]', 'E2E-001');
     await page.waitForSelector('#articulos-sugerencias li');
     await page.click('#articulos-sugerencias li');
-    await page.fill('[data-renglon] [data-cantidad]', '2');
-    await page.fill('[data-renglon] [data-precio]', '100');
+    await page.fill('[data-carga] [data-cantidad]', '2');
+    await page.fill('[data-carga] [data-precio]', '100');
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Revisar")')]);
     // varias formas de pago: 120 en efectivo + 80 con billetera virtual
     await page.check('input[name=forma_pago][value="1"]');
@@ -505,11 +519,11 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     await page.fill('#cliente-q', 'CLIENTE E2E FINAL');
     await page.waitForSelector('[data-cliente-lista] li');
     await page.click('[data-cliente-lista] li');
-    await page.fill('[data-renglon] [data-articulo]', 'E2E-001');
+    await page.fill('[data-carga] [data-articulo]', 'E2E-001');
     await page.waitForSelector('#articulos-sugerencias li');
     await page.click('#articulos-sugerencias li');
-    await page.fill('[data-renglon] [data-cantidad]', '1');
-    await page.fill('[data-renglon] [data-precio]', '100');
+    await page.fill('[data-carga] [data-cantidad]', '1');
+    await page.fill('[data-carga] [data-precio]', '100');
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Revisar")')]);
     // dos botones desde 0.77.1 (D-190): el de la ventana «Cobrar venta» (cerrada) y el de abajo; se usa el de abajo
     ok(await page.isVisible('#form-emitir > button:has-text("Cobrar con Mercado Pago")'), 'mercado pago: la revisión ofrece cobrar con QR / link');

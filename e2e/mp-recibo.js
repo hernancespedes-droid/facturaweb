@@ -81,10 +81,11 @@ async function login(page, usuario) {
     await page.fill('#cliente-q', 'CLIENTE E2E MP');
     await page.waitForSelector('[data-cliente-lista] li');
     await page.click('[data-cliente-lista] li');
-    const r = page.locator('[data-renglon]').nth(0);
+    const r = page.locator('[data-carga]'); // renglón de carga (D-212)
     await r.locator('[data-descripcion]').fill('Servicio E2E');
     await r.locator('[data-cantidad]').fill('1');
     await r.locator('[data-precio]').fill('100');
+    await r.locator('[data-precio]').press('Enter'); // lo suma a la grilla
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Revisar")')]);
     ok(await page.locator('option[value="MP"]').count() === 0, 'la venta no deja elegir «MERCADO PAGO» entre los medios');
     ok(await page.locator('button.btn-mp').count() >= 1, 'la venta se cobra con Mercado Pago solo con el botón');

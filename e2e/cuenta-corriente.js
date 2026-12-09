@@ -47,10 +47,11 @@ async function factura(page, precio) {
   await page.fill('#cliente-q', 'E2E CC');
   await page.waitForSelector('[data-cliente-lista] li');
   await page.click('[data-cliente-lista] li');
-  const r = page.locator('[data-renglon]').nth(0);
+  const r = page.locator('[data-carga]'); // renglón de carga (D-212)
   await r.locator('[data-descripcion]').fill('Servicio E2E');
   await r.locator('[data-cantidad]').fill('1');
   await r.locator('[data-precio]').fill(precio);
+  await r.locator('[data-precio]').press('Enter'); // lo suma a la grilla
   await Promise.all([page.waitForNavigation(), page.click('button:has-text("Revisar")')]);
   await page.check('input[name=forma_pago][value="2"]'); // la forma de pago se elige al terminar
   await Promise.all([page.waitForNavigation(), emitir(page)]);
@@ -187,10 +188,11 @@ async function factura(page, precio) {
     ok((await page.textContent('h1')).includes('Presupuesto'), 'presupuesto: abre el formulario');
     ok((await page.textContent('[data-letra-titulo]')).trim() === 'X', 'presupuesto: letra X');
     ok(await page.locator('[data-concepto]').count() === 0, 'presupuesto: no pide concepto de ARCA');
-    const rp = page.locator('[data-renglon]').nth(0);
+    const rp = page.locator('[data-carga]'); // renglón de carga (D-212)
     await rp.locator('[data-descripcion]').fill('Presupuesto E2E');
     await rp.locator('[data-cantidad]').fill('2');
     await rp.locator('[data-precio]').fill('121');
+    await rp.locator('[data-precio]').press('Enter'); // lo suma a la grilla
     ok((await page.textContent('[data-t-total]')).includes('242,00'), 'presupuesto: el precio lleva el IVA incluido (2 x 121 = 242)');
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Revisar")')]);
     ok((await page.textContent('body')).includes('no va a ARCA ni al subdiario'), 'presupuesto: la revisión aclara que no es fiscal');

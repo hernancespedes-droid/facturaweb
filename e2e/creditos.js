@@ -29,10 +29,11 @@ async function venta(page) {
   await page.fill('#cliente-q', 'CLIENTE E2E CUOTAS');
   await page.waitForSelector('[data-cliente-lista] li');
   await page.click('[data-cliente-lista] li');
-  const r = page.locator('[data-renglon]').nth(0);
+  const r = page.locator('[data-carga]'); // renglón de carga (D-212)
   await r.locator('[data-descripcion]').fill('Teléfono celular');
   await r.locator('[data-cantidad]').fill('1');
   await r.locator('[data-precio]').fill('100000');
+  await r.locator('[data-precio]').press('Enter'); // lo suma a la grilla
   await Promise.all([page.waitForNavigation(), page.click('button:has-text("Revisar")')]);
 }
 
