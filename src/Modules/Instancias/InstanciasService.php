@@ -283,6 +283,21 @@ final class InstanciasService
         return [];
     }
 
+    /**
+     * Nombres propios del menú de un cliente (0.84.0, D-218): sección 'menu_nombres' de su config.php; el resto del config no se toca.
+     * @param array{opciones:array<string,string>,grupos:array<string,string>} $nombres ya validados por Sistema\NombresMenu
+     */
+    public static function guardarNombresMenu(string $host, array $nombres): void
+    {
+        $c = self::config($host);
+        if ($nombres['opciones'] === [] && $nombres['grupos'] === []) {
+            unset($c['menu_nombres']);
+        } else {
+            $c['menu_nombres'] = $nombres;
+        }
+        self::escribirPhp(self::raiz() . '/' . $host . '/config.php', $c);
+    }
+
     /** Módulos que además tienen su llave en Parámetros del cliente (Tablas → Parámetros): sin ella la opción no aparece en el menú. */
     private const LLAVE_EN_PARAMETROS = ['kiosco' => ['kiosco', 'el modo Kiosco'], 'cambios' => ['ticket_cambio', 'el ticket de cambio']];
 
@@ -715,7 +730,7 @@ final class InstanciasService
     }
 
     /** Escribe un archivo PHP que devuelve el valor (config.php de cada cliente). Primero a un temporal y después se renombra. */
-    private static function escribirPhp(string $archivo, mixed $valor): void
+    public static function escribirPhp(string $archivo, mixed $valor): void
     {
         $tmp = $archivo . '.tmp' . bin2hex(random_bytes(3));
         $php = "<?php\n// Generado por Sistema → Instalaciones de clientes. Tiene claves: NO va al repositorio.\nreturn " . var_export($valor, true) . ";\n";

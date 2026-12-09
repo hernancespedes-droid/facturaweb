@@ -1887,3 +1887,26 @@ form.en-linea { display: inline; margin: 0; }
   .gr-chips-grandes { grid-template-columns: 1fr 1fr; }
   .gr-enviar .btn { width: 100%; }
 }
+
+/* Sistema → Nombres del menú (0.84.0, D-218) */
+.mn-quien { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; }
+.mn-quien .field { flex: 1 1 320px; margin: 0; }
+.mn-quien p { flex: 1 1 100%; margin: 0; }
+.mn-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 0; background: var(--bg); }
+.mn-barra input[type=search] { flex: 1 1 240px; }
+.mn-grupo { padding-top: 10px; }
+.mn-titulo { margin: 10px 0 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.mn-fila { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(180px, 1.3fr) 9.5rem; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; border-left: 3px solid transparent; }
+.mn-fila + .mn-fila { border-top: 1px solid var(--line); }
+.mn-fila input { width: 100%; min-width: 0; }
+.mn-original { display: flex; flex-direction: column; min-width: 0; }
+.mn-original small { font-size: .78rem; }
+.mn-fila.mn-cambiado { border-left-color: var(--brand); background: var(--brand-soft); }
+.mn-fila.mn-cambiado .mn-original > span { text-decoration: line-through; color: var(--muted); }
+.mn-fila .mn-volver { visibility: hidden; white-space: nowrap; justify-self: stretch; }
+.mn-fila.mn-cambiado .mn-volver { visibility: visible; }
+@media (max-width: 640px) {
+  .mn-fila { grid-template-columns: minmax(0, 1fr) auto; }
+  .mn-fila .mn-volver span { display: none; }
+  .mn-fila .mn-original { grid-column: 1 / -1; }
+}

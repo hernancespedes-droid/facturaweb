@@ -80,8 +80,8 @@ if ($alDia && Menu::visible('mp_ingresos')) {
                         <a href="<?= e(url('/')) ?>" class="menu-inicio <?= $navActual === 'inicio' ? 'activo' : '' ?>"><?= Menu::icono('inicio') ?><span>Inicio</span></a>
                         <?php foreach (Menu::grupos() as $grupo => $items): $activo = isset($items[$navActual]) || ($grupo === 'Tablas' && $navActual === 'tablas'); ?>
                             <div class="menu-grupo <?= $activo ? 'activo' : '' ?>" data-grupo="<?= e($grupo) ?>">
-                                <button type="button" class="menu-grupo-btn" aria-expanded="false"><span class="menu-grupo-ico"><?= Menu::iconoGrupo($grupo) ?></span><span class="menu-grupo-txt"><?= e($grupo) ?></span></button>
-                                <div class="menu-sub" data-titulo="<?= e($grupo) ?>">
+                                <button type="button" class="menu-grupo-btn" aria-expanded="false"><span class="menu-grupo-ico"><?= Menu::iconoGrupo($grupo) ?></span><span class="menu-grupo-txt"><?= e(Menu::nombreGrupo($grupo)) ?></span></button>
+                                <div class="menu-sub" data-titulo="<?= e(Menu::nombreGrupo($grupo)) ?>">
                                     <?php foreach ($items as $clave => $o): ?>
                                         <a href="<?= e(url($o['ruta'])) ?>" class="<?= $navActual === $clave ? 'activo' : '' ?>"><?= Menu::icono($clave, $grupo) ?><span><?= e($o['texto']) ?></span></a>
                                     <?php endforeach; ?>

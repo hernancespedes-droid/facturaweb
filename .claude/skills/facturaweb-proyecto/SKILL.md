@@ -373,3 +373,8 @@ corregir cantidad/precio o borrar desde la grilla, total fijo y lista compacta e
 Compras → Gasto rápido (`/compras/gasto`, `compras.cargar`): sueldos, alquiler, servicios sin proveedor ni comprobante (GS con `proveedor_id` NULL y «a quién» libre), concepto con centro propio,
 origen caja/banco/Mercado Pago/otro, gastos fijos mensuales sugeridos (`gastos_fijos`), tono de asistente con reglas y memoria (no IA). **Regla de Hernán: todo lo que use IA se activa solo
 con lecturas de IA contratadas; si no, se muestra como invitación.** D-214…D-217, migración 0060, nota `docs/entregas/0.83.0-gasto-rapido.md`.
+
+## Nombres del menú desde el master (0.84.0, 09/12/2026)
+Hernán pidió poder renombrar el menú porque a los clientes no les gustan los nombres. Sistema → Nombres del menú (Master en la principal; también desde Administrar): «para todos los clientes»
+(`storage/instancias/_menu.php` de las dos carpetas) y «solo para un cliente» (`menu_nombres` en su config.php, gana). Opciones y grupos; solo el texto (ruta, permiso, ícono iguales). D-218, sin migración,
+nota `docs/entregas/0.84.0-nombres-menu.md`.

@@ -52,6 +52,12 @@ centro del concepto (`conceptos_gasto.centro_id`), origen E caja / T banco / M M
 `LEFT JOIN proveedores` y `ComprasService::SQL_NOMBRE`** (salvo las fiscales, que excluyen GS). Sugerencias en `public/assets/gasto-rapido.js` (reglas + `recordados()`, no IA). **Todo lo que use IA se activa solo con
 lecturas de IA contratadas (`Ia::disponible()`); si no, se muestra como invitación** (regla de Hernán). e2e: `e2e/gasto-rapido.js`.
 
+## Nombres del menú (0.84.0)
+
+Sistema → Nombres del menú (`/sistema/menu-nombres`, solo Master en la principal, D-218): `Sistema/NombresMenu` graba «para todos» en `storage/instancias/_menu.php` (las dos carpetas) y lo de un cliente en `menu_nombres` de su config
+(`InstanciasService::guardarNombresMenu`). `Core\Menu::opciones()` ya trae el texto cambiado (`originales()` el de siempre) y `Menu::nombreGrupo($grupo)` el del grupo: **todo lo que muestre el nombre de un grupo del menú usa
+`nombreGrupo`** (la clave del grupo no cambia). e2e: `e2e/menu-nombres.js`.
+
 ## Ítems del comprobante: renglón de carga + grilla (0.82.0)
 
 `views/comprobantes/form.php`: renglón de carga `[data-carga]` (campos `carga[…]`, no viajan) y grilla `[data-items]` con una fila por ítem (`views/comprobantes/_item.php`, también la plantilla de JS):
