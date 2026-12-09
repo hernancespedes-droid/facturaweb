@@ -9,7 +9,8 @@ $pct = static fn ($a) => rtrim(rtrim(number_format((float) $a, 2, ',', ''), '0')
 ?>
 <div class="page-head">
     <div><p class="eyebrow">Compras</p><h1><?= e(S::titulo($c)) ?></h1>
-        <p class="muted"><a href="<?= e(url('/compras/proveedores/ficha?id=' . (int) $c['proveedor_id'])) ?>"><?= e($c['razon_social']) ?></a> · CUIT <?= e(cuit_texto($c['cuit'])) ?> · <?= e(fecha($c['fecha'])) ?>
+        <p class="muted"><?php if ($c['proveedor_id'] !== null): ?><a href="<?= e(url('/compras/proveedores/ficha?id=' . (int) $c['proveedor_id'])) ?>"><?= e($c['razon_social']) ?></a> · CUIT <?= e(cuit_texto($c['cuit'])) ?>
+            <?php else: ?><?= e($c['razon_social']) ?> · gasto rápido<?php endif; ?><?= $c['proveedor_id'] !== null && $c['a_quien'] !== '' ? ' · a ' . e($c['a_quien']) : '' ?> · <?= e(fecha($c['fecha'])) ?>
             <?= !$vigente ? ' <span class="pill pill-mal">anulada</span>' : '' ?><?= $vigente && (int) $c['a_revisar'] === 1 ? ' <span class="pill pill-warn">para revisar</span>' : '' ?></p></div>
     <div class="acciones"><a class="btn btn-ghost" href="<?= e(url('/compras/lista')) ?>">Volver a compras</a></div>
 </div>

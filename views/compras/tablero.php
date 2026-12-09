@@ -16,7 +16,7 @@ $hayDatos = $t['centros'] !== [] || abs($k['deuda']) > 0.005;
         <a class="btn btn-ghost" href="<?= e(url('/compras?periodo=' . $ant)) ?>" aria-label="Mes anterior">‹</a>
         <span class="btn btn-ghost" aria-current="page"><?= e(ucfirst($nombreMes)) ?></span>
         <?php if ($sig <= date('Y-m')): ?><a class="btn btn-ghost" href="<?= e(url('/compras?periodo=' . $sig)) ?>" aria-label="Mes siguiente">›</a><?php endif; ?>
-        <?php if ($puedeCargar): ?><a class="btn" href="<?= e(url('/compras/nueva')) ?>">Nueva compra o gasto</a><?php endif; ?>
+        <?php if ($puedeCargar): ?><a class="btn btn-ghost" href="<?= e(url('/compras/gasto')) ?>">Gasto rápido</a><a class="btn" href="<?= e(url('/compras/nueva')) ?>">Nueva compra o gasto</a><?php endif; ?>
     </div>
 </div>
 
@@ -24,12 +24,17 @@ $hayDatos = $t['centros'] !== [] || abs($k['deuda']) > 0.005;
     <div class="alerta alerta-info" role="status"><?= $nSub === 1 ? 'Hay 1 factura subida' : 'Hay ' . $nSub . ' facturas subidas' ?> para cargar como compra.
         <a href="<?= e(url('/compras/subidas')) ?>">Ver las facturas subidas</a></div>
 <?php endif; ?>
+<?php if ($puedeCargar && ($nFijos = count((new \App\Modules\Compras\GastoRapidoService())->pendientes(date('Y-m')))) > 0): ?>
+    <div class="alerta alerta-info" role="status"><?= $nFijos === 1 ? 'Este mes falta anotar 1 gasto que se repite' : 'Este mes faltan anotar ' . $nFijos . ' gastos que se repiten' ?> (sueldos, alquiler…).
+        <a href="<?= e(url('/compras/gasto')) ?>">Anotarlos</a></div>
+<?php endif; ?>
 <?php if (!$hayDatos): ?>
     <section class="card">
         <h2>Para empezar</h2>
         <ol class="pasos-inicio">
             <?php if ($puedeCentros): ?><li>Revisá los <a href="<?= e(url('/compras/centros')) ?>">centros de costos y conceptos</a>: vienen cinco de ejemplo que podés renombrar o desactivar<?= $conPres ? ', y si querés cargá un presupuesto por mes' : '' ?>.</li><?php endif; ?>
             <li>Cargá tus <a href="<?= e(url('/compras/proveedores')) ?>">proveedores</a> con su centro y concepto habitual: así cada compra se completa sola.</li>
+            <?php if ($puedeCargar): ?><li>¿Sueldos, alquiler, luz? Anotalos en el <a href="<?= e(url('/compras/gasto')) ?>">gasto rápido</a>: sin proveedor ni comprobante.</li><?php endif; ?>
             <?php if ($puedeCargar): ?><li>Cargá la primera <a href="<?= e(url('/compras/nueva')) ?>">compra o gasto</a>. Este tablero se arma con lo que vayas cargando.</li><?php endif; ?>
         </ol>
     </section>

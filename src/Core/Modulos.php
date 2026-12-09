@@ -50,7 +50,7 @@ final class Modulos
         // DECISIÓN D-167: compras se vende por partes. 'compras' es la base (proveedores, cargar compras y gastos, a pagar, centros y conceptos para clasificar, subdiario de IVA compras);
         // las demás partes la necesitan y, si el cliente ya tenía compras, siguen prendidas hasta que se apaguen a mano.
         'compras' => ['nombre' => 'Compras y gastos (proveedores, carga, a pagar, centros de costos, IVA compras)',
-            'menu' => ['compras', 'compras_nueva', 'compras_lista', 'compras_apagar', 'compras_iva', 'proveedores', 'compras_centros'],
+            'menu' => ['compras', 'compras_gasto', 'compras_nueva', 'compras_lista', 'compras_apagar', 'compras_iva', 'proveedores', 'compras_centros'],
             'rutas' => ['/compras'], 'por_omision' => false, 'grupo' => 'Compras y gastos'],
         'compras_pagos' => ['nombre' => 'Órdenes de pago y cuenta corriente de proveedores', 'menu' => ['compras_pagos', 'compras_cuenta'],
             'rutas' => ['/compras/pagos', '/compras/proveedores/cuenta'], 'por_omision' => false, 'grupo' => 'Compras y gastos', 'requiere' => 'compras', 'hereda' => 'compras'],

@@ -265,8 +265,8 @@ final class ConciliacionService
                 'cuit' => (string) ($r['cuit'] ?? ''), 'cliente' => 0];
         }
         // pagos de compras por transferencia (sin orden de pago)
-        $st = $this->pdo->prepare("SELECT x.id, x.fecha, x.importe, c.tipo, c.letra, c.punto_venta, c.numero, p.razon_social, p.cuit
-            FROM compras_pagos x JOIN compras c ON c.id = x.compra_id JOIN proveedores p ON p.id = c.proveedor_id
+        $st = $this->pdo->prepare("SELECT x.id, x.fecha, x.importe, c.tipo, c.letra, c.punto_venta, c.numero, " . \App\Modules\Compras\ComprasService::SQL_NOMBRE . " AS razon_social, p.cuit
+            FROM compras_pagos x JOIN compras c ON c.id = x.compra_id LEFT JOIN proveedores p ON p.id = c.proveedor_id
             WHERE x.medio = 'T' AND x.anulado = 0 AND c.estado = 'V' AND x.fecha BETWEEN ? AND ?" . $libre('compra', 'x.id') . ' ORDER BY x.fecha');
         $st->execute([$desde, $hasta]);
         foreach ($st->fetchAll() as $r) {

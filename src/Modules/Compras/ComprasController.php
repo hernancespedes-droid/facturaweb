@@ -432,7 +432,9 @@ final class ComprasController
     {
         $p = $req->post;
         $id = (int) ($p['id'] ?? 0);
-        $r = (new CentrosService())->guardarConcepto($id > 0 ? $id : null, (string) ($p['nombre'] ?? ''), ($p['activo'] ?? '1') !== '0');
+        $tocar = array_key_exists('centro_id', $p);
+        $centro = (int) ($p['centro_id'] ?? 0);
+        $r = (new CentrosService())->guardarConcepto($id > 0 ? $id : null, (string) ($p['nombre'] ?? ''), ($p['activo'] ?? '1') !== '0', $centro > 0 ? $centro : null, $tocar);
         return $r['ok'] ? self::volverCentros($req, $id > 0 ? 'Concepto guardado.' : 'Concepto agregado.', 'conceptos') : self::centros($req, $params, $r['error'], 422);
     }
 
