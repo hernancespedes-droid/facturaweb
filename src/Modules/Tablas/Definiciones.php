@@ -97,10 +97,10 @@ final class Definiciones
                     'ultimo_cliente' => ['label' => 'Último código de cliente', 'tipo' => 'entero', 'min' => 0, 'max' => 99999999, 'grupo' => 'Numeradores'],
                     'ultimo_recibo' => ['label' => 'Último recibo', 'tipo' => 'entero', 'min' => 0, 'max' => 99999999, 'grupo' => 'Numeradores'],
                     'por_impuesto' => $pct('% impuesto') + ['grupo' => 'Numeradores'],
-                    'caja_tope' => ['label' => 'Tope de caja por movimiento manual ($; 0 = sin tope)', 'tipo' => 'decimal', 'dec' => 2, 'min' => 0, 'max' => 999999999999, 'grupo' => 'Mostrador'],
+                    'caja_tope' => ['label' => 'Tope de caja por movimiento manual ($; 0 = sin tope)', 'tipo' => 'decimal', 'dec' => 2, 'min' => 0, 'max' => 999999999999, 'grupo' => 'Mostrador', 'modulo' => 'caja'],
                     'impresion' => ['label' => 'Impresión de comprobantes (hoja A4 o ticket de impresora térmica; el PDF y los envíos siguen igual)', 'tipo' => 'opciones', 'opciones' => self::PAPELES, 'grupo' => 'Mostrador'],
-                    'kiosco' => ['label' => 'Habilitar modo Kiosco (carrito de mostrador con los productos en tarjetas; al finalizar genera un presupuesto)', 'tipo' => 'si_no', 'grupo' => 'Mostrador'],
-                    'ticket_cambio' => ['label' => 'Habilita modo ticket de cambio (ticket sin importes para regalos y cambio de mercadería)', 'tipo' => 'si_no', 'grupo' => 'Mostrador'],
+                    'kiosco' => ['label' => 'Habilitar modo Kiosco (carrito de mostrador con los productos en tarjetas; al finalizar genera un presupuesto)', 'tipo' => 'si_no', 'grupo' => 'Mostrador', 'modulo' => 'kiosco'],
+                    'ticket_cambio' => ['label' => 'Habilita modo ticket de cambio (ticket sin importes para regalos y cambio de mercadería)', 'tipo' => 'si_no', 'grupo' => 'Mostrador', 'modulo' => 'cambios'],
                     'margen_l1' => $margen('lista 1', 'Precios') + ['ayuda' => 'General: vale para los rubros y artículos que no tienen el suyo. Vacío = esa lista no se calcula sola.'],
                     'margen_l2' => $margen('lista 2', 'Precios'),
                     'margen_l3' => $margen('lista 3', 'Precios'),
@@ -209,6 +209,9 @@ final class Definiciones
         if ($d === null) {
             return null;
         }
+        // DECISIÓN D-213: un campo con 'modulo' es una opción que el master le da al cliente (Administrar → Módulos). Con el módulo apagado no se muestra ni
+        // se graba; prendido, aparece en la pantalla (p. ej. Parámetros → «Habilitar modo Kiosco») y el cliente decide si la marca.
+        $d['campos'] = array_filter($d['campos'], static fn (array $c) => !isset($c['modulo']) || \App\Core\Modulos::activo((string) $c['modulo']));
         return $d + ['tabla' => $tabla, 'permiso' => 'tablas.' . $tabla, 'usos' => [], 'unico' => false, 'ayuda' => ''];
     }
 
