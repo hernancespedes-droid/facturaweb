@@ -7,12 +7,17 @@ use App\Modules\Compras\ComprasController as C;
 use App\Modules\Compras\OrdenesPagoController as OP;
 use App\Modules\Compras\ComprasArcaController as AR;
 use App\Modules\Compras\SubidasController as SU;
+use App\Modules\Compras\GastoRapidoController as GR;
 
 // Compras y centros de costos (0.43.0). compras.ver: tablero, compras y listados. compras.cargar: cargar y anular compras, proveedores.
 // compras.pagar: pagar compras a cuenta corriente. compras.centros: centros, presupuestos, conceptos y plantillas. El Excel va por la misma ruta (?excel=1).
 return function (Router $r): void {
     $r->get('/compras', Guard::permiso('compras.ver', [C::class, 'tablero']));
     $r->get('/compras/lista', Guard::permiso('compras.ver', [C::class, 'lista']));
+    // gasto rápido sin proveedor ni comprobante: sueldos, alquiler, servicios (0.83.0, D-214…D-217)
+    $r->get('/compras/gasto', Guard::permiso('compras.cargar', [GR::class, 'index']));
+    $r->post('/compras/gasto', Guard::permiso('compras.cargar', [GR::class, 'grabar']));
+    $r->post('/compras/gasto/dejar', Guard::permiso('compras.cargar', [GR::class, 'dejar']));
     $r->get('/compras/nueva', Guard::permiso('compras.cargar', [C::class, 'nueva']));
     $r->post('/compras/nueva', Guard::permiso('compras.cargar', [C::class, 'grabar']));
     $r->get('/compras/ver/{id}', Guard::permiso('compras.ver', [C::class, 'ver']));

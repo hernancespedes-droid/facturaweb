@@ -368,3 +368,8 @@ Ahora se lee con `leer_php_fresco()` (D-210). Prender Kiosco o Cambios desde Adm
 Los clientes se quejaban de los renglones de la factura. Hernán propuso un solo renglón de carga y los ítems en una grilla compacta con scroll; aprobó además: Enter suma y deja el cursor listo,
 corregir cantidad/precio o borrar desde la grilla, total fijo y lista compacta en el celular; la búsqueda de artículos sigue igual (lupa con la ventana de siempre). D-212. Nota `docs/entregas/0.82.0-carga-de-items.md`.
 0.82.1 (09/12/2026, D-213, pedido de Hernán): Parámetros del cliente muestra solo las opciones que el master le dio (Kiosco, ticket de cambio, tope de caja) y el cliente decide si las marca.
+
+## Gasto rápido (0.83.0, 09/12/2026)
+Compras → Gasto rápido (`/compras/gasto`, `compras.cargar`): sueldos, alquiler, servicios sin proveedor ni comprobante (GS con `proveedor_id` NULL y «a quién» libre), concepto con centro propio,
+origen caja/banco/Mercado Pago/otro, gastos fijos mensuales sugeridos (`gastos_fijos`), tono de asistente con reglas y memoria (no IA). **Regla de Hernán: todo lo que use IA se activa solo
+con lecturas de IA contratadas; si no, se muestra como invitación.** D-214…D-217, migración 0060, nota `docs/entregas/0.83.0-gasto-rapido.md`.

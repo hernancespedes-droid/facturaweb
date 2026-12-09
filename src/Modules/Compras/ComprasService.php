@@ -32,7 +32,9 @@ final class ComprasService
     public const ALICUOTAS = ['21' => 21.0, '10.5' => 10.5, '27' => 27.0, '5' => 5.0, '2.5' => 2.5];
     public const TRIBUTOS = ['IVA' => 'Percepción de IVA', 'IIBB' => 'Percepción de Ingresos Brutos', 'GAN' => 'Percepción de Ganancias', 'MUN' => 'Tasa municipal', 'OTR' => 'Otro impuesto'];
     public const FORMAS = ['E' => 'Efectivo de la caja', 'O' => 'Transferencia u otro medio (ya pagado)', 'C' => 'Cuenta corriente (a pagar)'];
-    public const MEDIOS = ['E' => 'Efectivo de la caja', 'T' => 'Transferencia', 'O' => 'Otro medio'];
+    public const MEDIOS = ['E' => 'Efectivo de la caja', 'T' => 'Transferencia', 'M' => 'Mercado Pago', 'O' => 'Otro medio'];
+    /** Nombre que se muestra en lugar del proveedor (gasto rápido sin proveedor, D-214): «a quién» o esto. */
+    public const SQL_NOMBRE = "COALESCE(p.razon_social, IF(c.a_quien <> '', c.a_quien, 'Sin proveedor'))";
     public const ADJUNTO_MAX = 5 * 1024 * 1024;
     public const ADJUNTOS_TIPOS = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf'];
 
@@ -81,11 +83,17 @@ final class ComprasService
     {
         $e = [];
         $c = [];
-        $prov = (new ProveedoresService())->obtener((int) ($d['proveedor'] ?? 0));
-        if ($prov === null || (int) $prov['activo'] !== 1) {
+        // DECISIÓN D-214: el gasto rápido (gasto sin comprobante) puede ir sin proveedor; queda «a quién» como texto libre.
+        $rapido = ($d['gasto_rapido'] ?? '') === '1' && ($d['tipo'] ?? '') === 'GS';
+        $provId = (int) ($d['proveedor'] ?? 0);
+        $prov = $provId > 0 || !$rapido ? (new ProveedoresService())->obtener($provId) : null;
+        if (($provId > 0 || !$rapido) && ($prov === null || (int) $prov['activo'] !== 1)) {
             $e['proveedor'] = 'Elegí el proveedor de la lista.';
         }
-        $c['proveedor_id'] = $prov === null ? 0 : (int) $prov['id'];
+        $c['proveedor_id'] = $prov === null ? ($rapido ? null : 0) : (int) $prov['id'];
+        $c['rapido'] = $rapido;
+        $c['a_quien'] = $rapido ? mb_substr(trim((string) ($d['a_quien'] ?? '')), 0, 80) : '';
+        $c['gasto_fijo_id'] = $rapido && (int) ($d['gasto_fijo_id'] ?? 0) > 0 ? (int) $d['gasto_fijo_id'] : null;
         $c['tipo'] = (string) ($d['tipo'] ?? 'FC');
         if (!isset(self::TIPOS[$c['tipo']])) {
             $e['tipo'] = 'Elegí el tipo de comprobante.';
@@ -268,6 +276,7 @@ final class ComprasService
             $e['forma'] = 'Elegí cómo se paga.';
         }
         $c['vence'] = null;
+        $c['medio'] = $c['forma'] === 'E' ? 'E' : (in_array($d['medio'] ?? '', ['T', 'M'], true) && $c['forma'] === 'O' ? (string) $d['medio'] : 'O');
         $c['detalle_pago'] = mb_substr(trim((string) ($d['detalle_pago'] ?? '')), 0, 120);
         if ($c['forma'] === 'C') {
             $v = trim((string) ($d['vence'] ?? ''));
@@ -413,15 +422,17 @@ final class ComprasService
         }
         $this->pdo->beginTransaction();
         try {
-            $this->pdo->prepare('SELECT id FROM proveedores WHERE id = ? FOR UPDATE')->execute([$c['proveedor_id']]);
+            if ($c['proveedor_id'] !== null) {
+                $this->pdo->prepare('SELECT id FROM proveedores WHERE id = ? FOR UPDATE')->execute([$c['proveedor_id']]);
+            }
             if ($c['tipo'] !== 'GS' && $this->repetida($c) !== null) {
                 $this->pdo->rollBack();
                 return ['ok' => false, 'error' => 'Ese comprobante de este proveedor ya está cargado (' . self::titulo($c) . ').'];
             }
             $saldo = $c['forma'] === 'C' ? $c['total'] : 0.0;
-            $this->pdo->prepare('INSERT INTO compras (proveedor_id, tipo, letra, punto_venta, numero, fecha, periodo_iva, gravado, no_gravado, exento, iva, percepciones, total, costo,
-                    computa_iva, forma, vence, saldo, cae, observaciones, a_revisar, usuario_id, creado_en, operacion) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),?)')
-                ->execute([$c['proveedor_id'], $c['tipo'], $c['letra'], max(0, $c['punto_venta']), max(0, $c['numero']), $c['fecha'], $c['periodo_iva'], $c['gravado'],
+            $this->pdo->prepare('INSERT INTO compras (proveedor_id, a_quien, gasto_fijo_id, tipo, letra, punto_venta, numero, fecha, periodo_iva, gravado, no_gravado, exento, iva, percepciones, total, costo,
+                    computa_iva, forma, vence, saldo, cae, observaciones, a_revisar, usuario_id, creado_en, operacion) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),?)')
+                ->execute([$c['proveedor_id'], $c['a_quien'] ?? '', $c['gasto_fijo_id'] ?? null, $c['tipo'], $c['letra'], max(0, $c['punto_venta']), max(0, $c['numero']), $c['fecha'], $c['periodo_iva'], $c['gravado'],
                     $c['no_gravado'], $c['exento'], $c['iva'], $c['percepciones'], $c['total'], $c['costo'], $c['computa_iva'], $c['forma'], $c['vence'], $saldo, $c['cae'],
                     $c['observaciones'], $c['a_revisar'], $usuarioId ?: null, $operacion]);
             $id = (int) $this->pdo->lastInsertId();
@@ -451,7 +462,7 @@ final class ComprasService
                 $costos = $this->grabarItems($id, $c, $usuarioId);
             }
             if ($c['forma'] !== 'C') {
-                $this->registrarPago($id, $c, $c['forma'] === 'E' ? 'E' : 'O', $c['total'], $c['detalle_pago'], $usuarioId, $turno, $c['fecha']);
+                $this->registrarPago($id, $c, $c['forma'] === 'E' ? 'E' : (string) ($c['medio'] ?? 'O'), $c['total'], $c['detalle_pago'], $usuarioId, $turno, $c['fecha']);
             }
             $this->pdo->commit();
             return ['ok' => true, 'id' => $id, 'costos' => $costos];
@@ -498,13 +509,24 @@ final class ComprasService
         return $cambiaron;
     }
 
+    /** Cómo se describe la compra en la caja: «Factura A 00003-00000012 · Proveedor» o, en el gasto rápido, «Sueldos y cargas sociales · Franco». */
+    private static function quien(array $c): string
+    {
+        if (!empty($c['rapido'])) {
+            $concepto = (string) ($c['reparto'][0]['concepto'] ?? 'gasto');
+            $quien = (string) (($c['a_quien'] ?? '') !== '' ? $c['a_quien'] : ($c['proveedor']['razon_social'] ?? ''));
+            return $concepto . ($quien !== '' ? ' · ' . $quien : '') . (($c['observaciones'] ?? '') !== '' ? ' · ' . $c['observaciones'] : '');
+        }
+        return self::titulo($c) . ' · ' . ($c['proveedor']['razon_social'] ?? '');
+    }
+
     /** Pago dentro de la transacción: el efectivo mueve la caja (egreso; ingreso si es una nota de crédito). */
     private function registrarPago(int $compraId, array $c, string $medio, float $importe, string $detalle, int $usuarioId, ?array $turno, string $fecha): void
     {
         $mov = null;
         if ($medio === 'E' && $turno !== null) {
             $nc = $c['tipo'] === 'NC';
-            $motivo = mb_substr(($nc ? 'Devolución de ' : 'Pago de ') . self::titulo($c) . ' · ' . ($c['proveedor']['razon_social'] ?? ''), 0, 200);
+            $motivo = mb_substr(($nc ? 'Devolución de ' : 'Pago de ') . self::quien($c), 0, 200);
             $this->pdo->prepare('INSERT INTO caja_movimientos (creado_en, usuario_id, turno_id, tipo, importe, motivo) VALUES (NOW(), ?, ?, ?, ?, ?)')
                 ->execute([$usuarioId, $turno['id'], $nc ? 'I' : 'E', $importe, $motivo]);
             $mov = (int) $this->pdo->lastInsertId();
@@ -578,8 +600,8 @@ final class ComprasService
     /** @return array<string,mixed>|null la compra con proveedor, alícuotas, percepciones, reparto, adjuntos y pagos */
     public function obtener(int $id): ?array
     {
-        $st = $this->pdo->prepare('SELECT c.*, p.razon_social, p.cuit, p.codigo AS proveedor_codigo, u.nombre AS usuario, ua.nombre AS anulo
-            FROM compras c JOIN proveedores p ON p.id = c.proveedor_id LEFT JOIN usuarios u ON u.id = c.usuario_id LEFT JOIN usuarios ua ON ua.id = c.anulada_por WHERE c.id = ?');
+        $st = $this->pdo->prepare('SELECT c.*, ' . self::SQL_NOMBRE . ' AS razon_social, p.cuit, p.codigo AS proveedor_codigo, u.nombre AS usuario, ua.nombre AS anulo
+            FROM compras c LEFT JOIN proveedores p ON p.id = c.proveedor_id LEFT JOIN usuarios u ON u.id = c.usuario_id LEFT JOIN usuarios ua ON ua.id = c.anulada_por WHERE c.id = ?');
         $st->execute([$id]);
         $c = $st->fetch();
         if (!$c) {
@@ -657,8 +679,8 @@ final class ComprasService
         }
         $q = trim((string) ($f['q'] ?? ''));
         if ($q !== '') {
-            $w[] = '(p.razon_social LIKE ? OR c.observaciones LIKE ? OR CAST(c.numero AS CHAR) = ?)';
-            array_push($p, '%' . $q . '%', '%' . $q . '%', ltrim($q, '0'));
+            $w[] = '(p.razon_social LIKE ? OR c.a_quien LIKE ? OR c.observaciones LIKE ? OR CAST(c.numero AS CHAR) = ?)';
+            array_push($p, '%' . $q . '%', '%' . $q . '%', '%' . $q . '%', ltrim($q, '0'));
         }
         return [implode(' AND ', $w), $p];
     }
@@ -667,13 +689,13 @@ final class ComprasService
     public function listar(array $f, int $pagina, int $porPagina): array
     {
         [$where, $params] = $this->filtro($f);
-        $base = "FROM compras c JOIN proveedores p ON p.id = c.proveedor_id WHERE {$where}";
+        $base = "FROM compras c LEFT JOIN proveedores p ON p.id = c.proveedor_id WHERE {$where}";
         $st = $this->pdo->prepare("SELECT COUNT(*), COALESCE(SUM(IF(c.estado = 'V', IF(c.tipo = 'NC', -1, 1) * c.total, 0)), 0),
                 COALESCE(SUM(IF(c.estado = 'V', IF(c.tipo = 'NC', -1, 1) * c.costo, 0)), 0), COALESCE(SUM(IF(c.estado = 'V', IF(c.tipo = 'NC', -1, 1) * c.saldo, 0)), 0) {$base}");
         $st->execute($params);
         [$total, $tt, $tc, $ts] = $st->fetch(PDO::FETCH_NUM);
         $orden = Orden::sql(self::ORDEN, (string) ($f['orden'] ?? ''), 'c.fecha DESC, c.id DESC');
-        $st = $this->pdo->prepare("SELECT c.*, p.razon_social, p.cuit,
+        $st = $this->pdo->prepare("SELECT c.*, " . self::SQL_NOMBRE . " AS razon_social, p.cuit,
                 (SELECT GROUP_CONCAT(DISTINCT cc.nombre ORDER BY cc.nombre SEPARATOR ', ') FROM compras_reparto r JOIN centros_costo cc ON cc.id = r.centro_id WHERE r.compra_id = c.id) AS centros,
                 (SELECT COUNT(*) FROM compras_adjuntos a WHERE a.compra_id = c.id) AS adjuntos
             {$base} ORDER BY {$orden}" . ExcelListado::limite($f + ['pagina' => $pagina], $porPagina));
@@ -707,7 +729,7 @@ final class ComprasService
         }
         $this->pdo->beginTransaction();
         try {
-            $st = $this->pdo->prepare('SELECT c.*, p.razon_social FROM compras c JOIN proveedores p ON p.id = c.proveedor_id WHERE c.id = ? FOR UPDATE');
+            $st = $this->pdo->prepare('SELECT c.*, ' . self::SQL_NOMBRE . ' AS razon_social FROM compras c LEFT JOIN proveedores p ON p.id = c.proveedor_id WHERE c.id = ? FOR UPDATE');
             $st->execute([$compraId]);
             $c = $st->fetch();
             $error = match (true) {

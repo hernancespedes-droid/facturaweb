@@ -208,7 +208,7 @@ final class CentrosService
     }
 
     /** @return array{ok:bool,error?:string,id?:int} */
-    public function guardarConcepto(?int $id, string $nombre, bool $activo): array
+    public function guardarConcepto(?int $id, string $nombre, bool $activo, ?int $centroId = null, bool $tocarCentro = false): array
     {
         $nombre = trim($nombre);
         if ($nombre === '' || mb_strlen($nombre) > 60) {
@@ -219,12 +219,18 @@ final class CentrosService
         if ((int) $rep->fetchColumn() > 0) {
             return ['ok' => false, 'error' => 'Ya hay un concepto con ese nombre.'];
         }
+        if ($centroId !== null && !isset($this->centros(true)[$centroId])) {
+            return ['ok' => false, 'error' => 'Elegí un centro de costos activo para el concepto.'];
+        }
         if ($id === null) {
-            $this->pdo->prepare('INSERT INTO conceptos_gasto (nombre, activo) VALUES (?, ?)')->execute([$nombre, $activo ? 1 : 0]);
+            $this->pdo->prepare('INSERT INTO conceptos_gasto (nombre, activo, centro_id) VALUES (?, ?, ?)')->execute([$nombre, $activo ? 1 : 0, $centroId]);
             return ['ok' => true, 'id' => (int) $this->pdo->lastInsertId()];
         }
-        $st = $this->pdo->prepare('UPDATE conceptos_gasto SET nombre = ?, activo = ? WHERE id = ?');
-        $st->execute([$nombre, $activo ? 1 : 0, $id]);
+        if ($tocarCentro) { // centro que se propone con el concepto (gasto rápido, D-215)
+            $this->pdo->prepare('UPDATE conceptos_gasto SET nombre = ?, activo = ?, centro_id = ? WHERE id = ?')->execute([$nombre, $activo ? 1 : 0, $centroId, $id]);
+        } else {
+            $this->pdo->prepare('UPDATE conceptos_gasto SET nombre = ?, activo = ? WHERE id = ?')->execute([$nombre, $activo ? 1 : 0, $id]);
+        }
         return ['ok' => true, 'id' => $id];
     }
 

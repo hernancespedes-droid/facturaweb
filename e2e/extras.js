@@ -35,6 +35,7 @@ const RECORRIDOS = [
   'compartir.js',
   'conciliacion.js',
   'lista-proveedor.js',
+  'gasto-rapido.js',
 ];
 
 for (const archivo of RECORRIDOS) {

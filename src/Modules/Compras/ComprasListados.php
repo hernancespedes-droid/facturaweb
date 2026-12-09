@@ -19,7 +19,7 @@ final class ComprasListados
         'centro' => ['Centro de costos', 'COALESCE(pc.id, cc.id)', 'MAX(COALESCE(pc.nombre, cc.nombre))'],
         'subcentro' => ['Centro (con el detalle de segundo nivel)', 'cc.id', "MAX(IF(pc.id IS NULL, cc.nombre, CONCAT(pc.nombre, ' › ', cc.nombre)))"],
         'concepto' => ['Concepto de gasto', 'cg.id', 'MAX(cg.nombre)'],
-        'proveedor' => ['Proveedor', 'p.id', 'MAX(p.razon_social)'],
+        'proveedor' => ['Proveedor', 'COALESCE(p.id, 0)', "MAX(COALESCE(p.razon_social, 'Sin proveedor (gastos rápidos)'))"],
         'mes' => ['Mes', "DATE_FORMAT(c.fecha, '%Y-%m')", "MAX(DATE_FORMAT(c.fecha, '%m/%Y'))"],
     ];
     public const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -59,7 +59,7 @@ final class ComprasListados
     }
 
     private const FROM = 'FROM compras c JOIN compras_reparto r ON r.compra_id = c.id JOIN centros_costo cc ON cc.id = r.centro_id LEFT JOIN centros_costo pc ON pc.id = cc.padre_id
-        JOIN conceptos_gasto cg ON cg.id = r.concepto_id JOIN proveedores p ON p.id = c.proveedor_id';
+        JOIN conceptos_gasto cg ON cg.id = r.concepto_id LEFT JOIN proveedores p ON p.id = c.proveedor_id';
 
     /**
      * Análisis de gastos: agrupado y, si se pide, con una columna por mes (hasta 24).

@@ -61,11 +61,15 @@ foreach ($pr['filas'] as $x) {
 <?php endif; ?>
 
 <h2 id="conceptos">Conceptos de gasto</h2>
+<?php $centrosActivos = (new \App\Modules\Compras\CentrosService())->centros(true); ?>
+<p class="small muted">El centro que se propone es el que aparece solo al elegir el concepto en el <b>gasto rápido</b> (se puede cambiar en cada gasto).</p>
 <div class="table-wrap"><table class="table table-cards">
-    <thead><tr><th>Concepto</th><th>Estado</th><th></th></tr></thead>
+    <thead><tr><th>Concepto</th><th>Centro que se propone</th><th>Estado</th><th></th></tr></thead>
     <tbody><?php foreach ($conceptos as $id => $c): ?>
         <tr><form method="post" action="<?= e(url('/compras/centros/concepto')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $id ?>"><input type="hidden" name="periodo" value="<?= e($periodo) ?>">
             <td data-label="Concepto"><input name="nombre" value="<?= e($c['nombre']) ?>" maxlength="60" aria-label="Nombre"></td>
+            <td data-label="Centro que se propone"><select name="centro_id" aria-label="Centro que se propone"><option value="">General</option>
+                <?php foreach ($centrosActivos as $cid => $cc): if ((int) $cc['general'] === 1) { continue; } ?><option value="<?= (int) $cid ?>" <?= (int) ($c['centro_id'] ?? 0) === (int) $cid ? 'selected' : '' ?>><?= e($cc['completo']) ?></option><?php endforeach; ?></select></td>
             <td data-label="Estado"><select name="activo" aria-label="Estado"><option value="1" <?= (int) $c['activo'] === 1 ? 'selected' : '' ?>>Activo</option><option value="0" <?= (int) $c['activo'] === 0 ? 'selected' : '' ?>>Inactivo</option></select></td>
             <td><button class="btn btn-ghost btn-sm" type="submit">Guardar</button></td></form></tr>
     <?php endforeach; ?></tbody>

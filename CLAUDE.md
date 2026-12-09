@@ -45,6 +45,13 @@ Sin Composer (Packagist bloqueado): autoloader propio, pruebas propias (`tests/r
   están en `docs/decisiones-pendientes.md`: al decidir algo de negocio sin consultar, marcarla así y sumarla ahí.
 - Los campos de importe usan `data-decimales` (la máscara de `app.js` pone puntos de miles: `Valida::decimal` y `comprobante.js` los leen igual).
 
+## Gasto rápido (0.83.0)
+
+Compras → Gasto rápido (`/compras/gasto`, `compras.cargar`, D-214…D-217): `Compras/GastoRapidoService` arma la entrada de `ComprasService::armar` con `gasto_rapido = 1` (tipo GS, **proveedor optativo**: `compras.proveedor_id` NULL + `a_quien`),
+centro del concepto (`conceptos_gasto.centro_id`), origen E caja / T banco / M Mercado Pago / O otro (`compras_pagos.medio`), `gastos_fijos` sugeridos por mes (`pendientes`). **Toda consulta nueva de `compras` con proveedor usa
+`LEFT JOIN proveedores` y `ComprasService::SQL_NOMBRE`** (salvo las fiscales, que excluyen GS). Sugerencias en `public/assets/gasto-rapido.js` (reglas + `recordados()`, no IA). **Todo lo que use IA se activa solo con
+lecturas de IA contratadas (`Ia::disponible()`); si no, se muestra como invitación** (regla de Hernán). e2e: `e2e/gasto-rapido.js`.
+
 ## Ítems del comprobante: renglón de carga + grilla (0.82.0)
 
 `views/comprobantes/form.php`: renglón de carga `[data-carga]` (campos `carga[…]`, no viajan) y grilla `[data-items]` con una fila por ítem (`views/comprobantes/_item.php`, también la plantilla de JS):
