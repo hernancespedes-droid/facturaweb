@@ -15,6 +15,9 @@ return function (Router $r): void {
     $r->post('/sistema/mail', Guard::auth([\App\Modules\Sistema\MailController::class, 'guardar']));
     $r->get('/sistema/mercadopago', Guard::auth([\App\Modules\Sistema\MercadoPagoController::class, 'form']));
     $r->post('/sistema/mercadopago', Guard::auth([\App\Modules\Sistema\MercadoPagoController::class, 'guardar']));
+    // Nombres del menú para todos los clientes o para uno (0.84.0, D-218; solo el Master en la principal).
+    $r->get('/sistema/menu-nombres', Guard::auth([\App\Modules\Sistema\NombresMenuController::class, 'form']));
+    $r->post('/sistema/menu-nombres', Guard::auth([\App\Modules\Sistema\NombresMenuController::class, 'guardar']));
     $r->post('/sistema/mail/quitar', Guard::auth([\App\Modules\Sistema\MailController::class, 'quitar']));
     // Instalación sin SSH: solo con instalar_token en config/local.php y sin ningún Master todavía.
     $r->get('/instalar', [\App\Modules\Sistema\InstalarController::class, 'form']);

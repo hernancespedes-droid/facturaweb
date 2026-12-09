@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\App;
 use App\Modules\Auth\Auth;
 use App\Modules\Tablas\Definiciones;
 
@@ -12,8 +13,25 @@ use App\Modules\Tablas\Definiciones;
  */
 final class Menu
 {
-    /** @return array<string,array{texto:string,ruta:string,permiso:?string,grupo:string}> */
+    /**
+     * Opciones con los nombres que ve este sitio (0.84.0, D-218): el propio del cliente, si no el «para todos» del master, si no el original.
+     * La ruta, el permiso y el grupo (la clave) no cambian nunca: solo el texto.
+     * @return array<string,array{texto:string,ruta:string,permiso:?string,grupo:string}>
+     */
     public static function opciones(): array
+    {
+        $o = self::originales();
+        $propios = self::nombres()['opciones'];
+        foreach ($propios as $k => $t) {
+            if (isset($o[$k])) {
+                $o[$k]['texto'] = $t;
+            }
+        }
+        return $o;
+    }
+
+    /** Las opciones con el nombre que trae el sistema. @return array<string,array{texto:string,ruta:string,permiso:?string,grupo:string}> */
+    public static function originales(): array
     {
         $o = [
             'clientes' => ['texto' => 'Clientes', 'ruta' => '/clientes', 'permiso' => 'clientes.ver', 'grupo' => 'Maestros'],
@@ -92,6 +110,7 @@ final class Menu
         $o['sistema'] = ['texto' => 'Sistema', 'ruta' => '/sistema', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['mail_salida'] = ['texto' => 'Mail de salida', 'ruta' => '/sistema/mail', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['mp_master'] = ['texto' => 'Mercado Pago', 'ruta' => '/sistema/mercadopago', 'permiso' => null, 'grupo' => 'Sistema'];
+        $o['menu_nombres'] = ['texto' => 'Nombres del menú', 'ruta' => '/sistema/menu-nombres', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['instancias'] = ['texto' => 'Instalaciones de clientes', 'ruta' => '/instancias', 'permiso' => null, 'grupo' => 'Sistema'];
         $o['ia'] = ['texto' => 'IA', 'ruta' => '/sistema/ia', 'permiso' => 'configuracion.administrar', 'grupo' => 'Sistema'];
         $o['soporte_bandeja'] = ['texto' => 'Tickets de soporte', 'ruta' => '/soporte/bandeja', 'permiso' => null, 'grupo' => 'Sistema'];
@@ -177,7 +196,7 @@ final class Menu
         'stock' => 'capas', 'stock_movimientos' => 'flechas', 'stock_existencias' => 'deposito', 'stock_ventas_sin_stock' => 'alerta',
         'stock_ajuste' => 'ajustes', 'stock_transferir' => 'flechas', 'stock_imagen' => 'camara', 'stock_depositos' => 'deposito',
         'usuarios' => 'usuarios', 'roles' => 'llave', 'configuracion' => 'ajustes', 'importar' => 'subir', 'agente' => 'sincronizar',
-        'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'ia' => 'chispa', 'mp_master' => 'billetera', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
+        'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'ia' => 'chispa', 'mp_master' => 'billetera', 'menu_nombres' => 'etiqueta', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
     ];
 
     /** SVG del ícono de una opción (o del de su grupo si no tiene propio). Es código fijo: se imprime sin escapar. */
@@ -195,6 +214,62 @@ final class Menu
     {
         return '<svg class="menu-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"'
             . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . (self::SVG[$nombre] ?? self::SVG['lista']) . '</svg>';
+    }
+
+    /** Nombre que ve este sitio para un grupo del menú (la clave del grupo sigue siendo la original: íconos, «Tablas»…). */
+    public static function nombreGrupo(string $grupo): string
+    {
+        return self::nombres()['grupos'][$grupo] ?? $grupo;
+    }
+
+    /** Archivo con los nombres «para todos los clientes» (lo graba Sistema → Nombres del menú del master; null = el de siempre). Para pruebas. */
+    public static ?string $archivoTodos = null;
+
+    /** @var array{opciones:array<string,string>,grupos:array<string,string>}|null */
+    private static ?array $nombres = null;
+
+    /** Para pruebas y después de guardar: vuelve a leer los nombres. */
+    public static function olvidarNombres(): void
+    {
+        self::$nombres = null;
+    }
+
+    public static function archivoTodos(): string
+    {
+        return self::$archivoTodos ?? App::root() . '/storage/instancias/_menu.php';
+    }
+
+    /**
+     * Nombres propios: los «para todos» (archivo compartido de la carpeta del código, leído sin la caché de OPcache: lo reescribe otra
+     * pantalla, D-210) y encima los del cliente (sección 'menu_nombres' de su config.php, que ya se lee fresca en cada pedido).
+     * @return array{opciones:array<string,string>,grupos:array<string,string>}
+     */
+    public static function nombres(): array
+    {
+        if (self::$nombres !== null) {
+            return self::$nombres;
+        }
+        $todos = [];
+        $f = self::archivoTodos();
+        if (is_file($f)) {
+            try {
+                $todos = (array) leer_php_fresco($f);
+            } catch (\Throwable $e) {
+                $todos = []; // un archivo roto no deja sin menú
+            }
+        }
+        $propios = (array) Config::get('menu_nombres', []);
+        $out = ['opciones' => [], 'grupos' => []];
+        foreach (['opciones', 'grupos'] as $parte) {
+            foreach ([(array) ($todos[$parte] ?? []), (array) ($propios[$parte] ?? [])] as $capa) {
+                foreach ($capa as $k => $t) {
+                    if (is_string($k) && is_string($t) && trim($t) !== '') {
+                        $out[$parte][$k] = $t;
+                    }
+                }
+            }
+        }
+        return self::$nombres = $out;
     }
 
     public static function texto(string $clave): string
@@ -229,7 +304,7 @@ final class Menu
         if ($clave === 'mp_master') {
             return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // la cuenta del sitio master (los clientes: en Instalaciones)
         }
-        if ($clave === 'mail_salida') {
+        if ($clave === 'mail_salida' || $clave === 'menu_nombres') {
             return Auth::esMaster() && \App\Modules\Instancias\InstanciasService::disponible(); // el mail del sitio master (los clientes: en Instalaciones)
         }
         if ($clave === 'ia' && \App\Modules\Instancias\InstanciasService::disponible()) {
