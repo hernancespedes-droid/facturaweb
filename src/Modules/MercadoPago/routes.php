@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Http\Router;
 use App\Modules\Auth\Guard;
+use App\Modules\MercadoPago\AsignarController as A;
 use App\Modules\MercadoPago\IngresosController as I;
 use App\Modules\MercadoPago\MercadoPagoController as C;
 
@@ -15,6 +16,16 @@ return function (Router $r): void {
     $r->get('/mercadopago/ingresos/novedades', Guard::permiso('mercadopago.ingresos', [I::class, 'novedades']));
     $r->post('/mercadopago/ingresos/vistos', Guard::permiso('mercadopago.ingresos', [I::class, 'vistos']));
     $r->post('/mercadopago/ingresos/simular', Guard::permiso('mercadopago.ingresos', [I::class, 'simular']));
+    // Cobros de Mercado Pago sin asignar (0.85.0): a qué cliente que debe corresponde cada ingreso; confirmar emite el recibo. Módulo mp_asignar.
+    $r->get('/mercadopago/asignar', Guard::permiso('mercadopago.asignar', [A::class, 'index']));
+    $r->get('/mercadopago/asignar/buscar-cliente', Guard::permiso('mercadopago.asignar', [A::class, 'buscarCliente']));
+    $r->get('/mercadopago/asignar/simulador', Guard::permiso('mercadopago.ingresos', [A::class, 'simulador']));
+    $r->post('/mercadopago/asignar/simulador', Guard::permiso('mercadopago.ingresos', [A::class, 'simularTransferencia']));
+    $r->post('/mercadopago/asignar/confirmar-altas', Guard::permiso('mercadopago.asignar', [A::class, 'confirmarAltas']));
+    $r->get('/mercadopago/asignar/{id}', Guard::permiso('mercadopago.asignar', [A::class, 'ver']));
+    $r->post('/mercadopago/asignar/{id}/confirmar', Guard::permiso('mercadopago.asignar', [A::class, 'confirmar']));
+    $r->post('/mercadopago/asignar/{id}/no-es', Guard::permiso('mercadopago.asignar', [A::class, 'noEs']));
+    $r->post('/mercadopago/asignar/{id}/deshacer', Guard::permiso('mercadopago.asignar', [A::class, 'deshacer']));
     $r->get('/mercadopago', Guard::permiso('mercadopago.cobrar', [C::class, 'index']));
     $r->post('/mercadopago/recibo', Guard::permiso('mercadopago.cobrar', [C::class, 'iniciarRecibo']));
     $r->post('/mercadopago/iniciar', Guard::permiso('mercadopago.cobrar', [C::class, 'iniciar']));

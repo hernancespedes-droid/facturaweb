@@ -27,6 +27,13 @@ $mpAvisos = null;
 if ($alDia && Menu::visible('mp_ingresos')) {
     try {
         $mpAvisos = (new \App\Modules\MercadoPago\IngresosService())->novedades((int) Auth::id());
+        // 0.85.0: después de «Simular ingreso» la pantalla vuelve con el ingreso ya contado; se arranca antes de él para que se anuncie (cartel y sonido)
+        $anunciar = \App\Core\Session::get('mp_anunciar');
+        if (is_int($anunciar)) {
+            \App\Core\Session::forget('mp_anunciar');
+            $mpAvisos['ultimo_id'] = min($mpAvisos['ultimo_id'], $anunciar);
+            $mpAvisos['anunciar'] = true;
+        }
     } catch (\PDOException) {
         $mpAvisos = null; // antes de migrar
     }
@@ -100,7 +107,7 @@ if ($alDia && Menu::visible('mp_ingresos')) {
             <?php endif; ?>
             <?php if ($mpAvisos !== null): ?>
                 <a class="mp-campana" href="<?= e(url('/mercadopago/ingresos')) ?>" title="Ingresos de Mercado Pago sin ver" aria-label="Ingresos de Mercado Pago: <?= (int) $mpAvisos['sin_ver'] ?> sin ver"
-                    data-mp-campana data-url="<?= e(url('/mercadopago/ingresos/novedades')) ?>" data-ultimo="<?= (int) $mpAvisos['ultimo_id'] ?>">
+                    data-mp-campana data-url="<?= e(url('/mercadopago/ingresos/novedades')) ?>" data-ultimo="<?= (int) $mpAvisos['ultimo_id'] ?>"<?= !empty($mpAvisos['anunciar']) ? ' data-anunciar' : '' ?>>
                     <span aria-hidden="true">🔔</span><b class="mp-campana-n" data-mp-n<?= $mpAvisos['sin_ver'] > 0 ? '' : ' hidden' ?>><?= $mpAvisos['sin_ver'] > 99 ? '99+' : (int) $mpAvisos['sin_ver'] ?></b>
                 </a>
             <?php endif; ?>
