@@ -6,7 +6,8 @@ declare(strict_types=1);
  *   php bin/demo-cobros-mp.php                 crea (o deja como al principio) los tres clientes de la demo con su deuda
  *   FACTURAWEB_HOST=demo.orgysis.site php bin/demo-cobros-mp.php   en una instalación de cliente
  *
- * Clientes 99701 JUAN MERCERIA (debe 30.000 + 70.000), 99702 ANA TEXTIL SRL (45.500, CUIT 27-22222222-3) y 99703 LUCAS MODAS (12.000).
+ * Clientes 99751 JUAN MERCERIA (debe 30.000 + 70.000), 99753 ANA TEXTIL SRL (45.500, CUIT 27-22222222-3) y 99754 LUCAS MODAS (12.000)
+ * (códigos sin el dígito 2: el recorrido general busca «E2E» y el listado también compara los números del texto con el código).
  * La deuda son presupuestos a cuenta corriente (PR: comprobante interno, nunca va a ARCA ni al IVA), así la demo no toca nada fiscal.
  * Correrlo otra vez deja todo como al principio: anula los recibos de esos clientes, borra los ingresos simulados y la memoria de pagadores.
  */
@@ -25,9 +26,9 @@ use App\Modules\MercadoPago\MercadoPago;
 App::boot();
 $pdo = Db::pdo();
 const CLIENTES = [
-    99701 => ['JUAN MERCERIA', null, [30000, 70000]],
-    99702 => ['ANA TEXTIL SRL', 27222222223, [45500]],
-    99703 => ['LUCAS MODAS', null, [12000]],
+    99751 => ['JUAN MERCERIA', null, [30000, 70000]],
+    99753 => ['ANA TEXTIL SRL', 27222222223, [45500]],
+    99754 => ['LUCAS MODAS', null, [12000]],
 ];
 $codigos = implode(',', array_keys(CLIENTES));
 

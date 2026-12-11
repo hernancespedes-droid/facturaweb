@@ -117,7 +117,7 @@ async function transferir(cel, pagador, doc, monto, concepto) {
     ok(await page.locator('[data-mp-bandeja-vacia]').count() === 1, '«No es cobranza» lo saca de la bandeja');
 
     // La cuenta de Juan quedó en cero
-    await page.goto(BASE + '/cuenta-corriente?cliente=99701');
+    await page.goto(BASE + '/cuenta-corriente?cliente=99751');
     ok(/Saldo[\s\S]{0,80}\$\s*0(,00)?\b/.test(await page.textContent('body')) || !(await page.textContent('body')).includes('100.000'), 'la deuda de Juan bajó a cero');
 
     // «Simular ingreso» de la pantalla de ingresos: vuelve y lo anuncia (antes no sonaba)
