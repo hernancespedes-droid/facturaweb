@@ -52,6 +52,14 @@ centro del concepto (`conceptos_gasto.centro_id`), origen E caja / T banco / M M
 `LEFT JOIN proveedores` y `ComprasService::SQL_NOMBRE`** (salvo las fiscales, que excluyen GS). Sugerencias en `public/assets/gasto-rapido.js` (reglas + `recordados()`, no IA). **Todo lo que use IA se activa solo con
 lecturas de IA contratadas (`Ia::disponible()`); si no, se muestra como invitación** (regla de Hernán). e2e: `e2e/gasto-rapido.js`.
 
+## Cobros de Mercado Pago a deudores (0.85.0)
+
+Cuenta corriente → «Cobros de Mercado Pago sin asignar» (`/mercadopago/asignar`, `mercadopago.asignar`, módulo `mp_asignar`, D-219…D-223): `MercadoPago\Asignador` (lógica pura: memoria de pagadores, CUIT/DNI, nombre,
+montos exactos y combinaciones → confianza A/M/B), `AsignarService` (`bandeja` = `mp_ingresos` aprobados sin `mp_asignaciones` A/I y que no son `mp_cobros`; `confirmar` emite el recibo con `cobroMercadoPago` y forma MP,
+aprende en `mp_pagadores`; `deshacer` anula el recibo; `asignarSolas` con `mercadopago.asignar_solo`). Simulador de transferencias `/mercadopago/asignar/simulador` (solo simulado) y `bin/demo-cobros-mp.php`
+(guion en `docs/demo-cobros-mercadopago.md`). **Sonido de avisos:** `mp-ingresos.js` usa un solo `AudioContext` que se habilita con el primer toque (`MpIngresos.probar`, `.sonados`, `.intervalo`);
+una pantalla que espera plata no debe recargarse (las acciones de la bandeja van por fetch). e2e: `e2e/mp-asignar.js`.
+
 ## Ítems del comprobante: renglón de carga + grilla (0.82.0)
 
 `views/comprobantes/form.php`: renglón de carga `[data-carga]` (campos `carga[…]`, no viajan) y grilla `[data-items]` con una fila por ítem (`views/comprobantes/_item.php`, también la plantilla de JS):

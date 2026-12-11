@@ -1887,3 +1887,17 @@ form.en-linea { display: inline; margin: 0; }
   .gr-chips-grandes { grid-template-columns: 1fr 1fr; }
   .gr-enviar .btn { width: 100%; }
 }
+
+/* Cobros de Mercado Pago sin asignar (0.85.0) */
+.mp-campana.mp-sin-sonido { border-color: var(--warn); }
+.mp-campana.mp-sin-sonido::after { content: '🔇'; font-size: 11px; margin-left: 2px; }
+.mp-sim-qr { margin-bottom: 14px; }
+.mp-sim-qr summary { cursor: pointer; }
+.mp-sim-qr-cuerpo { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 10px; }
+.mp-sim-qr-cuerpo svg { width: 180px; height: 180px; background: #fff; border-radius: 8px; }
+[data-mp-tabla] .acciones-fila { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+[data-mp-tabla] .acciones-fila form { margin: 0; }
+[data-mp-tabla] tr.mp-fila-nueva { animation: mp-fila-nueva 2.5s ease-out; }
+@keyframes mp-fila-nueva { from { background: color-mix(in srgb, var(--brand) 22%, transparent); } to { background: transparent; } }
+.mp-simulador { max-width: 520px; }
+.mp-simulador input { font-size: 18px; }

@@ -373,3 +373,8 @@ corregir cantidad/precio o borrar desde la grilla, total fijo y lista compacta e
 Compras → Gasto rápido (`/compras/gasto`, `compras.cargar`): sueldos, alquiler, servicios sin proveedor ni comprobante (GS con `proveedor_id` NULL y «a quién» libre), concepto con centro propio,
 origen caja/banco/Mercado Pago/otro, gastos fijos mensuales sugeridos (`gastos_fijos`), tono de asistente con reglas y memoria (no IA). **Regla de Hernán: todo lo que use IA se activa solo
 con lecturas de IA contratadas; si no, se muestra como invitación.** D-214…D-217, migración 0060, nota `docs/entregas/0.83.0-gasto-rapido.md`.
+
+## Cobros de Mercado Pago a deudores (0.85.0, 11/12/2026)
+Pedido para el cliente «botones»: terceros transfieren a su Mercado Pago para saldar la deuda de un cliente. Bandeja «Cobros de Mercado Pago sin asignar» (módulo `mp_asignar`): propone el deudor
+por memoria de pagadores (el pagador es un tercero), CUIT, nombre y montos exactos; confirmar emite el recibo con «MERCADO PAGO». Sin IA; la IA para los de confianza baja es la entrega 2
+(solo con lecturas). Se arregló el sonido de los avisos (no sonaba en las pruebas). Demo en tres niveles y guion: `docs/demo-cobros-mercadopago.md`. D-219…D-223, migración 0061.

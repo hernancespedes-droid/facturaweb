@@ -1,0 +1,276 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests;
+
+use App\Core\Config;
+use App\Core\Db;
+use App\Modules\Configuracion\Configuracion;
+use App\Modules\MercadoPago\Asignador;
+use App\Modules\MercadoPago\AsignarService;
+use App\Modules\MercadoPago\IngresosService;
+use App\Modules\MercadoPago\MercadoPago;
+
+/**
+ * Cobros de Mercado Pago sin asignar (0.85.0, D-219…D-223): un tercero transfiere a la cuenta de Mercado Pago para saldar la deuda de un cliente;
+ * la bandeja propone el cliente (memoria de pagadores, montos, nombre y CUIT) y al confirmar se emite el recibo y baja la deuda.
+ */
+final class MpAsignarTest extends ComprobantesTestCase
+{
+    private const JUAN = 990010;
+    private const ANA = 990011;
+    private AsignarService $asig;
+    private IngresosService $ing;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Config::set('mp', ['modo' => 'simulado']);
+        $this->limpiar();
+        Db::pdo()->exec("INSERT INTO clientes (codigo, razon_social, domicilio, localidad, iva, cuit, forma_pago, vendedor) VALUES
+            (990010, 'JUAN MERCERIA', 'CALLE 10', 'MORENO', 3, NULL, 2, NULL),
+            (990011, 'ANA TEXTIL SRL', 'CALLE 11', 'MORENO', 7, 27222222223, 2, NULL)");
+        $this->asig = new AsignarService();
+        $this->ing = new IngresosService();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->limpiar();
+        Config::set('mp', ['modo' => 'apagado']);
+        parent::tearDown();
+    }
+
+    private function limpiar(): void
+    {
+        $pdo = Db::pdo();
+        foreach (['mp_ingresos', 'mp_ingresos_vistos', 'mp_cobros', 'mp_asignaciones', 'mp_pagadores'] as $t) {
+            $pdo->exec("DELETE FROM {$t}");
+        }
+        $pdo->exec("UPDATE configuracion SET valor = '0' WHERE clave = 'mercadopago.asignar_solo'");
+        Configuracion::reset();
+    }
+
+    /** Factura B a cuenta corriente por $importe (precio final). @return int ctact.fe_clave */
+    private function factura(int $cliente, float $importe): int
+    {
+        $fc = $this->emitir($this->pedido(['cliente' => (string) $cliente,
+            'items' => [['articulo' => '', 'descripcion' => 'Mercadería', 'cantidad' => '1', 'precio' => number_format($importe, 2, ',', ''), 'alicuota' => '21']]]));
+        return (int) $this->fila('SELECT fe_clave FROM ctact WHERE subdiario_id = ?', [$fc['id']])['fe_clave'];
+    }
+
+    private function transferencia(float $monto, string $pagador, string $concepto = '', string $doc = ''): int
+    {
+        $id = $this->ing->simular($monto, $pagador, $concepto, '', $doc, 'bank_transfer');
+        $this->assertNotNull($id, 'se registra el ingreso simulado');
+        return (int) $id;
+    }
+
+    /** @return array<string,mixed> la fila de la bandeja de ese ingreso */
+    private function enBandeja(int $id): array
+    {
+        foreach ((new AsignarService())->bandeja() as $x) {
+            if ((int) $x['id'] === $id) {
+                return $x;
+            }
+        }
+        return [];
+    }
+
+    private function saldo(int $ctact): float
+    {
+        return (float) $this->fila('SELECT saldo FROM ctact WHERE fe_clave = ?', [$ctact])['saldo'];
+    }
+
+    // ---------------------------------------------------------------- lógica pura
+
+    public function testLaConfianzaSaleDeLaMemoriaDelMontoYDelDocumento(): void
+    {
+        $clientes = [
+            1 => ['codigo' => 1, 'razon_social' => 'JUAN MERCERIA', 'cuit' => '', 'facturas' => [['id' => 10, 'saldo' => 30000, 'fecha' => '2026-12-01'], ['id' => 11, 'saldo' => 70000, 'fecha' => '2026-12-02']]],
+            2 => ['codigo' => 2, 'razon_social' => 'ANA TEXTIL SRL', 'cuit' => '27222222223', 'facturas' => [['id' => 20, 'saldo' => 45500, 'fecha' => '2026-12-01']]],
+            3 => ['codigo' => 3, 'razon_social' => 'LUCAS MODAS', 'cuit' => '', 'facturas' => [['id' => 30, 'saldo' => 12000, 'fecha' => '2026-12-01']]],
+        ];
+        // monto que cierra justo en un solo cliente: media, cancela esa factura
+        $p = Asignador::proponer(['monto' => 30000, 'pagador' => 'Pedro Gómez', 'descripcion' => 'cuenta Juan'], [], $clientes);
+        $this->assertSame([1, Asignador::MEDIA, [10 => 30000.0], 0.0], [$p['cliente'], $p['confianza'], $p['imputar'], $p['anticipo']]);
+        // el mismo pagador ya pagó por Juan y el monto cierra la otra factura: alta
+        $p = Asignador::proponer(['monto' => 70000, 'pagador' => 'Pedro Gómez'], [1 => 1], $clientes);
+        $this->assertSame([1, Asignador::ALTA, [11 => 70000.0]], [$p['cliente'], $p['confianza'], $p['imputar']]);
+        // el CUIT del pagador es el del cliente: alta aunque el monto no cierre (a cuenta, por antigüedad)
+        $p = Asignador::proponer(['monto' => 1000, 'pagador' => 'Ana', 'pagador_doc' => 'CUIT 27-22222222-3'], [], $clientes);
+        $this->assertSame([2, Asignador::ALTA, [20 => 1000.0]], [$p['cliente'], $p['confianza'], $p['imputar']]);
+        // el DNI está dentro del CUIT
+        $p = Asignador::proponer(['monto' => 1000, 'pagador' => 'X', 'pagador_doc' => 'DNI 22222222'], [], $clientes);
+        $this->assertSame(2, $p['cliente']);
+        // nada coincide: baja, sin cliente, con candidatos que deben más que el monto
+        $p = Asignador::proponer(['monto' => 8000, 'pagador' => 'Carlos Díaz'], [], $clientes);
+        $this->assertSame([null, Asignador::BAJA, 8000.0], [$p['cliente'], $p['confianza'], $p['anticipo']]);
+        $this->assertCount(3, $p['candidatos']);
+    }
+
+    public function testCombinacionesYReparto(): void
+    {
+        $f = [['id' => 1, 'saldo' => 100, 'fecha' => '2026-01-01'], ['id' => 2, 'saldo' => 250.5, 'fecha' => '2026-01-02'], ['id' => 3, 'saldo' => 40, 'fecha' => '2026-01-03'],
+            ['id' => 4, 'saldo' => 60, 'fecha' => '2026-01-04']];
+        $this->assertSame([1 => 10000, 3 => 4000], Asignador::combinacion($f, 14000));
+        $this->assertSame([1 => 10000, 3 => 4000, 4 => 6000], Asignador::combinacion($f, 20000), "tres facturas");
+        $this->assertNull(Asignador::combinacion($f, 12345));
+        $this->assertSame([1 => 10000, 2 => 5000], Asignador::porAntiguedad($f, 15000));
+        $this->assertSame('D:20123456789', Asignador::clavePagador('Pedro', 'CUIT 20-12345678-9'));
+        $this->assertSame('N:pedro gomez', Asignador::clavePagador('Pedro Gómez', ''));
+        $this->assertSame('', Asignador::clavePagador('', ''));
+        $c = ['codigo' => 1, 'razon_social' => 'JUAN', 'facturas' => $f];
+        $p = Asignador::proponer(['monto' => 140], [], [1 => $c]);
+        $this->assertSame([1 => 100.0, 3 => 40.0], $p['imputar'], 'la combinación más vieja que suma justo');
+    }
+
+    // ---------------------------------------------------------------- servicio
+
+    public function testConfirmarEmiteElReciboBajaLaDeudaYAprendeAlPagador(): void
+    {
+        $f1 = $this->factura(self::JUAN, 30000);
+        $f2 = $this->factura(self::JUAN, 70000);
+        $this->factura(self::ANA, 45500);
+        $id = $this->transferencia(30000, 'Pedro Gómez', 'cuenta Juan', 'CUIT 20-12345678-9');
+        $x = $this->enBandeja($id);
+        $this->assertSame([self::JUAN, Asignador::MEDIA], [$x['propuesta']['cliente'], $x['propuesta']['confianza']]);
+
+        $r = $this->asig->confirmar($id, self::JUAN, null, 0, Asignador::MEDIA);
+        $this->assertTrue($r['ok'], json_encode($r));
+        $this->assertSame([0.0, 70000.0], [$this->saldo($f1), $this->saldo($f2)]);
+        $rc = $this->fila('SELECT * FROM cobra WHERE id = ?', [$r['recibo_id']]);
+        $this->assertSame([self::JUAN, '30000.00'], [(int) $rc['cliente'], (string) $rc['neto']]);
+        $this->assertStringContainsString('pagó Pedro Gómez', (string) $rc['observaciones']);
+        $caja = $this->fila('SELECT p_fpago, p_importe FROM caja WHERE cobra_id = ?', [$r['recibo_id']]);
+        $this->assertSame(['MP', '30000.00'], [$caja['p_fpago'], (string) $caja['p_importe']], 'entra a la caja como Mercado Pago');
+        $this->assertSame([], $this->enBandeja($id), 'sale de la bandeja');
+        $this->assertSame([self::JUAN => 1], $this->asig->memoria('Pedro Gómez', 'CUIT 20-12345678-9'));
+
+        // la segunda vez ya sabe que Pedro paga por Juan: confianza alta y cierra la otra factura
+        $id2 = $this->transferencia(70000, 'Pedro Gómez', '', 'CUIT 20-12345678-9');
+        $p = $this->enBandeja($id2)['propuesta'];
+        $this->assertSame([self::JUAN, Asignador::ALTA, [$f2 => 70000.0]], [$p['cliente'], $p['confianza'], $p['imputar']]);
+
+        // confirmar dos veces el mismo no emite dos recibos
+        $this->assertTrue($this->asig->confirmar($id2, self::JUAN, null, 0)['ok']);
+        $otra = $this->asig->confirmar($id2, self::JUAN, null, 0);
+        $this->assertFalse($otra['ok']);
+        $this->assertSame(2, (int) Db::pdo()->query('SELECT COUNT(*) FROM cobra')->fetchColumn());
+    }
+
+    public function testLoQueSobraQuedaACuentaYNoSeCancelaMasDeLoQueEntro(): void
+    {
+        $f1 = $this->factura(self::JUAN, 30000);
+        $id = $this->transferencia(35000, 'Pedro Gómez');
+        $mal = $this->asig->confirmar($id, self::JUAN, [$f1 => '40000'], 0);
+        $this->assertFalse($mal['ok']);
+        $r = $this->asig->confirmar($id, self::JUAN, null, 0);
+        $this->assertTrue($r['ok'], json_encode($r));
+        $this->assertSame(0.0, $this->saldo($f1));
+        $rc = $this->fila("SELECT saldo FROM ctact WHERE cobra_id = ? AND tipo = 'RC'", [$r['recibo_id']]);
+        $this->assertSame('5000.00', (string) $rc['saldo'], 'los 5.000 de más quedan como anticipo del cliente');
+    }
+
+    public function testDeshacerAnulaElReciboYVuelveALaBandeja(): void
+    {
+        $f1 = $this->factura(self::JUAN, 30000);
+        $id = $this->transferencia(30000, 'Pedro Gómez');
+        $r = $this->asig->confirmar($id, self::JUAN, null, 0);
+        $this->assertTrue($r['ok']);
+        $d = $this->asig->deshacer($id, 0);
+        $this->assertTrue($d['ok'], json_encode($d));
+        $this->assertSame(30000.0, $this->saldo($f1), 'la deuda vuelve');
+        $this->assertSame('A', (string) $this->fila('SELECT estado FROM cobra WHERE id = ?', [$r['recibo_id']])['estado'], 'el recibo queda anulado');
+        $this->assertSame([], $this->asig->memoria('Pedro Gómez', ''), 'el pagador se olvida');
+        $this->assertTrue($this->enBandeja($id) !== [], 'vuelve a la bandeja');
+        // y se puede volver a asignar (otra clave de operación: un recibo nuevo)
+        $r2 = $this->asig->confirmar($id, self::JUAN, null, 0);
+        $this->assertTrue($r2['ok'], json_encode($r2));
+        $this->assertTrue($r2['recibo_id'] !== $r['recibo_id']);
+        $this->assertSame(0.0, $this->saldo($f1));
+    }
+
+    public function testNoEsCobranzaYLasVentasDeLaWebNoEntranALaBandeja(): void
+    {
+        $id = $this->transferencia(500, 'Alguien');
+        $this->assertTrue($this->asig->noEsCobranza($id, 0)['ok']);
+        $this->assertSame([], $this->enBandeja($id));
+        $this->assertFalse($this->asig->confirmar($id, self::JUAN, null, 0)['ok']);
+        $this->assertTrue($this->asig->deshacer($id, 0)['ok']);
+        $this->assertTrue($this->enBandeja($id) !== []);
+
+        // un ingreso que es un cobro de la web (mp_cobros) no aparece
+        Db::pdo()->exec("INSERT INTO mp_cobros (token, estado, modo, importe, descripcion, datos, usuario_id, creado_en, vence_en)
+            VALUES ('tokwebasignar0000000000000000000', 'emitido', 'S', 100, 'venta', '{}', 1, NOW(), NOW())");
+        $web = $this->ing->simular(100, 'Cliente web', '', 'tokwebasignar0000000000000000000');
+        $this->assertSame([], $this->enBandeja((int) $web));
+        $this->assertSame(1, $this->asig->pendientes());
+    }
+
+    public function testAsignarSolasSoloConLaConfiguracionYSoloLasAltas(): void
+    {
+        $this->factura(self::JUAN, 30000);
+        $this->factura(self::ANA, 45500);
+        $alta = $this->transferencia(45500, 'Ana', '', 'CUIT 27-22222222-3');
+        $media = $this->transferencia(30000, 'Pedro Gómez');
+        $this->assertSame(0, $this->asig->asignarSolas(0), 'apagado por omisión (D-220)');
+        Db::pdo()->exec("UPDATE configuracion SET valor = '1' WHERE clave = 'mercadopago.asignar_solo'");
+        Configuracion::reset();
+        $this->assertSame(1, $this->asig->asignarSolas(0));
+        $this->assertSame([], $this->enBandeja($alta));
+        $this->assertTrue($this->enBandeja($media) !== []);
+        $this->assertSame(1, (int) $this->fila('SELECT automatica FROM mp_asignaciones WHERE ingreso_id = ?', [$alta])['automatica']);
+    }
+
+    // ---------------------------------------------------------------- pantallas y permisos
+
+    public function testPermisosPantallasYSimulador(): void
+    {
+        $admin = $this->crearUsuario('t_mpa_admin', 'admin');
+        $oper = $this->crearUsuario('t_mpa_oper', 'operador');
+        $this->factura(self::JUAN, 30000);
+        $id = $this->transferencia(30000, 'Pedro Gómez', 'cuenta Juan');
+
+        $this->loginComo($oper);
+        $this->assertSame(403, $this->get('/mercadopago/asignar')->status, 'sin mercadopago.asignar no entra');
+        $this->assertSame(403, $this->post('/mercadopago/asignar/' . $id . '/confirmar', ['cliente' => (string) self::JUAN])->status);
+
+        $this->loginComo($admin);
+        $res = $this->get('/mercadopago/asignar');
+        $this->assertSame(200, $res->status);
+        $this->assertStringContainsString('JUAN MERCERIA', $res->body);
+        $this->assertStringContainsString('Simulador de transferencias', $res->body);
+        $this->assertStringContainsString('data-mp-fila="' . $id . '"', $this->get('/mercadopago/asignar', ['parcial' => '1'])->body);
+        $ver = $this->get('/mercadopago/asignar/' . $id);
+        $this->assertSame(200, $ver->status);
+        $this->assertStringContainsString('data-mp-imputar', $ver->body);
+
+        $res = $this->post('/mercadopago/asignar/' . $id . '/confirmar', ['cliente' => (string) self::JUAN, 'confianza' => 'M']);
+        $this->assertRedirect('/mercadopago/asignar', $res);
+        $this->assertSame('A', (string) $this->fila('SELECT estado FROM mp_asignaciones WHERE ingreso_id = ?', [$id])['estado']);
+
+        // simulador de transferencias: registra el ingreso con documento y medio transferencia
+        $this->assertSame(200, $this->get('/mercadopago/asignar/simulador')->status);
+        $this->post('/mercadopago/asignar/simulador', ['pagador' => 'María López', 'doc' => '20-12345678-9', 'monto' => '45.500,00', 'concepto' => 'Ana']);
+        $m = $this->fila("SELECT * FROM mp_ingresos WHERE pagador = 'María López'");
+        $this->assertSame(['45500.00', 'bank_transfer', 'CUIT 20123456789', 'Ana', 'S'], [(string) $m['monto'], $m['medio'], $m['pagador_doc'], $m['descripcion'], $m['modo']]);
+
+        // en producción el simulador no existe
+        Config::set('mp', ['modo' => 'produccion']);
+        $this->assertSame(404, $this->get('/mercadopago/asignar/simulador')->status);
+        Config::set('mp', ['modo' => 'simulado']);
+    }
+
+    public function testSimularIngresoVuelveYLoAnunciaConSonido(): void
+    {
+        $admin = $this->crearUsuario('t_mpa_admin2', 'admin');
+        $this->loginComo($admin);
+        $this->transferencia(10, 'Viejo');
+        $this->post('/mercadopago/ingresos/simular', ['monto' => '1.500', 'pagador' => 'Nuevo']);
+        $nuevo = (int) $this->fila("SELECT id FROM mp_ingresos WHERE pagador = 'Nuevo'")['id'];
+        $body = $this->get('/mercadopago/ingresos')->body;
+        $this->assertStringContainsString('data-ultimo="' . ($nuevo - 1) . '" data-anunciar', $body, 'la campanita arranca antes del simulado para anunciarlo');
+        $this->assertStringNotContainsString('data-anunciar', $this->get('/mercadopago/ingresos')->body, 'una sola vez');
+    }
+}
