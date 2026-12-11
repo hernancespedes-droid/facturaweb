@@ -171,7 +171,7 @@ async function transferir(cel, pagador, doc, monto, concepto) {
     ok(errores.length === 0, 'celular sin errores de JavaScript' + (errores.length ? ': ' + errores.join(' | ') : ''));
   } finally {
     await browser.close();
-    execFileSync('php', [path.join(ROOT, 'bin/demo-cobros-mp.php')], { stdio: 'ignore' }); // deja la demo como al principio
+    execFileSync('php', [path.join(ROOT, 'bin/demo-cobros-mp.php'), '--limpiar'], { stdio: 'ignore' }); // los clientes de la demo quedan inactivos (el kiosco elige un consumidor final)
     execFileSync('php', [path.join(ROOT, 'tests/fixtures/e2e_mp_recibo.php'), '--limpiar'], { stdio: 'inherit' });
     execFileSync('php', [path.join(ROOT, 'tests/fixtures/e2e_usuarios.php'), '--limpiar'], { stdio: 'inherit' });
     try { process.kill(-server.pid); } catch (e) { /* el servidor ya terminó */ }

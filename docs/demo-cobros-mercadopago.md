@@ -16,7 +16,7 @@ demo (modo producción) y la notificación en `https://demo.orgysis.site/api/v1/
 ## Antes de la reunión (10 minutos)
 
 1. En la demo: módulo «Cobros de Mercado Pago a deudores» prendido, Mercado Pago en modo simulado.
-2. `FACTURAWEB_HOST=demo.orgysis.site php bin/demo-cobros-mp.php`: JUAN MERCERIA debe $ 100.000 (30.000 + 70.000), ANA TEXTIL SRL $ 45.500 (CUIT 27-22222222-3),
+2. `FACTURAWEB_HOST=demo.orgysis.site php bin/demo-cobros-mp.php`: JUAN MERCERIA debe $ 100.000 (30.000 + 70.000), ANA TEXTIL SRL $ 45.500 (CUIT 30-71111115-4),
    LUCAS MODAS $ 12.000. Correrlo otra vez deja todo como al principio (anula los recibos, borra los ingresos simulados y la memoria).
 3. En la compu que mira el cliente: Cuenta corriente → Cobros de Mercado Pago sin asignar, volumen alto, **tocar «Probar sonido»** y dejar esa pestaña al frente.
 4. En el celular: escanear el código de «Para mostrarlo» (o abrir `/mercadopago/asignar/simulador`) e ingresar con el mismo usuario.
@@ -32,6 +32,9 @@ demo (modo producción) y la notificación en `https://demo.orgysis.site/api/v1/
 7. **La IA (0.86.0)**, si la demo tiene lecturas de IA (o el servidor con `IA_MODO=simulado`): celular «Rosa Ibáñez, $ 5.000, lo de la semana» → confianza baja →
    «✨ Preguntarle a la IA» → propone el cliente y dice por qué → «Confirmar lo de la IA». Sin lecturas, mostrar la invitación «Con IA incluida»: es lo que se vende aparte.
 8. Cierre: cuenta de Juan en cero, recibos del día y la caja con los cobros de Mercado Pago.
+
+Después de la reunión: `php bin/demo-cobros-mp.php --limpiar` (con el mismo `FACTURAWEB_HOST=`) anula lo cobrado y deja inactivos los clientes de la demo,
+para que no aparezcan en el kiosco ni en los buscadores. Correrlo sin `--limpiar` los vuelve a activar.
 
 **Si no suena:** el cartel y la campanita igual aparecen. La campanita muestra 🔇 cuando un aviso quiso sonar y el navegador no lo dejó: tocar la pantalla o «Probar sonido».
 Después de entrar a «Elegir cliente» y volver, tocar la pantalla una vez (el navegador vuelve a pedir un toque en cada página nueva).
