@@ -54,8 +54,11 @@ final class AsignarService
             WHERE i.estado = 'approved' AND i.moneda = 'ARS' AND c.id IS NULL AND (a.ingreso_id IS NULL OR a.estado = 'D')
             ORDER BY i.fecha DESC, i.id DESC LIMIT " . max(1, $limite));
         $out = [];
-        foreach ($st->fetchAll() as $x) {
+        $filas = $st->fetchAll();
+        $ia = $this->propuestasIa(array_map(static fn ($x) => (int) $x['id'], $filas));
+        foreach ($filas as $x) {
             $x['propuesta'] = $this->proponer($x);
+            $x['ia'] = $ia[(int) $x['id']] ?? null;
             $out[] = $x;
         }
         return $out;
@@ -316,6 +319,96 @@ final class AsignarService
         $this->pdo->prepare("UPDATE mp_asignaciones SET intentos = intentos + IF(estado = 'A', 1, 0), estado = 'D', cliente = NULL, cobra_id = NULL, usuario_id = ?, actualizado_en = NOW()
             WHERE ingreso_id = ?")->execute([$usuarioId > 0 ? $usuarioId : null, $ingresoId]);
         return ['ok' => true];
+    }
+
+    // ---------------------------------------------------------------- IA (0.86.0, D-224…D-227)
+
+    /**
+     * Las propuestas de la IA ya pedidas (no se vuelve a gastar al recargar), con el nombre del cliente.
+     * @param int[] $ids @return array<int,array{cliente:?int,nombre:string,confianza:string,motivo:string,imputar:array<int,float>,anticipo:float,creado_en:string}>
+     */
+    public function propuestasIa(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $st = $this->pdo->prepare('SELECT p.*, i.monto, c.razon_social FROM mp_ia_propuestas p JOIN mp_ingresos i ON i.id = p.ingreso_id LEFT JOIN clientes c ON c.codigo = p.cliente
+            WHERE p.ingreso_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+        $st->execute(array_values($ids));
+        $out = [];
+        foreach ($st->fetchAll() as $f) {
+            $imp = [];
+            foreach ((array) json_decode((string) ($f['imputar'] ?? ''), true) as $k => $v) {
+                $imp[(int) $k] = (float) $v;
+            }
+            $out[(int) $f['ingreso_id']] = ['cliente' => $f['cliente'] !== null ? (int) $f['cliente'] : null, 'nombre' => (string) ($f['razon_social'] ?? ''),
+                'confianza' => (string) $f['confianza'], 'motivo' => (string) $f['motivo'], 'imputar' => $imp,
+                'anticipo' => round((float) $f['monto'] - array_sum($imp), 2), 'creado_en' => (string) $f['creado_en']];
+        }
+        return $out;
+    }
+
+    /** @return array<int,array<string,mixed>> los últimos cobros asignados (pagador → cliente), para que la IA vea cómo paga la gente de cada cliente */
+    public function historial(int $limite = AsignadorIa::MAX_HISTORIAL): array
+    {
+        return $this->pdo->query("SELECT i.pagador, i.pagador_doc, i.descripcion, i.monto, a.cliente, COALESCE(c.razon_social, '') AS razon_social
+            FROM mp_asignaciones a JOIN mp_ingresos i ON i.id = a.ingreso_id LEFT JOIN clientes c ON c.codigo = a.cliente
+            WHERE a.estado = 'A' AND a.cliente IS NOT NULL ORDER BY a.actualizado_en DESC, a.ingreso_id DESC LIMIT " . max(1, $limite))->fetchAll();
+    }
+
+    /**
+     * «Preguntarle a la IA» por un cobro de la bandeja (D-224): gasta una lectura y guarda la propuesta, que se confirma a mano.
+     * @return array{ok:bool,error?:string,sin_credito?:bool,propuesta?:array<string,mixed>}
+     */
+    public function preguntarIa(int $ingresoId, int $usuarioId): array
+    {
+        $x = $this->ingreso($ingresoId);
+        if ($x === null || in_array($x['asignacion'], ['A', 'I'], true) || $x['cobro_web'] !== null || $x['estado'] !== 'approved') {
+            return ['ok' => false, 'error' => 'Este cobro ya no está en la bandeja.'];
+        }
+        if (!\App\Core\Ia::disponible()) {
+            return ['ok' => false, 'sin_credito' => true, 'error' => 'La IA no está activada en esta instalación: se activa con las lecturas de IA de tu plan.'];
+        }
+        $memoria = $this->memoria((string) $x['pagador'], (string) $x['pagador_doc']);
+        $clientes = $this->clientes(array_keys($memoria), (string) $x['pagador_doc'] . ' ' . (string) $x['descripcion']);
+        $reglas = Asignador::proponer($x, $memoria, $clientes);
+        try {
+            $p = AsignadorIa::preguntar($x, $reglas, $memoria, $clientes, $this->historial());
+        } catch (\App\Core\IaSinCredito $e) {
+            return ['ok' => false, 'sin_credito' => true, 'error' => $e->getMessage()];
+        } catch (\RuntimeException $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+        $this->pdo->prepare('INSERT INTO mp_ia_propuestas (ingreso_id, cliente, confianza, imputar, motivo, lecturas, usuario_id, creado_en) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+            ON DUPLICATE KEY UPDATE cliente = VALUES(cliente), confianza = VALUES(confianza), imputar = VALUES(imputar), motivo = VALUES(motivo),
+                lecturas = lecturas + VALUES(lecturas), usuario_id = VALUES(usuario_id), creado_en = NOW()')
+            ->execute([$ingresoId, $p['cliente'], $p['confianza'], json_encode($p['imputar']), $p['motivo'], $p['lecturas'], $usuarioId > 0 ? $usuarioId : null]);
+        return ['ok' => true, 'propuesta' => $p];
+    }
+
+    /**
+     * Pregunta a la IA por los cobros de confianza baja que todavía no tienen respuesta, hasta AsignadorIa::TOPE_TODAS por toque. Se corta sin lecturas.
+     * @return array{preguntadas:int,con_cliente:int,error:string}
+     */
+    public function preguntarIaTodas(int $usuarioId): array
+    {
+        $n = 0;
+        $con = 0;
+        foreach ($this->bandeja() as $x) {
+            if ($n >= AsignadorIa::TOPE_TODAS) {
+                break;
+            }
+            if ($x['propuesta']['confianza'] !== Asignador::BAJA || $x['ia'] !== null) {
+                continue;
+            }
+            $r = $this->preguntarIa((int) $x['id'], $usuarioId);
+            if (!$r['ok']) {
+                return ['preguntadas' => $n, 'con_cliente' => $con, 'error' => (string) ($r['error'] ?? '')];
+            }
+            $n++;
+            $con += $r['propuesta']['cliente'] !== null ? 1 : 0;
+        }
+        return ['preguntadas' => $n, 'con_cliente' => $con, 'error' => ''];
     }
 
     /** Cuántos esperan en la bandeja (para la campanita y el tablero). */

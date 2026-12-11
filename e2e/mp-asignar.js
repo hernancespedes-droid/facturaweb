@@ -9,6 +9,9 @@ const path = require('path');
 
 const PORT = process.env.E2E_MP_ASIGNAR_PORT || '8097';
 const BASE = 'http://127.0.0.1:' + PORT;
+// la parte con IA (0.86.0) usa otro servidor con IA_MODO=simulado sobre la misma base: sin IA la bandeja muestra la invitación
+const PORT_IA = process.env.E2E_MP_ASIGNAR_IA_PORT || '8098';
+const BASE_IA = 'http://127.0.0.1:' + PORT_IA;
 const ROOT = path.resolve(__dirname, '..');
 const CLAVE = 'E2e-Prueba-2026';
 const CAPTURAS = process.env.E2E_CAPTURAS || '';
@@ -44,7 +47,10 @@ async function transferir(cel, pagador, doc, monto, concepto) {
 
 (async () => {
   const server = spawn('bash', [path.join(ROOT, 'bin/dev-server.sh')], { stdio: 'ignore', detached: true, env: { ...process.env, PORT } });
-  for (let i = 0; i < 40; i++) { try { if ((await fetch(BASE + '/salud')).ok) break; } catch (e) {} await new Promise(r => setTimeout(r, 250)); }
+  const serverIa = spawn('bash', [path.join(ROOT, 'bin/dev-server.sh')], { stdio: 'ignore', detached: true, env: { ...process.env, PORT: PORT_IA, IA_MODO: 'simulado' } });
+  for (const b of [BASE, BASE_IA]) {
+    for (let i = 0; i < 40; i++) { try { if ((await fetch(b + '/salud')).ok) break; } catch (e) {} await new Promise(r => setTimeout(r, 250)); }
+  }
   execFileSync('php', [path.join(ROOT, 'tests/fixtures/e2e_usuarios.php'), CLAVE], { stdio: 'inherit' });
   execFileSync('php', [path.join(ROOT, 'tests/fixtures/e2e_mp_recibo.php')], { stdio: 'inherit' }); // Mercado Pago simulado (guarda la configuración)
   execFileSync('php', [path.join(ROOT, 'bin/demo-cobros-mp.php')], { stdio: 'inherit' });
@@ -97,6 +103,8 @@ async function transferir(cel, pagador, doc, monto, concepto) {
     await page.waitForSelector('[data-mp-fila][data-confianza="B"]', { timeout: 20000 });
     fila = page.locator('[data-mp-fila]').first();
     ok((await fila.textContent()).includes('¿Es de'), 'confianza baja: sugiere candidatos');
+    ok(await page.locator('[data-mp-ia-invitacion]').count() === 1 && await page.locator('[data-mp-ia-preguntar]').count() === 0,
+      'sin lecturas de IA: invitación «Con IA incluida» y ningún botón de IA');
     await Promise.all([page.waitForNavigation(), fila.locator('[data-mp-elegir]').click()]);
     await page.fill('#cliente-q', 'LUCAS');
     await page.waitForSelector('[data-cliente-lista] li');
@@ -127,6 +135,25 @@ async function transferir(cel, pagador, doc, monto, concepto) {
     await page.waitForSelector('.mp-aviso', { timeout: 5000 });
     ok((await page.textContent('.mp-avisos')).includes('1.234,00'), '«Simular ingreso» se anuncia al volver (cartel; antes no aparecía ni sonaba)');
 
+    // Con IA (simulada): «Preguntarle a la IA» por un cobro que las reglas no saben de quién es, sin recargar, y confirmar lo que propone
+    ok(await transferir(cel, 'Rosa Ibáñez', '', '5.000', 'lo de la semana'), 'celular: transferencia de Rosa');
+    await page.goto(BASE_IA + '/mercadopago/asignar');
+    await page.click('[data-mp-probar-sonido]');
+    fila = page.locator('[data-mp-fila][data-confianza="B"]').first();
+    ok(await page.locator('[data-mp-ia-invitacion]').count() === 0 && await page.locator('[data-mp-ia-todas]').count() === 1, 'con IA: sin invitación y con «Preguntarle a la IA por…»');
+    const urlIa = page.url();
+    ok(await accion(page, fila.locator('[data-mp-ia-preguntar]'), 'La IA propone'), '«Preguntarle a la IA» contesta');
+    fila = page.locator('[data-mp-fila]', { has: page.locator('[data-mp-ia]') }).first();
+    ok((await fila.locator('[data-mp-ia-motivo]').textContent()).includes('IA simulada'), 'muestra lo que propone la IA y por qué');
+    ok(page.url() === urlIa && await page.evaluate(() => !window.MpIngresos.bloqueado()), 'sin recargar (el sonido sigue habilitado)');
+    await foto(page, 'mp-asignar-5-ia');
+    const propuesto = (await fila.locator('[data-mp-ia-cliente]').textContent()).trim();
+    ok(await accion(page, fila.locator('[data-mp-confirmar-ia]'), 'emitido y la deuda bajó'), 'confirmar lo de la IA emite el recibo');
+    ok((await page.textContent('[data-mp-recientes]')).includes('lo propuso la IA') && (await page.textContent('[data-mp-recientes]')).includes(propuesto),
+      'queda en «Asignados hace poco» como propuesto por la IA');
+    ok(await accion(page, page.locator('[data-mp-deshacer]').first(), 'Deshecho'), 'lo de la IA también se deshace');
+    ok(await page.locator('[data-mp-fila] [data-mp-ia]').count() === 1, 'vuelve a la bandeja con la propuesta guardada (no gasta otra lectura)');
+
     // Oscuro y celular
     await page.goto(BASE + '/mercadopago/asignar');
     await page.evaluate(() => { document.documentElement.setAttribute('data-tema', 'oscuro'); });
@@ -148,6 +175,7 @@ async function transferir(cel, pagador, doc, monto, concepto) {
     execFileSync('php', [path.join(ROOT, 'tests/fixtures/e2e_mp_recibo.php'), '--limpiar'], { stdio: 'inherit' });
     execFileSync('php', [path.join(ROOT, 'tests/fixtures/e2e_usuarios.php'), '--limpiar'], { stdio: 'inherit' });
     try { process.kill(-server.pid); } catch (e) { /* el servidor ya terminó */ }
+    try { process.kill(-serverIa.pid); } catch (e) { /* el servidor ya terminó */ }
   }
   console.log(fallas === 0 ? '\nRecorrido de cobros de Mercado Pago sin asignar completo sin fallas.' : `\n${fallas} falla(s).`);
   process.exit(fallas === 0 ? 0 : 1);
