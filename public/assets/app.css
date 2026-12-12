@@ -1895,6 +1895,8 @@ form.en-linea { display: inline; margin: 0; }
 .mp-sim-qr summary { cursor: pointer; }
 .mp-sim-qr-cuerpo { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 10px; }
 .mp-sim-qr-cuerpo svg { width: 180px; height: 180px; background: #fff; border-radius: 8px; }
+.mp-demo { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border, rgba(0,0,0,.1)); }
+.mp-demo .toolbar form { display: inline; }
 [data-mp-tabla] .acciones-fila { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
 [data-mp-tabla] .acciones-fila form { margin: 0; }
 [data-mp-tabla] tr.mp-fila-nueva { animation: mp-fila-nueva 2.5s ease-out; }

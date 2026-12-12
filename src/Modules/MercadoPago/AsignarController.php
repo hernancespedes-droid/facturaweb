@@ -157,6 +157,31 @@ final class AsignarController
             'enviado' => is_string($enviado) ? $enviado : null]));
     }
 
+    /**
+     * «Preparar la demo» / «Limpiar la demo» (0.86.1, D-227): lo mismo que bin/demo-cobros-mp.php, desde la web (el hosting no tiene SSH).
+     * Solo en modo simulado y solo Administrador o Master.
+     */
+    public static function demo(Request $req, array $params): Response
+    {
+        if (MercadoPago::modo() !== 'simulado') {
+            return new Response(404);
+        }
+        if (!Auth::esAdmin() && !Auth::esMaster()) {
+            return new Response(403, 'Solo un Administrador puede preparar la demo.');
+        }
+        $demo = new DemoCobros();
+        if (($req->post['accion'] ?? '') === 'limpiar') {
+            $r = $demo->limpiar((int) Auth::id());
+            Session::flash($r['ok'] ? 'ok' : 'error', $r['ok'] ? 'Demo limpia: se anuló lo cobrado y los clientes de la demo quedaron inactivos.' : (string) $r['error']);
+        } else {
+            $r = $demo->preparar((int) Auth::id());
+            Session::flash($r['ok'] ? 'ok' : 'error', $r['ok']
+                ? 'Demo lista: ' . implode(', ', array_map(static fn (string $n, float $s) => $n . ' debe ' . plata_dec($s), array_keys($r['deudas']), $r['deudas'])) . '.'
+                : (string) $r['error']);
+        }
+        return Response::redirect(url('/mercadopago/asignar'));
+    }
+
     public static function simularTransferencia(Request $req, array $params): Response
     {
         if (MercadoPago::modo() !== 'simulado') {

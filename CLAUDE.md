@@ -56,7 +56,7 @@ lecturas de IA contratadas (`Ia::disponible()`); si no, se muestra como invitaci
 
 Cuenta corriente → «Cobros de Mercado Pago sin asignar» (`/mercadopago/asignar`, `mercadopago.asignar`, módulo `mp_asignar`, D-219…D-223): `MercadoPago\Asignador` (lógica pura: memoria de pagadores, CUIT/DNI, nombre,
 montos exactos y combinaciones → confianza A/M/B), `AsignarService` (`bandeja` = `mp_ingresos` aprobados sin `mp_asignaciones` A/I y que no son `mp_cobros`; `confirmar` emite el recibo con `cobroMercadoPago` y forma MP,
-aprende en `mp_pagadores`; `deshacer` anula el recibo; `asignarSolas` con `mercadopago.asignar_solo`). Simulador de transferencias `/mercadopago/asignar/simulador` (solo simulado) y `bin/demo-cobros-mp.php`
+aprende en `mp_pagadores`; `deshacer` anula el recibo; `asignarSolas` con `mercadopago.asignar_solo`). Simulador de transferencias `/mercadopago/asignar/simulador` (solo simulado) y la demo con `MercadoPago\DemoCobros` (botones «Preparar/Limpiar la demo» en «Para mostrarlo», `POST /mercadopago/asignar/demo`, solo simulado y Administrador o Master, D-227; por consola `bin/demo-cobros-mp.php`)
 (guion en `docs/demo-cobros-mercadopago.md`). **Sonido de avisos:** `mp-ingresos.js` usa un solo `AudioContext` que se habilita con el primer toque (`MpIngresos.probar`, `.sonados`, `.intervalo`);
 una pantalla que espera plata no debe recargarse (las acciones de la bandeja van por fetch). e2e: `e2e/mp-asignar.js`.
 **IA (0.86.0, D-224…D-226):** `MercadoPago\AsignadorIa` (`contexto` < 20.000 caracteres = 1 lectura, `preguntar` con uso `mp_asignar`, `normalizar` controla contra la deuda, `simulada`) y
