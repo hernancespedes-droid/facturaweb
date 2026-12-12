@@ -1,7 +1,7 @@
 <?php
 /**
  * Asignar un cobro de Mercado Pago a mano: elegir el cliente y qué facturas cancela.
- * @var array<string,mixed> $x el ingreso @var array<string,mixed> $p la propuesta @var ?array $cli @var array<int,array<string,mixed>> $pend @var array<int,float> $plan @var float $saldo
+ * @var array<string,mixed> $x el ingreso @var array<string,mixed> $p la propuesta @var ?array $ia la de la IA @var ?array $cli @var array<int,array<string,mixed>> $pend @var array<int,float> $plan @var float $saldo
  */
 use App\Modules\MercadoPago\Asignador;
 use App\Modules\MercadoPago\IngresosService;
@@ -18,6 +18,12 @@ $coma = static fn ($v) => number_format((float) $v, 2, ',', '.');
 <?php if ($cerrado): ?>
     <p class="alerta">Este cobro ya no está en la bandeja (<?= $x['asignacion'] === 'A' ? 'ya está asignado' : ($x['asignacion'] === 'I' ? 'está marcado como que no es cobranza' : 'es una venta cobrada desde acá o se devolvió') ?>).</p>
 <?php else: ?>
+<?php if ($ia !== null): ?>
+    <div class="mp-ia card" data-mp-ia><span class="mp-ia-sello">✨ IA</span>
+        <?php if ($ia['cliente'] !== null): ?><a href="<?= e(url('/mercadopago/asignar/' . (int) $x['id'] . '?cliente=' . (int) $ia['cliente'])) ?>"><b><?= e($ia['nombre']) ?></b></a>
+            · confianza <?= e(mb_strtolower(Asignador::NOMBRES[$ia['confianza']] ?? '')) ?><?php endif; ?>
+        <br><span class="small muted"><?= e($ia['motivo']) ?></span></div>
+<?php endif; ?>
 <?php if ($p['candidatos'] !== []): ?>
     <p class="small">Propuestos:
     <?php foreach ($p['candidatos'] as $c): ?>
@@ -35,7 +41,7 @@ require dirname(__DIR__) . '/ctacte/_picker.php';
     <?= csrf_field() ?>
     <input type="hidden" name="cliente" value="<?= (int) $cli['codigo'] ?>">
     <input type="hidden" name="modo" value="elegido">
-    <input type="hidden" name="confianza" value="<?= $p['cliente'] === (int) $cli['codigo'] ? e($p['confianza']) : '' ?>">
+    <input type="hidden" name="confianza" value="<?= $ia !== null && $ia['cliente'] === (int) $cli['codigo'] ? 'I' : ($p['cliente'] === (int) $cli['codigo'] ? e($p['confianza']) : '') ?>">
     <h2><?= e((string) $cli['razon_social']) ?></h2>
     <p class="small muted"><?= $saldo > 0 ? 'Debe ' . e(plata_dec($saldo)) : ($saldo < 0 ? 'Tiene ' . e(plata_dec(-$saldo)) . ' a favor' : 'No debe nada') ?>.
         <?= $p['cliente'] === (int) $cli['codigo'] && $p['motivos'] !== [] ? 'Por qué se propone: ' . e(implode(' · ', $p['motivos'])) . '.' : '' ?></p>

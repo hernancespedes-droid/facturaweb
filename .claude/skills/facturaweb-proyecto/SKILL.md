@@ -378,3 +378,5 @@ con lecturas de IA contratadas; si no, se muestra como invitación.** D-214…D-
 Pedido para el cliente «botones»: terceros transfieren a su Mercado Pago para saldar la deuda de un cliente. Bandeja «Cobros de Mercado Pago sin asignar» (módulo `mp_asignar`): propone el deudor
 por memoria de pagadores (el pagador es un tercero), CUIT, nombre y montos exactos; confirmar emite el recibo con «MERCADO PAGO». Sin IA; la IA para los de confianza baja es la entrega 2
 (solo con lecturas). Se arregló el sonido de los avisos (no sonaba en las pruebas). Demo en tres niveles y guion: `docs/demo-cobros-mercadopago.md`. D-219…D-223, migración 0061.
+**Entrega 2 = 0.86.0 (D-224…D-226, migración 0062):** «✨ Preguntarle a la IA» para los de confianza baja (1 lectura cada uno, solo con lecturas contratadas; sin ellas, invitación),
+la propuesta se guarda y se confirma a mano («Confirmar lo de la IA»), nunca sola.

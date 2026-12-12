@@ -59,6 +59,9 @@ montos exactos y combinaciones → confianza A/M/B), `AsignarService` (`bandeja`
 aprende en `mp_pagadores`; `deshacer` anula el recibo; `asignarSolas` con `mercadopago.asignar_solo`). Simulador de transferencias `/mercadopago/asignar/simulador` (solo simulado) y `bin/demo-cobros-mp.php`
 (guion en `docs/demo-cobros-mercadopago.md`). **Sonido de avisos:** `mp-ingresos.js` usa un solo `AudioContext` que se habilita con el primer toque (`MpIngresos.probar`, `.sonados`, `.intervalo`);
 una pantalla que espera plata no debe recargarse (las acciones de la bandeja van por fetch). e2e: `e2e/mp-asignar.js`.
+**IA (0.86.0, D-224…D-226):** `MercadoPago\AsignadorIa` (`contexto` < 20.000 caracteres = 1 lectura, `preguntar` con uso `mp_asignar`, `normalizar` controla contra la deuda, `simulada`) y
+`AsignarService::preguntarIa`/`preguntarIaTodas` (guarda en `mp_ia_propuestas`; `bandeja()` trae `ia`). Solo con `Ia::disponible()`; si no, `data-mp-ia-invitacion`. Lo de la IA nunca se asigna solo
+(se confirma con `confianza = 'I'`). El e2e levanta un segundo servidor con `IA_MODO=simulado` (puerto 8098).
 
 ## Ítems del comprobante: renglón de carga + grilla (0.82.0)
 

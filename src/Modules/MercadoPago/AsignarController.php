@@ -31,7 +31,9 @@ final class AsignarController
             Session::flash('ok', $n === 1 ? 'Se asignó solo 1 cobro de confianza alta.' : "Se asignaron solos {$n} cobros de confianza alta.");
             $bandeja = $svc->bandeja();
         }
-        $datos = ['bandeja' => $bandeja, 'recientes' => $svc->recientes(), 'simulado' => MercadoPago::modo() === 'simulado', 'solo' => AsignarService::soloActivo()];
+        $datos = ['bandeja' => $bandeja, 'recientes' => $svc->recientes(), 'simulado' => MercadoPago::modo() === 'simulado', 'solo' => AsignarService::soloActivo(),
+            // la IA solo con lecturas contratadas (regla de Hernán, D-224); si no, invitación
+            'conIa' => \App\Core\Ia::disponible(), 'haySoporte' => \App\Core\Modulos::activo('soporte') && Auth::puede('soporte.usar')];
         if (($req->query['parcial'] ?? '') === '1') {
             return Response::html(View::render('mercadopago/_asignar_bandeja', $datos, null));
         }
@@ -50,16 +52,17 @@ final class AsignarController
             return new Response(404);
         }
         $p = $svc->proponer($x);
+        $ia = $svc->propuestasIa([(int) $x['id']])[(int) $x['id']] ?? null;
         $cc = new CuentaCorrienteService();
-        $codigo = (int) ($req->query['cliente'] ?? ($p['cliente'] ?? 0));
+        $codigo = (int) ($req->query['cliente'] ?? ($ia['cliente'] ?? null) ?? ($p['cliente'] ?? 0));
         $cli = $codigo > 0 ? $cc->cliente($codigo) : null;
         $pend = $cli !== null ? $cc->pendientes((int) $cli['codigo'])['debitos'] : [];
-        // lo que se propone cancelar: la propuesta si es de este cliente; si no, por antigüedad
-        $plan = $cli !== null && $p['cliente'] === (int) $cli['codigo'] ? $p['imputar']
+        // lo que se propone cancelar: lo de la IA o la propuesta si es de este cliente; si no, por antigüedad
+        $plan = $cli !== null && $ia !== null && $ia['cliente'] === (int) $cli['codigo'] ? $ia['imputar'] : ($cli !== null && $p['cliente'] === (int) $cli['codigo'] ? $p['imputar']
             : array_map(static fn ($c) => $c / 100, Asignador::porAntiguedad(array_map(static fn ($f) => ['id' => (int) $f['fe_clave'], 'saldo' => $f['saldo'], 'fecha' => $f['fecha']], $pend),
-                Asignador::centavos($x['monto'])));
+                Asignador::centavos($x['monto']))));
         return Response::html(View::render('mercadopago/asignar_ver', [
-            'title' => 'Asignar un cobro de Mercado Pago', 'nav' => 'mp_asignar', 'x' => $x, 'p' => $p, 'cli' => $cli, 'pend' => $pend, 'plan' => $plan,
+            'title' => 'Asignar un cobro de Mercado Pago', 'nav' => 'mp_asignar', 'x' => $x, 'p' => $p, 'ia' => $ia, 'cli' => $cli, 'pend' => $pend, 'plan' => $plan,
             'saldo' => $cli !== null ? $cc->saldo((int) $cli['codigo']) : 0.0,
         ]));
     }
@@ -95,6 +98,29 @@ final class AsignarController
             }
         }
         Session::flash($errores === [] ? 'ok' : 'error', ($n === 1 ? 'Se asignó 1 cobro.' : "Se asignaron {$n} cobros.") . ($errores !== [] ? ' ' . implode(' ', array_unique($errores)) : ''));
+        return Response::redirect(url('/mercadopago/asignar'));
+    }
+
+    /** «Preguntarle a la IA» por un cobro (gasta una lectura, D-224). */
+    public static function ia(Request $req, array $params): Response
+    {
+        $r = (new AsignarService())->preguntarIa((int) $params['id'], (int) Auth::id());
+        if (!$r['ok']) {
+            Session::flash('error', $r['error'] ?? 'La IA no pudo contestar.');
+        } else {
+            $p = $r['propuesta'];
+            Session::flash('ok', $p['cliente'] !== null ? 'La IA propone un cliente: revisalo y confirmalo.' : 'La IA tampoco encontró a quién corresponde: elegilo a mano.');
+        }
+        return Response::redirect(url('/mercadopago/asignar'));
+    }
+
+    /** «Preguntarle a la IA por las de confianza baja» (hasta AsignadorIa::TOPE_TODAS por toque). */
+    public static function iaTodas(Request $req, array $params): Response
+    {
+        $r = (new AsignarService())->preguntarIaTodas((int) Auth::id());
+        $n = $r['preguntadas'];
+        $txt = $n === 0 ? '' : ($n === 1 ? 'La IA revisó 1 cobro' : "La IA revisó {$n} cobros") . ' y propone cliente para ' . $r['con_cliente'] . '.';
+        Session::flash($r['error'] === '' ? 'ok' : 'error', trim($txt . ' ' . $r['error']) ?: 'No hay cobros de confianza baja sin revisar.');
         return Response::redirect(url('/mercadopago/asignar'));
     }
 

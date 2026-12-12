@@ -22,8 +22,10 @@ return function (Router $r): void {
     $r->get('/mercadopago/asignar/simulador', Guard::permiso('mercadopago.ingresos', [A::class, 'simulador']));
     $r->post('/mercadopago/asignar/simulador', Guard::permiso('mercadopago.ingresos', [A::class, 'simularTransferencia']));
     $r->post('/mercadopago/asignar/confirmar-altas', Guard::permiso('mercadopago.asignar', [A::class, 'confirmarAltas']));
+    $r->post('/mercadopago/asignar/ia-todas', Guard::permiso('mercadopago.asignar', [A::class, 'iaTodas']));
     $r->get('/mercadopago/asignar/{id}', Guard::permiso('mercadopago.asignar', [A::class, 'ver']));
     $r->post('/mercadopago/asignar/{id}/confirmar', Guard::permiso('mercadopago.asignar', [A::class, 'confirmar']));
+    $r->post('/mercadopago/asignar/{id}/ia', Guard::permiso('mercadopago.asignar', [A::class, 'ia']));
     $r->post('/mercadopago/asignar/{id}/no-es', Guard::permiso('mercadopago.asignar', [A::class, 'noEs']));
     $r->post('/mercadopago/asignar/{id}/deshacer', Guard::permiso('mercadopago.asignar', [A::class, 'deshacer']));
     $r->get('/mercadopago', Guard::permiso('mercadopago.cobrar', [C::class, 'index']));

@@ -6,7 +6,9 @@ namespace Tests;
 use App\Core\Config;
 use App\Core\Db;
 use App\Modules\Configuracion\Configuracion;
+use App\Core\Ia;
 use App\Modules\MercadoPago\Asignador;
+use App\Modules\MercadoPago\AsignadorIa;
 use App\Modules\MercadoPago\AsignarService;
 use App\Modules\MercadoPago\IngresosService;
 use App\Modules\MercadoPago\MercadoPago;
@@ -38,15 +40,18 @@ final class MpAsignarTest extends ComprobantesTestCase
     {
         $this->limpiar();
         Config::set('mp', ['modo' => 'apagado']);
+        Config::set('ia', []);
+        AsignadorIa::$transporte = null;
         parent::tearDown();
     }
 
     private function limpiar(): void
     {
         $pdo = Db::pdo();
-        foreach (['mp_ingresos', 'mp_ingresos_vistos', 'mp_cobros', 'mp_asignaciones', 'mp_pagadores'] as $t) {
+        foreach (['mp_ingresos', 'mp_ingresos_vistos', 'mp_cobros', 'mp_asignaciones', 'mp_pagadores', 'mp_ia_propuestas'] as $t) {
             $pdo->exec("DELETE FROM {$t}");
         }
+        $pdo->exec("DELETE FROM ia_consumos WHERE uso = 'mp_asignar'");
         $pdo->exec("UPDATE configuracion SET valor = '0' WHERE clave = 'mercadopago.asignar_solo'");
         Configuracion::reset();
     }
@@ -272,5 +277,147 @@ final class MpAsignarTest extends ComprobantesTestCase
         $body = $this->get('/mercadopago/ingresos')->body;
         $this->assertStringContainsString('data-ultimo="' . ($nuevo - 1) . '" data-anunciar', $body, 'la campanita arranca antes del simulado para anunciarlo');
         $this->assertStringNotContainsString('data-anunciar', $this->get('/mercadopago/ingresos')->body, 'una sola vez');
+    }
+    // ---------------------------------------------------------------- IA (0.86.0, D-224…D-227)
+
+    /** La IA «contesta» $respuesta (texto) y se guarda lo que se le mandó. */
+    private function conIa(string $respuesta, int $status = 200): \ArrayObject
+    {
+        Config::set('ia', ['modo' => 'produccion', 'clave' => 'clave-de-prueba', 'modelo' => 'claude-sonnet-5-5']);
+        $enviado = new \ArrayObject();
+        AsignadorIa::$transporte = static function (string $url, array $cab, string $cuerpo) use ($respuesta, $status, $enviado): array {
+            $enviado->append(json_decode($cuerpo, true));
+            return $status !== 200 ? ['status' => $status, 'body' => '{"error":{"message":"sobrecargado"}}']
+                : ['status' => 200, 'body' => json_encode(['model' => 'claude-sonnet-5-5', 'content' => [['type' => 'text', 'text' => $respuesta]], 'usage' => ['input_tokens' => 2000, 'output_tokens' => 100]])];
+        };
+        return $enviado;
+    }
+
+    public function testSinLecturasDeIaEsUnaInvitacionYNoSeLlama(): void
+    {
+        $admin = $this->crearUsuario('t_mpa_ia1', 'admin');
+        $this->factura(self::JUAN, 30000);
+        $id = $this->transferencia(8000, 'Carlos Díaz');
+        $this->assertFalse(Ia::disponible());
+        $r = $this->asig->preguntarIa($id, 0);
+        $this->assertFalse($r['ok']);
+        $this->assertTrue($r['sin_credito'] ?? false);
+        $this->assertSame(0, (int) $this->fila('SELECT COUNT(*) n FROM mp_ia_propuestas')['n']);
+
+        $this->loginComo($admin);
+        $body = $this->get('/mercadopago/asignar')->body;
+        $this->assertStringContainsString('data-mp-ia-invitacion', $body, 'con un cobro de confianza baja y sin IA: invitación');
+        $this->assertStringNotContainsString('data-mp-ia-preguntar', $body);
+        $this->assertStringNotContainsString('data-mp-ia-todas', $body);
+
+        Config::set('ia', ['modo' => 'simulado']);
+        $body = $this->get('/mercadopago/asignar')->body;
+        $this->assertStringNotContainsString('data-mp-ia-invitacion', $body);
+        $this->assertStringContainsString('data-mp-ia-preguntar', $body);
+        $this->assertStringContainsString('data-mp-ia-todas', $body);
+    }
+
+    public function testLaIaProponeYSeControlaContraLaDeuda(): void
+    {
+        $f1 = $this->factura(self::ANA, 20000);
+        $f2 = $this->factura(self::ANA, 25500);
+        $this->factura(self::JUAN, 45500);
+        $saldoF2 = $this->saldo($f2);
+        // nada de las reglas alcanza: los dos deben más que el monto y el concepto es un apodo
+        $id = $this->transferencia(10000, 'Roberto Pérez', 'lo de la flaca');
+        $this->assertSame(Asignador::BAJA, $this->enBandeja($id)['propuesta']['confianza'], json_encode($this->enBandeja($id)['propuesta'], JSON_UNESCAPED_UNICODE));
+
+        $enviado = $this->conIa('Claro: ```json {"cliente": ' . self::ANA . ', "confianza": "media", "motivo": "«La flaca» pagó antes por ANA TEXTIL SRL.",
+            "facturas": [{"id": ' . $f2 . ', "importe": 99999}, {"id": 1, "importe": 500}, {"id": ' . $f1 . ', "importe": 20000}]} ```');
+        $r = $this->asig->preguntarIa($id, 0);
+        $this->assertTrue($r['ok'], $r['error'] ?? '');
+        $this->assertCount(1, $enviado);
+        $texto = $enviado[0]['messages'][0]['content'][0]['text'];
+        foreach (['Roberto Pérez', 'lo de la flaca', 'ANA TEXTIL SRL', '27222222223', 'JUAN MERCERIA', $f1 . ':'] as $t) {
+            $this->assertStringContainsString((string) $t, $texto, 'la IA ve ' . $t);
+        }
+        $this->assertTrue(mb_strlen($texto) < Ia::CARACTERES_LECTURA, 'una sola lectura');
+        $this->assertStringContainsString('SOLO con un JSON', $enviado[0]['system']);
+
+        // no cancela más que el importe ni facturas de otro
+        $ia = $this->enBandeja($id)['ia'];
+        $this->assertSame([self::ANA, Asignador::MEDIA, [$f2 => 10000.0], 0.0], [$ia['cliente'], $ia['confianza'], $ia['imputar'], $ia['anticipo']]);
+        $this->assertSame(1, (int) $this->fila('SELECT lecturas FROM mp_ia_propuestas WHERE ingreso_id = ?', [$id])['lecturas']);
+        $this->assertSame(1, (int) $this->fila("SELECT COUNT(*) n FROM ia_consumos WHERE uso = 'mp_asignar'")['n'], 'se anota el consumo');
+
+        // recargar la bandeja no vuelve a preguntar
+        $this->enBandeja($id);
+        $this->assertCount(1, $enviado);
+
+        // nunca se asigna sola, ni con asignar_solo ni con «confirmar las de confianza alta»
+        Db::pdo()->exec("UPDATE configuracion SET valor = '1' WHERE clave = 'mercadopago.asignar_solo'");
+        Configuracion::reset();
+        $this->assertSame(0, $this->asig->asignarSolas(0));
+
+        // confirmar lo de la IA (como el botón de la bandeja)
+        $c = $this->asig->confirmar($id, self::ANA, array_map(static fn ($v) => number_format($v, 2, ',', ''), $ia['imputar']), 0, 'I');
+        $this->assertTrue($c['ok'], $c['error'] ?? '');
+        $this->assertSame(round($saldoF2 - 10000, 2), $this->saldo($f2));
+        $this->assertSame('I', $this->asig->recientes()[0]['confianza']);
+        $this->assertSame([self::ANA => 1], $this->asig->memoria('Roberto Pérez', ''), 'y aprende al pagador como siempre');
+    }
+
+    public function testLaIaNoPuedeInventarClientesNiRomperAlFallar(): void
+    {
+        $this->factura(self::JUAN, 30000);
+        $id = $this->transferencia(5000, 'Nadie');
+        $this->conIa('{"cliente": 123456, "confianza": "alta", "motivo": "invento", "facturas": []}');
+        $r = $this->asig->preguntarIa($id, 0);
+        $this->assertTrue($r['ok']);
+        $this->assertNull($r['propuesta']['cliente'], 'un cliente que no está en la lista no vale');
+        $this->assertSame(Asignador::BAJA, $r['propuesta']['confianza']);
+
+        $id2 = $this->transferencia(6000, 'Otro');
+        $this->conIa('', 529);
+        $r = $this->asig->preguntarIa($id2, 0);
+        $this->assertFalse($r['ok']);
+        $this->assertStringContainsString('La IA no pudo contestar', $r['error']);
+        $this->assertNull($this->enBandeja($id2)['ia']);
+
+        $this->conIa('no sé');
+        $this->assertStringContainsString('No se pudo entender', $this->asig->preguntarIa($id2, 0)['error']);
+
+        // sin facturas elegidas: por antigüedad
+        $p = AsignadorIa::normalizar(['cliente' => self::JUAN, 'confianza' => 'media'], [self::JUAN => ['facturas' => [['id' => 7, 'saldo' => 100.0, 'fecha' => '2026-01-01'], ['id' => 8, 'saldo' => 50.0, 'fecha' => '2026-02-01']]]], 12000);
+        $this->assertSame([[7 => 100.0, 8 => 20.0], 0.0], [$p['imputar'], $p['anticipo']]);
+    }
+
+    public function testPreguntarPorTodasLasDeConfianzaBaja(): void
+    {
+        $admin = $this->crearUsuario('t_mpa_ia2', 'admin');
+        $oper = $this->crearUsuario('t_mpa_ia3', 'operador');
+        $this->factura(self::JUAN, 30000);
+        $media = $this->transferencia(30000, 'Pedro Gómez', 'cuenta Juan');
+        $b1 = $this->transferencia(1000, 'Uno');
+        $b2 = $this->transferencia(2000, 'Dos');
+        $this->assertSame(Asignador::MEDIA, $this->enBandeja($media)['propuesta']['confianza']);
+        $enviado = $this->conIa('{"cliente": ' . self::JUAN . ', "confianza": "baja", "motivo": "Es el único que debe.", "facturas": []}');
+
+        $this->loginComo($oper);
+        $this->assertSame(403, $this->post('/mercadopago/asignar/ia-todas')->status);
+        $this->assertSame(403, $this->post('/mercadopago/asignar/' . $b1 . '/ia')->status);
+
+        $this->loginComo($admin);
+        $this->assertRedirect('/mercadopago/asignar', $this->post('/mercadopago/asignar/ia-todas'));
+        $this->assertCount(2, $enviado, 'solo las de confianza baja');
+        $this->assertNull($this->enBandeja($media)['ia']);
+        $body = $this->get('/mercadopago/asignar', ['parcial' => '1'])->body;
+        $this->assertSame(2, substr_count($body, 'data-mp-confirmar-ia'));
+        $this->assertStringContainsString('Es el único que debe.', $body);
+        $this->assertStringNotContainsString('data-mp-ia-todas', $body, 'ya no quedan bajas sin revisar');
+        $this->assertStringContainsString('✨ IA', $this->get('/mercadopago/asignar/' . $b2)->body);
+
+        // la de a una vuelve a preguntar (otra lectura) y el confirmar de la bandeja manda lo de la IA
+        $this->post('/mercadopago/asignar/' . $b1 . '/ia');
+        $this->assertCount(3, $enviado);
+        $this->assertSame(2, (int) $this->fila('SELECT lecturas FROM mp_ia_propuestas WHERE ingreso_id = ?', [$b1])['lecturas']);
+        $res = $this->post('/mercadopago/asignar/' . $b1 . '/confirmar', ['cliente' => (string) self::JUAN, 'confianza' => 'I', 'modo' => 'elegido', 'imputar' => array_map(static fn ($v) => number_format($v, 2, ',', ''), $this->enBandeja($b1)['ia']['imputar'])]);
+        $this->assertRedirect('/mercadopago/asignar', $res);
+        $this->assertSame('I', (string) $this->fila('SELECT confianza FROM mp_asignaciones WHERE ingreso_id = ?', [$b1])['confianza']);
     }
 }
