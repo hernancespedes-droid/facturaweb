@@ -15,6 +15,19 @@ $simUrl = url_absoluta(url('/mercadopago/asignar/simulador'));
 <details class="card mp-sim-qr">
     <summary><b>Para mostrarlo:</b> abrí el simulador de transferencias en el celular (escaneá el código) y mandá transferencias; esta pantalla avisa con sonido y las propone sola.</summary>
     <div class="mp-sim-qr-cuerpo"><?= \App\Core\Qr::svg($simUrl, 4, 'Simulador de transferencias') ?><p class="small muted"><?= e($simUrl) ?><br>Ingresá con el mismo usuario. Solo existe en modo simulado.</p></div>
+    <?php if (\App\Modules\Auth\Auth::esAdmin() || \App\Modules\Auth\Auth::esMaster()): ?>
+    <div class="mp-demo" data-mp-demo>
+        <p class="small"><b>Datos de la demo</b> (0.86.1): «Preparar la demo» crea JUAN MERCERIA ($ 100.000), ANA TEXTIL SRL ($ 45.500) y LUCAS MODAS ($ 12.000) con su deuda
+            y deja todo como al principio: anula los recibos de esos clientes, borra las transferencias simuladas y lo que se aprendió de sus pagadores. Usalo antes de cada ensayo.
+            «Limpiar la demo», al terminar, hace lo mismo y deja esos clientes inactivos. Ver docs/demo-cobros-mercadopago.md.</p>
+        <div class="toolbar">
+            <form method="post" action="<?= e(url('/mercadopago/asignar/demo')) ?>" data-confirmar="¿Preparar la demo? Se anulan los recibos de los clientes de la demo y se borran todas las transferencias simuladas."><?= csrf_field() ?>
+                <input type="hidden" name="accion" value="preparar"><button type="submit" class="btn" data-mp-demo-preparar>Preparar la demo</button></form>
+            <form method="post" action="<?= e(url('/mercadopago/asignar/demo')) ?>" data-confirmar="¿Limpiar la demo? Se anula lo cobrado y los clientes de la demo quedan inactivos."><?= csrf_field() ?>
+                <input type="hidden" name="accion" value="limpiar"><button type="submit" class="btn btn-ghost" data-mp-demo-limpiar>Limpiar la demo</button></form>
+        </div>
+    </div>
+    <?php endif; ?>
 </details>
 <?php endif; ?>
 <p class="small muted"><?= $solo ? 'Los cobros de confianza alta se asignan solos (Configuración → «mercadopago.asignar_solo»); quedan abajo, con «Deshacer».'

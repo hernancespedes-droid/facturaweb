@@ -267,6 +267,63 @@ final class MpAsignarTest extends ComprobantesTestCase
         Config::set('mp', ['modo' => 'simulado']);
     }
 
+    public function testPrepararYLimpiarLaDemoDesdeLaWeb(): void
+    {
+        // 0.86.1, D-227: lo de bin/demo-cobros-mp.php con un botón (el hosting no tiene SSH), en modo simulado y solo Administrador o Master
+        $pdo = Db::pdo();
+        $borrarDemo = static fn () => $pdo->exec('DELETE FROM clientes WHERE codigo IN (99751, 99753, 99754)');
+        $borrarDemo();
+        $deuda = function (int $cod): float {
+            return (float) $this->fila('SELECT COALESCE(SUM(IF(tico < 7, saldo, -saldo)), 0) AS s FROM ctact WHERE cliente = ? AND saldo > 0.004', [$cod])['s'];
+        };
+        try {
+            $admin = $this->crearUsuario('t_mpa_demo', 'admin');
+            $oper = $this->crearUsuario('t_mpa_demo_op', 'operador');
+            $this->loginComo($oper);
+            $this->assertSame(403, $this->post('/mercadopago/asignar/demo', ['accion' => 'preparar'])->status, 'sin mercadopago.asignar no entra');
+
+            $this->loginComo($admin);
+            $this->assertStringContainsString('data-mp-demo-preparar', $this->get('/mercadopago/asignar')->body, 'en simulado el Administrador ve los botones');
+            $this->assertRedirect('/mercadopago/asignar', $this->post('/mercadopago/asignar/demo', ['accion' => 'preparar']));
+            $this->assertSame([100000.0, 45500.0, 12000.0], [$deuda(99751), $deuda(99753), $deuda(99754)], 'los tres clientes con su deuda');
+            $this->assertSame('DEMO', (string) $this->fila('SELECT domicilio FROM clientes WHERE codigo = 99751')['domicilio']);
+
+            // un ensayo: Pedro paga por Juan y el sistema lo aprende
+            $id = $this->transferencia(30000, 'Pedro Gómez', 'cuenta Juan', 'CUIT 20123456789');
+            $r = $this->asig->confirmar($id, 99751, null, $admin, 'M');
+            $this->assertTrue($r['ok'], json_encode($r));
+            $this->assertSame(70000.0, $deuda(99751));
+            $this->assertTrue((int) $this->fila('SELECT COUNT(*) AS n FROM mp_pagadores WHERE cliente = 99751')['n'] > 0, 'aprendió al pagador');
+
+            // preparar otra vez deja todo como al principio
+            $this->post('/mercadopago/asignar/demo', ['accion' => 'preparar']);
+            $this->assertSame(100000.0, $deuda(99751), 'el recibo del ensayo se anuló y la deuda volvió');
+            $this->assertSame(0, (int) $this->fila("SELECT COUNT(*) AS n FROM mp_ingresos WHERE modo = 'S'")['n'], 'sin transferencias simuladas');
+            $this->assertSame(0, (int) $this->fila('SELECT COUNT(*) AS n FROM mp_pagadores WHERE cliente IN (99751, 99753, 99754)')['n'], 'olvidó a los pagadores');
+            $this->assertSame(2, (int) $this->fila("SELECT COUNT(*) AS n FROM ctact WHERE cliente = 99751 AND tipo = 'PR'")['n'], 'no duplica la deuda');
+
+            // limpiar: clientes inactivos
+            $this->post('/mercadopago/asignar/demo', ['accion' => 'limpiar']);
+            $this->assertSame(0, (int) $this->fila('SELECT SUM(activo) AS n FROM clientes WHERE codigo IN (99751, 99753, 99754)')['n']);
+
+            // un código de la demo ocupado por un cliente real frena todo y no toca nada
+            $borrarDemo();
+            $pdo->exec("INSERT INTO clientes (codigo, razon_social, domicilio, localidad, iva, forma_pago, activo) VALUES (99754, 'CLIENTE REAL', 'CALLE 1', 'MORENO', 3, 2, 1)");
+            $this->post('/mercadopago/asignar/demo', ['accion' => 'preparar']);
+            $this->assertSame('CLIENTE REAL', (string) $this->fila('SELECT razon_social FROM clientes WHERE codigo = 99754')['razon_social'], 'no pisa al cliente real');
+            $this->assertNull($this->fila('SELECT codigo FROM clientes WHERE codigo = 99751') ?: null, 'no crea nada');
+            $this->assertSame(['ok' => false], array_intersect_key((new \App\Modules\MercadoPago\DemoCobros())->limpiar(0), ['ok' => 1]));
+            $this->assertSame(1, (int) $this->fila('SELECT activo FROM clientes WHERE codigo = 99754')['activo'], 'limpiar tampoco lo toca');
+
+            // fuera del modo simulado no existe
+            Config::set('mp', ['modo' => 'produccion']);
+            $this->assertSame(404, $this->post('/mercadopago/asignar/demo', ['accion' => 'preparar'])->status);
+            Config::set('mp', ['modo' => 'simulado']);
+        } finally {
+            $borrarDemo();
+        }
+    }
+
     public function testSimularIngresoVuelveYLoAnunciaConSonido(): void
     {
         $admin = $this->crearUsuario('t_mpa_admin2', 'admin');

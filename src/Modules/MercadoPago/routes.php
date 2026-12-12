@@ -21,6 +21,7 @@ return function (Router $r): void {
     $r->get('/mercadopago/asignar/buscar-cliente', Guard::permiso('mercadopago.asignar', [A::class, 'buscarCliente']));
     $r->get('/mercadopago/asignar/simulador', Guard::permiso('mercadopago.ingresos', [A::class, 'simulador']));
     $r->post('/mercadopago/asignar/simulador', Guard::permiso('mercadopago.ingresos', [A::class, 'simularTransferencia']));
+    $r->post('/mercadopago/asignar/demo', Guard::permiso('mercadopago.asignar', [A::class, 'demo'])); // 0.86.1: preparar/limpiar la demo (simulado, Administrador)
     $r->post('/mercadopago/asignar/confirmar-altas', Guard::permiso('mercadopago.asignar', [A::class, 'confirmarAltas']));
     $r->post('/mercadopago/asignar/ia-todas', Guard::permiso('mercadopago.asignar', [A::class, 'iaTodas']));
     $r->get('/mercadopago/asignar/{id}', Guard::permiso('mercadopago.asignar', [A::class, 'ver']));

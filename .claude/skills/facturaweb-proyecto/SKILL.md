@@ -380,3 +380,4 @@ por memoria de pagadores (el pagador es un tercero), CUIT, nombre y montos exact
 (solo con lecturas). Se arregló el sonido de los avisos (no sonaba en las pruebas). Demo en tres niveles y guion: `docs/demo-cobros-mercadopago.md`. D-219…D-223, migración 0061.
 **Entrega 2 = 0.86.0 (D-224…D-226, migración 0062):** «✨ Preguntarle a la IA» para los de confianza baja (1 lectura cada uno, solo con lecturas contratadas; sin ellas, invitación),
 la propuesta se guarda y se confirma a mano («Confirmar lo de la IA»), nunca sola.
+**0.86.1 (D-227):** «Preparar la demo» / «Limpiar la demo» en «Para mostrarlo» (solo Mercado Pago simulado, Administrador o Master), porque el hosting no tiene SSH para `bin/demo-cobros-mp.php`; nunca pisa un cliente real con el código de la demo.
