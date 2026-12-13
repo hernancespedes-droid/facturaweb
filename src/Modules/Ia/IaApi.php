@@ -86,7 +86,7 @@ final class IaApi
             return Response::json(['ok' => false, 'error' => $e->getMessage(), 'sin_credito' => true, 'saldo' => $m->saldo($i)], 402);
         }
         try {
-            $r = Ia::llamar((string) $p['instrucciones'], $contenido, max(256, min(16000, (int) ($p['max_tokens'] ?? 4000))));
+            $r = Ia::llamar((string) $p['instrucciones'], $contenido, max(256, min(16000, (int) ($p['max_tokens'] ?? 4000))), null, $uso);
         } catch (\Throwable $e) {
             $m->devolver($id, $e->getMessage());
             return Response::json(['ok' => false, 'error' => $e->getMessage()], 502);

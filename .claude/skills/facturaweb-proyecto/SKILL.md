@@ -381,3 +381,9 @@ por memoria de pagadores (el pagador es un tercero), CUIT, nombre y montos exact
 **Entrega 2 = 0.86.0 (D-224…D-226, migración 0062):** «✨ Preguntarle a la IA» para los de confianza baja (1 lectura cada uno, solo con lecturas contratadas; sin ellas, invitación),
 la propuesta se guarda y se confirma a mano («Confirmar lo de la IA»), nunca sola.
 **0.86.1 (D-227):** «Preparar la demo» / «Limpiar la demo» en «Para mostrarlo» (solo Mercado Pago simulado, Administrador o Master), porque el hosting no tiene SSH para `bin/demo-cobros-mp.php`; nunca pisa un cliente real con el código de la demo.
+
+## Asistente de IA flotante (0.87.0, 13/12/2026)
+Pedido de Hernán para la demo con 4 clientes: burbuja «¿Cómo se hace?» en todas las pantallas que contesta cómo usar el sistema (D-228…D-230, sin migración). Módulo `asistente` prendido por omisión; sin «IA incluida» con lecturas
+es invitación («Quiero activarlo»). 1 lectura por pregunta; no ve datos del negocio; manual en `src/Modules/Asistente/conocimiento.md` (**función nueva visible → sumarla ahí**) + menú del usuario + módulos que no tiene.
+La clave de Anthropic del master se carga en Sistema → IA de los clientes → «Clave de Anthropic» (`storage/ia.php`, gana sobre local.php, `Ia::cfg`). Es la cuenta de O&S que también usa Latinspots (conviene una clave aparte).
+Activar en un cliente: módulo «IA incluida» + cupo en Sistema → IA. Guía: `docs/entregas/0.87.0-asistente-ia.md`.

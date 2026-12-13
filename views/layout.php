@@ -139,6 +139,7 @@ if ($alDia && Menu::visible('mp_ingresos')) {
         <div class="mp-avisos" data-mp-avisos aria-live="polite"></div>
         <script src="<?= e(asset('assets/mp-ingresos.js')) ?>" defer></script>
     <?php endif; ?>
+    <?php if ($alDia && \App\Core\Modulos::activo('asistente')): /* Asistente de IA flotante (0.87.0, D-228) */ require __DIR__ . '/asistente/_burbuja.php'; endif; ?>
     <footer class="pie wrap">Factura<b>Web</b> · Organización &amp; Sistemas</footer>
 </body>
 </html>
