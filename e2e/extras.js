@@ -37,6 +37,7 @@ const RECORRIDOS = [
   'lista-proveedor.js',
   'gasto-rapido.js',
   'mp-asignar.js',
+  'asistente.js',
 ];
 
 for (const archivo of RECORRIDOS) {

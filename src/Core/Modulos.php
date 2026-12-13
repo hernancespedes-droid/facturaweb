@@ -87,6 +87,9 @@ final class Modulos
         // DECISIÓN D-194: IA incluida = el cliente usa la IA con la clave de O&S, pidiéndola al master, que descuenta lecturas. Apagada por omisión.
         'ia' => ['nombre' => 'IA incluida (lecturas con la clave de O&S; el cupo se da en Sistema → IA de los clientes)', 'menu' => ['ia'], 'rutas' => ['/sistema/ia'],
             'por_omision' => false, 'grupo' => 'Inteligencia artificial'],
+        // 0.87.0 (D-228): la burbuja está en todas las pantallas; sin «IA incluida» con lecturas se ve como invitación a contratarla.
+        'asistente' => ['nombre' => 'Asistente de IA flotante (consultas sobre cómo usar el sistema; con «IA incluida» gasta 1 lectura por pregunta, sin ella se ve como invitación)',
+            'menu' => [], 'rutas' => ['/asistente'], 'por_omision' => true, 'grupo' => 'Inteligencia artificial'],
         'soporte' => ['nombre' => 'Tickets de soporte a O&S', 'menu' => ['soporte'], 'rutas' => ['/soporte'], 'por_omision' => true, 'grupo' => 'Sistema'],
     ];
 

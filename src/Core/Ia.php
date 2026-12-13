@@ -17,6 +17,10 @@ namespace App\Core;
  * controla el saldo de lecturas, llama a Anthropic con SU clave, anota tokens y costo (Ia\MedidorIa) y descuenta. Sin saldo: IaSinCredito.
  * En la principal (o un cliente con clave propia) se llama directo y igual se anota el consumo, sin tope.
  * Lectura = 1 por página de PDF o foto; el texto suelto, 1 cada 20.000 caracteres; mínimo 1 por pedido (lecturas()).
+ *
+ * Asistente (0.87.0, D-228…D-230): en la principal la clave, el modo y los modelos se cargan en Sistema → IA (storage/ia.php, cfg()), que gana sobre
+ * config/local.php. Las instrucciones largas van con caché de Anthropic: lo que está antes de CORTE_CACHE (o todo, si no está) se cachea y lo de
+ * después cambia en cada pedido. Cada $uso puede tener su modelo y esfuerzo (USOS): el asistente usa 'modelo_asistente' y esfuerzo bajo.
  */
 final class Ia
 {
@@ -34,13 +38,43 @@ final class Ia
     /** Para pruebas: el pedido al master. function (string $url, array $cabeceras, array $cuerpo): array{status:int,body:string} */
     public static $transporteMaster = null;
 
+    /** Separa, en las instrucciones, lo fijo (se cachea en Anthropic y se lee a un 10 % del precio) de lo que cambia en cada pedido. */
+    public const CORTE_CACHE = "\n<<<FW-FIN-FIJO>>>\n";
+    /** Instrucciones desde este largo van con caché (por debajo Anthropic no cachea). */
+    private const CACHE_DESDE = 4000;
+    /** Ajustes por uso: modelo (clave de la config 'ia') y esfuerzo. */
+    public const USOS = ['asistente' => ['modelo' => 'modelo_asistente', 'esfuerzo' => 'low']];
+
+    /** Para pruebas: otro archivo en lugar de storage/ia.php. */
+    public static ?string $archivo = null;
+
     /** Lo último que se gastó en esta instalación (lecturas y saldo que queda, si lo informó el master), para mostrarlo. @var array{lecturas:int,disponibles:?int}|null */
     public static ?array $ultimo = null;
+
+    public static function archivo(): string
+    {
+        return self::$archivo ?? \App\App::storage('ia.php');
+    }
+
+    /**
+     * Un dato de la sección 'ia'. En la principal (sin instancia) lo guardado en Sistema → IA (storage/ia.php) gana sobre config/local.php;
+     * los clientes usan solo su config (la clave nunca la tienen: piden al master).
+     */
+    public static function cfg(string $clave, mixed $omision = null): mixed
+    {
+        if (!Modulos::esCliente() && is_file(self::archivo())) {
+            $p = leer_php_fresco(self::archivo());
+            if (is_array($p) && array_key_exists($clave, $p) && $p[$clave] !== '') {
+                return $p[$clave];
+            }
+        }
+        return Config::get('ia.' . $clave, $omision);
+    }
 
     /** ¿Este pedido va al master? Cliente sin clave propia, con el módulo «ia» y conectado con el master. */
     public static function porMaster(): bool
     {
-        return Modulos::esCliente() && trim((string) Config::get('ia.clave', '')) === '' && (string) Config::get('ia.modo', '') !== 'simulado'
+        return Modulos::esCliente() && trim((string) self::cfg('clave', '')) === '' && (string) self::cfg('modo', '') !== 'simulado'
             && Modulos::activo('ia') && (string) Config::get('soporte.url', '') !== '' && (string) Config::get('soporte.clave', '') !== '';
     }
 
@@ -49,8 +83,8 @@ final class Ia
         if (self::porMaster()) {
             return 'produccion';
         }
-        $m = (string) Config::get('ia.modo', 'apagado');
-        if ($m === 'produccion' && trim((string) Config::get('ia.clave', '')) === '') {
+        $m = (string) self::cfg('modo', 'apagado');
+        if ($m === 'produccion' && trim((string) self::cfg('clave', '')) === '') {
             return 'apagado';
         }
         return in_array($m, ['simulado', 'produccion'], true) ? $m : 'apagado';
@@ -72,7 +106,7 @@ final class Ia
         if (self::porMaster()) {
             return self::alMaster($instrucciones, $contenido, $maxTokens, $uso, $lecturas);
         }
-        $r = self::llamar($instrucciones, $contenido, $maxTokens, $transporte);
+        $r = self::llamar($instrucciones, $contenido, $maxTokens, $transporte, $uso);
         // En la principal (o con clave propia) se anota igual, sin tope: así se ve cuánto gasta cada función.
         \App\Modules\Ia\MedidorIa::anotarLibre('', $lecturas, $uso, self::usuario(), $r['entrada'], $r['salida'], $r['modelo']);
         self::$ultimo = ['lecturas' => $lecturas, 'disponibles' => null];
@@ -84,22 +118,33 @@ final class Ia
      * @param array<int,array<string,mixed>> $contenido
      * @return array{texto:string,entrada:int,salida:int,modelo:string}
      */
-    public static function llamar(string $instrucciones, array $contenido, int $maxTokens = 4000, ?callable $transporte = null): array
+    public static function llamar(string $instrucciones, array $contenido, int $maxTokens = 4000, ?callable $transporte = null, string $uso = ''): array
     {
-        $modelo = (string) Config::get('ia.modelo', 'claude-sonnet-5-5') ?: 'claude-sonnet-5-5';
-        $cuerpo = (string) json_encode([
+        $ajuste = self::USOS[$uso] ?? [];
+        $modelo = (string) self::cfg('modelo', 'claude-sonnet-5-5') ?: 'claude-sonnet-5-5';
+        if (isset($ajuste['modelo']) && trim((string) self::cfg($ajuste['modelo'], '')) !== '') {
+            $modelo = trim((string) self::cfg($ajuste['modelo']));
+        }
+        $pedido = [
             'model' => $modelo,
             'max_tokens' => $maxTokens,
-            'system' => $instrucciones,
+            'system' => self::sistema($instrucciones),
             'messages' => [['role' => 'user', 'content' => $contenido]],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $cab = ['x-api-key: ' . trim((string) Config::get('ia.clave', '')), 'anthropic-version: 2023-06-01', 'content-type: application/json'];
+        ];
+        if (isset($ajuste['esfuerzo'])) {
+            $pedido['output_config'] = ['effort' => $ajuste['esfuerzo']];
+        }
+        $cuerpo = (string) json_encode($pedido, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $cab = ['x-api-key: ' . trim((string) self::cfg('clave', '')), 'anthropic-version: 2023-06-01', 'content-type: application/json'];
         $t = $transporte ?? self::$transporte;
         $r = $t !== null ? $t(self::API, $cab, $cuerpo) : self::curl($cab, $cuerpo);
         $d = json_decode($r['body'], true);
         if ($r['status'] < 200 || $r['status'] >= 300) {
             $msg = is_array($d) ? (string) ($d['error']['message'] ?? '') : '';
             throw new \RuntimeException('La IA respondió ' . $r['status'] . ($msg !== '' ? ': ' . mb_substr($msg, 0, 160) : '') . '.');
+        }
+        if (($d['stop_reason'] ?? '') === 'refusal') {
+            throw new \RuntimeException('La IA no quiso responder ese pedido.');
         }
         $texto = '';
         foreach ((array) ($d['content'] ?? []) as $c) {
@@ -108,8 +153,30 @@ final class Ia
             }
         }
         $u = is_array($d['usage'] ?? null) ? $d['usage'] : [];
-        $entrada = (int) ($u['input_tokens'] ?? 0) + (int) ($u['cache_creation_input_tokens'] ?? 0) + (int) ($u['cache_read_input_tokens'] ?? 0);
+        // Tokens de entrada «equivalentes» para el costo: escribir la caché vale 1,25 y leerla 0,1 de un token común (así US$ del mes no se infla con la caché).
+        $entrada = (int) ($u['input_tokens'] ?? 0) + (int) round(1.25 * (int) ($u['cache_creation_input_tokens'] ?? 0))
+            + (int) round(0.1 * (int) ($u['cache_read_input_tokens'] ?? 0));
         return ['texto' => $texto, 'entrada' => $entrada, 'salida' => (int) ($u['output_tokens'] ?? 0), 'modelo' => (string) ($d['model'] ?? $modelo)];
+    }
+
+    /**
+     * Las instrucciones como bloques de la API: si son largas, lo fijo (antes de CORTE_CACHE) va con cache_control y lo que cambia, aparte.
+     * Cortas quedan como texto, igual que antes.
+     * @return string|array<int,array<string,mixed>>
+     */
+    public static function sistema(string $instrucciones): string|array
+    {
+        $partes = explode(self::CORTE_CACHE, $instrucciones, 2);
+        $fijo = $partes[0];
+        $variable = trim($partes[1] ?? '');
+        if (mb_strlen($fijo) < self::CACHE_DESDE) {
+            return $variable === '' ? $fijo : $fijo . "\n\n" . $variable;
+        }
+        $bloques = [['type' => 'text', 'text' => $fijo, 'cache_control' => ['type' => 'ephemeral']]];
+        if ($variable !== '') {
+            $bloques[] = ['type' => 'text', 'text' => $variable];
+        }
+        return $bloques;
     }
 
     /**

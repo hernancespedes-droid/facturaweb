@@ -12,4 +12,5 @@ return function (Router $r): void {
     $r->post('/api/v1/ia/saldo', [A::class, 'saldo']);
     $r->get('/sistema/ia', Guard::auth([C::class, 'index']));
     $r->post('/sistema/ia', Guard::auth([C::class, 'fijar']));
+    $r->post('/sistema/ia/clave', Guard::auth([C::class, 'guardarClave']));
 };
