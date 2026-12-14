@@ -2,7 +2,7 @@
 /** Sistema → IA (cliente). @var array<string,mixed>|null $datos @var string $error @var bool $porMaster @var string $modo @var bool $esCliente */
 $s = is_array($datos) ? ($datos['saldo'] ?? null) : null;
 $usos = ['lista_precios' => 'Lista de precios del proveedor', 'conciliacion' => 'Conciliación de extractos', 'stock_imagen' => 'Stock desde una imagen',
-    'compras_subir' => 'Facturas de compra', 'masiva_foto' => 'Facturar desde una foto'];
+    'compras_subir' => 'Facturas de compra', 'masiva_foto' => 'Facturar desde una foto', 'mp_asignar' => 'Cobros de Mercado Pago'];
 ?>
 <div class="page-head"><div><p class="eyebrow">Sistema</p><h1>IA</h1>
     <p class="muted">Cada página de PDF o foto que lee la IA es 1 lectura; un texto o Excel leído con IA, 1 cada 20.000 caracteres. Un Excel que se reconoce solo no gasta lecturas.</p></div></div>

@@ -5,9 +5,9 @@
 /** @var string $host */
 /** @var array<string,string> $instalaciones */
 /** @var string $versionClientes */
-// Nombres del menú (0.84.0, D-218): para todos los clientes o, eligiendo uno, solo para él (gana sobre «para todos»).
+// Nombres del menú (0.88.0, D-242): para todos los clientes o, eligiendo uno, solo para él (gana sobre «para todos»).
 $paraUno = $cliente !== null;
-$viejos = $versionClientes !== '' && version_compare($versionClientes, '0.84.0', '<');
+$viejos = $versionClientes !== '' && version_compare($versionClientes, '0.88.0', '<');
 $fila = static function (string $name, string $original, string $todosTxt, string $valor) use ($paraUno): string {
     $hereda = $paraUno && $todosTxt !== '' ? $todosTxt : $original;
     $h = '<div class="mn-fila' . ($valor !== '' ? ' mn-cambiado' : '') . '" data-mn-fila data-mn-buscar="' . e(mb_strtolower($original . ' ' . $todosTxt . ' ' . $valor)) . '">';
@@ -31,7 +31,7 @@ $propios = $paraUno ? $cliente : $todos;
 </div>
 
 <?php if ($viejos): ?>
-    <div class="alerta alerta-warn" role="status">Los clientes están en la versión <?= e($versionClientes) ?>: los nombres nuevos se van a ver cuando les pases la 0.84.0 con «Pasar a clientes». Lo que guardes ahora queda listo.</div>
+    <div class="alerta alerta-warn" role="status">Los clientes están en la versión <?= e($versionClientes) ?>: los nombres nuevos se van a ver cuando les pases la 0.88.0 con «Pasar a clientes». Lo que guardes ahora queda listo.</div>
 <?php endif; ?>
 
 <form method="get" action="<?= e(url('/sistema/menu-nombres')) ?>" class="card mn-quien" data-mn-quien>

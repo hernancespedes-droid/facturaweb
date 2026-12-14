@@ -33,6 +33,7 @@ final class RolesService
         'creditos_planes' => ['creditos.configurar', []],
         'mp' => ['mercadopago.cobrar', ['mercadopago.administrar']],
         'mp_ingresos' => ['mercadopago.ingresos', []],
+        'mp_asignar' => ['mercadopago.asignar', []],
         'caja' => ['caja.turno', ['caja.mover']],
         'caja_auditoria' => ['caja.auditar', []],
         'conciliacion' => ['conciliacion.ver', ['conciliacion.conciliar']],

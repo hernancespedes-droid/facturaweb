@@ -21,7 +21,8 @@ fwrite($c, "220 fake ESMTP\r\n");
 while (($l = fgets($c)) !== false) {
     if ($estado === 'datos') {
         if ($l === ".\r\n") {
-            file_put_contents($salida, $msg);
+            file_put_contents($salida . '.tmp', $msg); // y después rename: la prueba espera el archivo y no tiene que leerlo a medio escribir
+            rename($salida . '.tmp', $salida);
             $estado = 'cmd';
             fwrite($c, "250 recibido\r\n");
         } else {
@@ -68,4 +69,5 @@ while (($l = fgets($c)) !== false) {
         fwrite($c, "250 ok\r\n");
     }
 }
-file_put_contents($salida . '.json', json_encode($sobre));
+file_put_contents($salida . '.json.tmp', json_encode($sobre));
+rename($salida . '.json.tmp', $salida . '.json');

@@ -36,6 +36,8 @@ const RECORRIDOS = [
   'conciliacion.js',
   'lista-proveedor.js',
   'gasto-rapido.js',
+  'mp-asignar.js',
+  'asistente.js',
   'menu-nombres.js',
 ];
 

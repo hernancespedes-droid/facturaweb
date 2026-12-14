@@ -1,6 +1,6 @@
 <?php
 /** Sistema → IA de los clientes (master). @var string $mes @var array<string,array<string,mixed>> $resumen @var array<string,array<string,mixed>> $saldos
- *  @var array<string,string> $clientes @var string $modo */
+ *  @var array<string,string> $clientes @var string $modo @var array<string,string> $clave */
 $u = url('/sistema/ia');
 $fmt = static fn (float $v, int $d = 2): string => number_format($v, $d, ',', '.');
 $hosts = array_unique(array_merge(array_keys($clientes), array_keys($saldos), array_keys($resumen)));
@@ -11,8 +11,27 @@ foreach ($resumen as $r) { $tot['lecturas'] += $r['lecturas']; $tot['costo'] += 
 <div class="page-head"><div><p class="eyebrow">Sistema</p><h1>IA de los clientes</h1>
     <p class="muted">Los clientes usan la IA con tu clave de Anthropic, que está solo en el master. Cada página de PDF o foto es 1 lectura; el texto, 1 cada 20.000 caracteres.</p></div></div>
 <?php if ($modo !== 'produccion'): ?>
-    <p class="alerta alerta-error">La IA del master está en modo «<?= e($modo) ?>»: para atender a los clientes poné <code>'ia' => ['modo' => 'produccion', 'clave' => '…']</code> en config/local.php.</p>
+    <p class="alerta alerta-error">La IA del master está en modo «<?= e($modo) ?>»: para atender a los clientes cargá la clave de Anthropic abajo, en «Clave de Anthropic», con el modo producción.</p>
 <?php endif; ?>
+<section class="card" id="clave">
+    <h2>Clave de Anthropic</h2>
+    <p class="muted small">La usan el master y, a través de él, todos los clientes con IA incluida (también el asistente flotante). Se guarda en el servidor, fuera del repositorio, y nunca se muestra.
+        Hoy: <?php if ($clave['origen'] === 'ninguna'): ?><b>sin clave</b><?php else: ?>clave terminada en <b>…<?= e($clave['final']) ?></b> (<?= $clave['origen'] === 'pantalla' ? 'cargada acá' : 'de config/local.php' ?>)<?php endif; ?>, modo <b><?= e($clave['modo']) ?></b>.</p>
+    <form method="post" action="<?= e($u . '/clave') ?>" class="grid-campos" data-ia-clave autocomplete="off"><?= csrf_field() ?>
+        <label class="field"><span>Modo</span><select name="ia_modo">
+            <?php foreach (['produccion' => 'Producción (Anthropic de verdad)', 'simulado' => 'Simulado (respuestas de muestra, sin gastar)', 'apagado' => 'Apagado'] as $v => $t): ?>
+                <option value="<?= $v ?>"<?= ($clave['modo'] === $v || ($clave['modo'] === '' && $v === 'produccion')) ? ' selected' : '' ?>><?= e($t) ?></option>
+            <?php endforeach; ?></select></label>
+        <label class="field"><span>Clave de API (vacía = se conserva la guardada)</span><input type="password" name="ia_clave" autocomplete="off" spellcheck="false" placeholder="<?= $clave['final'] !== '' ? '…' . e($clave['final']) : 'sk-ant-…' ?>"></label>
+        <label class="field"><span>Modelo (lecturas de fotos y PDF)</span><input name="ia_modelo" value="<?= e($clave['modelo']) ?>" placeholder="claude-sonnet-5-5"></label>
+        <label class="field"><span>Modelo del asistente (vacío = el mismo)</span><input name="ia_modelo_asistente" value="<?= e($clave['modelo_asistente']) ?>" placeholder="claude-sonnet-5-5"></label>
+        <div class="acciones">
+            <button class="btn" type="submit" name="probar" value="1">Probar y guardar</button>
+            <button class="btn btn-ghost" type="submit">Guardar sin probar</button>
+            <?php if ($clave['hay_archivo'] !== ''): ?><button class="btn btn-ghost" type="submit" name="quitar" value="1">Quitar lo cargado acá</button><?php endif; ?>
+        </div>
+    </form>
+</section>
 <form method="get" action="<?= e($u) ?>" class="toolbar filtros">
     <label class="field"><span>Mes</span><input name="mes" value="<?= e($mes) ?>" placeholder="AAAA-MM" pattern="\d{4}-\d{2}"></label>
     <button class="btn btn-ghost" type="submit">Ver</button>

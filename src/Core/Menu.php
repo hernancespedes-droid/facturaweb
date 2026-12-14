@@ -14,7 +14,7 @@ use App\Modules\Tablas\Definiciones;
 final class Menu
 {
     /**
-     * Opciones con los nombres que ve este sitio (0.84.0, D-218): el propio del cliente, si no el «para todos» del master, si no el original.
+     * Opciones con los nombres que ve este sitio (0.88.0, D-242): el propio del cliente, si no el «para todos» del master, si no el original.
      * La ruta, el permiso y el grupo (la clave) no cambian nunca: solo el texto.
      * @return array<string,array{texto:string,ruta:string,permiso:?string,grupo:string}>
      */
@@ -55,6 +55,7 @@ final class Menu
         $o['recibos'] = ['texto' => 'Recibos', 'ruta' => '/recibos', 'permiso' => 'ctacte.ver', 'grupo' => 'Cuenta corriente'];
         $o['imputar'] = ['texto' => 'Imputación manual', 'ruta' => '/cuenta-corriente/imputar', 'permiso' => 'ctacte.imputar', 'grupo' => 'Cuenta corriente'];
         $o['ctacte_ajuste'] = ['texto' => 'Ajuste de cuenta corriente', 'ruta' => '/cuenta-corriente/ajuste', 'permiso' => 'ctacte.ajustar', 'grupo' => 'Cuenta corriente'];
+        $o['mp_asignar'] = ['texto' => 'Cobros de Mercado Pago sin asignar', 'ruta' => '/mercadopago/asignar', 'permiso' => 'mercadopago.asignar', 'grupo' => 'Cuenta corriente'];
         $o['cheques'] = ['texto' => 'Cheques en cartera', 'ruta' => '/cheques', 'permiso' => 'ctacte.ver', 'grupo' => 'Cuenta corriente'];
         $o['creditos'] = ['texto' => 'Créditos otorgados', 'ruta' => '/creditos', 'permiso' => 'creditos.ver', 'grupo' => 'Créditos'];
         $o['creditos_simulador'] = ['texto' => 'Simulador de cuotas', 'ruta' => '/creditos/simulador', 'permiso' => 'creditos.ver', 'grupo' => 'Créditos'];
@@ -184,7 +185,7 @@ final class Menu
     private const ICONO = [
         'inicio' => 'inicio', 'clientes' => 'usuario', 'articulos' => 'caja_art', 'articulos_precios' => 'etiqueta', 'articulos_actualizacion' => 'tendencia', 'articulos_lista_proveedor' => 'subir',
         'comprobantes_fc' => 'doc_mas', 'comprobantes_pr' => 'portapapeles', 'kiosco' => 'carrito', 'cambios' => 'cambio',
-        'comprobantes_nc' => 'doc_menos', 'comprobantes_nd' => 'doc_mas', 'comprobantes' => 'docs', 'masiva' => 'subir', 'masiva_pegar' => 'lista', 'masiva_foto' => 'camara', 'mp_ingresos' => 'ingreso', 'mp' => 'celular',
+        'comprobantes_nc' => 'doc_menos', 'comprobantes_nd' => 'doc_mas', 'comprobantes' => 'docs', 'masiva' => 'subir', 'masiva_pegar' => 'lista', 'masiva_foto' => 'camara', 'mp_ingresos' => 'ingreso', 'mp' => 'celular', 'mp_asignar' => 'bandeja',
         'ctacte' => 'billetera', 'recibos_nuevo' => 'doc_mas', 'recibos' => 'ticket', 'imputar' => 'enlace', 'ctacte_ajuste' => 'ajustes', 'cheques' => 'billete',
         'creditos' => 'cuotas', 'creditos_simulador' => 'porcentaje', 'creditos_limites' => 'escudo', 'creditos_planes' => 'calendario', 'creditos_config' => 'ajustes',
         'caja' => 'caja', 'caja_turnos' => 'reloj', 'caja_auditoria' => 'escudo', 'conciliacion' => 'edificio',
@@ -286,7 +287,7 @@ final class Menu
         if ($clave === 'kiosco' && !\App\Modules\Kiosco\KioscoService::habilitado()) {
             return false; // el modo Kiosco se enciende en Parámetros
         }
-        if (($clave === 'mp' || $clave === 'mp_ingresos') && !\App\Modules\MercadoPago\MercadoPago::activo()) {
+        if (in_array($clave, ['mp', 'mp_ingresos', 'mp_asignar'], true) && !\App\Modules\MercadoPago\MercadoPago::activo()) {
             return false; // Mercado Pago se enciende en config/local.php
         }
         if (($clave === 'masiva_foto' || $clave === 'stock_imagen') && !\App\Core\Ia::disponible()) {

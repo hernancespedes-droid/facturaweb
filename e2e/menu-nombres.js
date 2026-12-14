@@ -1,4 +1,4 @@
-// Recorrido de navegador: Sistema → Nombres del menú (0.84.0, D-218).
+// Recorrido de navegador: Sistema → Nombres del menú (0.88.0, D-242).
 //   node e2e/menu-nombres.js   levanta su propio servidor en el puerto 8091.
 //   E2E_CAPTURAS=<carpeta> guarda capturas (escritorio claro/oscuro y celular).
 // El Master renombra «Nueva factura» y el grupo «Facturación» para todos y los ve en el menú; elige un cliente y le pone otro nombre

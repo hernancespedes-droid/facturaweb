@@ -45,6 +45,13 @@ Sin Composer (Packagist bloqueado): autoloader propio, pruebas propias (`tests/r
   están en `docs/decisiones-pendientes.md`: al decidir algo de negocio sin consultar, marcarla así y sumarla ahí.
 - Los campos de importe usan `data-decimales` (la máscara de `app.js` pone puntos de miles: `Valida::decimal` y `comprobante.js` los leen igual).
 
+## Asistente de IA flotante (0.87.0)
+
+Burbuja «¿Cómo se hace?» en `views/layout.php` (`views/asistente/_burbuja.php` + `public/assets/asistente.js`, módulo `asistente` prendido por omisión, D-228…D-230): con `Ia::disponible()` contesta por `POST /asistente/preguntar`
+(`Asistente\Asistente`: reglas + manual `src/Modules/Asistente/conocimiento.md` como parte fija cacheada, `Ia::CORTE_CACHE`, y después el menú visible del usuario, los módulos que no tiene y la pantalla; uso `asistente`, 1 lectura,
+`Ia::USOS` = modelo `modelo_asistente` y esfuerzo bajo; `enlaces()` deja solo enlaces a rutas del menú del usuario; tope 40/hora por sesión). Sin IA es invitación. **Una función nueva que el usuario ve → sumarla al manual.**
+**La config de IA se lee con `Ia::cfg()`**: en la principal, `storage/ia.php` (Sistema → IA de los clientes → «Clave de Anthropic», `IaController::guardarClave`, «Probar y guardar») gana sobre `config/local.php`. La burbuja se corre arriba de las barras fijas al pie (`AL_PIE` en `asistente.js`): una barra fija nueva al pie → sumarla ahí. e2e: `e2e/asistente.js`.
+
 ## Gasto rápido (0.83.0)
 
 Compras → Gasto rápido (`/compras/gasto`, `compras.cargar`, D-214…D-217): `Compras/GastoRapidoService` arma la entrada de `ComprasService::armar` con `gasto_rapido = 1` (tipo GS, **proveedor optativo**: `compras.proveedor_id` NULL + `a_quien`),
@@ -52,9 +59,20 @@ centro del concepto (`conceptos_gasto.centro_id`), origen E caja / T banco / M M
 `LEFT JOIN proveedores` y `ComprasService::SQL_NOMBRE`** (salvo las fiscales, que excluyen GS). Sugerencias en `public/assets/gasto-rapido.js` (reglas + `recordados()`, no IA). **Todo lo que use IA se activa solo con
 lecturas de IA contratadas (`Ia::disponible()`); si no, se muestra como invitación** (regla de Hernán). e2e: `e2e/gasto-rapido.js`.
 
-## Nombres del menú (0.84.0)
+## Cobros de Mercado Pago a deudores (0.85.0)
 
-Sistema → Nombres del menú (`/sistema/menu-nombres`, solo Master en la principal, D-218): `Sistema/NombresMenu` graba «para todos» en `storage/instancias/_menu.php` (las dos carpetas) y lo de un cliente en `menu_nombres` de su config
+Cuenta corriente → «Cobros de Mercado Pago sin asignar» (`/mercadopago/asignar`, `mercadopago.asignar`, módulo `mp_asignar`, D-219…D-223): `MercadoPago\Asignador` (lógica pura: memoria de pagadores, CUIT/DNI, nombre,
+montos exactos y combinaciones → confianza A/M/B), `AsignarService` (`bandeja` = `mp_ingresos` aprobados sin `mp_asignaciones` A/I y que no son `mp_cobros`; `confirmar` emite el recibo con `cobroMercadoPago` y forma MP,
+aprende en `mp_pagadores`; `deshacer` anula el recibo; `asignarSolas` con `mercadopago.asignar_solo`). Simulador de transferencias `/mercadopago/asignar/simulador` (solo simulado) y la demo con `MercadoPago\DemoCobros` (botones «Preparar/Limpiar la demo» en «Para mostrarlo», `POST /mercadopago/asignar/demo`, solo simulado y Administrador o Master, D-227; por consola `bin/demo-cobros-mp.php`)
+(guion en `docs/demo-cobros-mercadopago.md`). **Sonido de avisos:** `mp-ingresos.js` usa un solo `AudioContext` que se habilita con el primer toque (`MpIngresos.probar`, `.sonados`, `.intervalo`);
+una pantalla que espera plata no debe recargarse (las acciones de la bandeja van por fetch). e2e: `e2e/mp-asignar.js`.
+**IA (0.86.0, D-224…D-226):** `MercadoPago\AsignadorIa` (`contexto` < 20.000 caracteres = 1 lectura, `preguntar` con uso `mp_asignar`, `normalizar` controla contra la deuda, `simulada`) y
+`AsignarService::preguntarIa`/`preguntarIaTodas` (guarda en `mp_ia_propuestas`; `bandeja()` trae `ia`). Solo con `Ia::disponible()`; si no, `data-mp-ia-invitacion`. Lo de la IA nunca se asigna solo
+(se confirma con `confianza = 'I'`). El e2e levanta un segundo servidor con `IA_MODO=simulado` (puerto 8098).
+
+## Nombres del menú (0.88.0)
+
+Sistema → Nombres del menú (`/sistema/menu-nombres`, solo Master en la principal, D-242): `Sistema/NombresMenu` graba «para todos» en `storage/instancias/_menu.php` (las dos carpetas) y lo de un cliente en `menu_nombres` de su config
 (`InstanciasService::guardarNombresMenu`). `Core\Menu::opciones()` ya trae el texto cambiado (`originales()` el de siempre) y `Menu::nombreGrupo($grupo)` el del grupo: **todo lo que muestre el nombre de un grupo del menú usa
 `nombreGrupo`** (la clave del grupo no cambia). e2e: `e2e/menu-nombres.js`.
 

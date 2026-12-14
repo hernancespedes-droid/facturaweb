@@ -71,7 +71,10 @@ final class IngresosController
         if ($monto === null || $monto <= 0 || $monto > 99999999) {
             Session::flash('error', 'Escribí un importe mayor que cero.');
         } else {
-            (new IngresosService())->simular((float) $monto, trim((string) ($req->post['pagador'] ?? '')), 'Ingreso simulado');
+            $id = (new IngresosService())->simular((float) $monto, trim((string) ($req->post['pagador'] ?? '')), 'Ingreso simulado');
+            if ($id !== null) {
+                Session::set('mp_anunciar', $id - 1); // la pantalla vuelve y lo anuncia con cartel y sonido (0.85.0)
+            }
             Session::flash('ok', 'Ingreso simulado registrado.');
         }
         return Response::redirect(url('/mercadopago/ingresos'));

@@ -1,4 +1,4 @@
-// Sistema → Nombres del menú (0.84.0, D-218): elegir para quién, buscar una opción, marcar lo cambiado y volver al original.
+// Sistema → Nombres del menú (0.88.0, D-242): elegir para quién, buscar una opción, marcar lo cambiado y volver al original.
 (function () {
   var quien = document.querySelector('[data-mn-quien] select');
   if (quien) quien.addEventListener('change', function () { quien.form.submit(); });

@@ -7,7 +7,7 @@ use App\Core\Menu;
 use App\Modules\Instancias\InstanciasService;
 
 /**
- * Sistema → Nombres del menú (0.84.0, D-218): el Master del sitio master cambia cómo se llama cada opción y cada grupo del menú,
+ * Sistema → Nombres del menú (0.88.0, D-242): el Master del sitio master cambia cómo se llama cada opción y cada grupo del menú,
  * para todos los clientes o solo para uno. Solo cambia el texto: la ruta, el permiso y el grupo siguen siendo los del sistema.
  *
  * «Para todos» se graba en storage/instancias/_menu.php de las dos carpetas del código (la del master y la de los clientes, si son

@@ -374,7 +374,21 @@ Compras → Gasto rápido (`/compras/gasto`, `compras.cargar`): sueldos, alquile
 origen caja/banco/Mercado Pago/otro, gastos fijos mensuales sugeridos (`gastos_fijos`), tono de asistente con reglas y memoria (no IA). **Regla de Hernán: todo lo que use IA se activa solo
 con lecturas de IA contratadas; si no, se muestra como invitación.** D-214…D-217, migración 0060, nota `docs/entregas/0.83.0-gasto-rapido.md`.
 
-## Nombres del menú desde el master (0.84.0, 09/12/2026)
+## Cobros de Mercado Pago a deudores (0.85.0, 11/12/2026)
+Pedido para el cliente «botones»: terceros transfieren a su Mercado Pago para saldar la deuda de un cliente. Bandeja «Cobros de Mercado Pago sin asignar» (módulo `mp_asignar`): propone el deudor
+por memoria de pagadores (el pagador es un tercero), CUIT, nombre y montos exactos; confirmar emite el recibo con «MERCADO PAGO». Sin IA; la IA para los de confianza baja es la entrega 2
+(solo con lecturas). Se arregló el sonido de los avisos (no sonaba en las pruebas). Demo en tres niveles y guion: `docs/demo-cobros-mercadopago.md`. D-219…D-223, migración 0061.
+**Entrega 2 = 0.86.0 (D-224…D-226, migración 0062):** «✨ Preguntarle a la IA» para los de confianza baja (1 lectura cada uno, solo con lecturas contratadas; sin ellas, invitación),
+la propuesta se guarda y se confirma a mano («Confirmar lo de la IA»), nunca sola.
+**0.86.1 (D-227):** «Preparar la demo» / «Limpiar la demo» en «Para mostrarlo» (solo Mercado Pago simulado, Administrador o Master), porque el hosting no tiene SSH para `bin/demo-cobros-mp.php`; nunca pisa un cliente real con el código de la demo.
+
+## Asistente de IA flotante (0.87.0, 13/12/2026)
+Pedido de Hernán para la demo con 4 clientes: burbuja «¿Cómo se hace?» en todas las pantallas que contesta cómo usar el sistema (D-228…D-230, sin migración). Módulo `asistente` prendido por omisión; sin «IA incluida» con lecturas
+es invitación («Quiero activarlo»). 1 lectura por pregunta; no ve datos del negocio; manual en `src/Modules/Asistente/conocimiento.md` (**función nueva visible → sumarla ahí**) + menú del usuario + módulos que no tiene.
+La clave de Anthropic del master se carga en Sistema → IA de los clientes → «Clave de Anthropic» (`storage/ia.php`, gana sobre local.php, `Ia::cfg`). Es la cuenta de O&S que también usa Latinspots (conviene una clave aparte).
+Activar en un cliente: módulo «IA incluida» + cupo en Sistema → IA. Guía: `docs/entregas/0.87.0-asistente-ia.md`.
+
+## Nombres del menú desde el master (0.88.0, 09/12/2026)
 Hernán pidió poder renombrar el menú porque a los clientes no les gustan los nombres. Sistema → Nombres del menú (Master en la principal; también desde Administrar): «para todos los clientes»
-(`storage/instancias/_menu.php` de las dos carpetas) y «solo para un cliente» (`menu_nombres` en su config.php, gana). Opciones y grupos; solo el texto (ruta, permiso, ícono iguales). D-218, sin migración,
-nota `docs/entregas/0.84.0-nombres-menu.md`.
+(`storage/instancias/_menu.php` de las dos carpetas) y «solo para un cliente» (`menu_nombres` en su config.php, gana). Opciones y grupos; solo el texto (ruta, permiso, ícono iguales). D-242, sin migración,
+nota `docs/entregas/0.88.0-nombres-menu.md`.

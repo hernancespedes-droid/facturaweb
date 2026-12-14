@@ -89,16 +89,16 @@ final class IngresosService
         return $id;
     }
 
-    /** Un ingreso de prueba en modo simulado (botón «Simular ingreso» o el simulador de cobros). */
-    public function simular(float $monto, string $pagador = '', string $descripcion = '', string $referencia = ''): ?int
+    /** Un ingreso de prueba en modo simulado (botón «Simular ingreso», el simulador de cobros o el de transferencias de la 0.85.0, con documento y medio). */
+    public function simular(float $monto, string $pagador = '', string $descripcion = '', string $referencia = '', string $doc = '', string $medio = 'account_money'): ?int
     {
         if (MercadoPago::modo() !== 'simulado' || $monto <= 0) {
             return null;
         }
         return $this->registrar([
             'mp_pago_id' => 'SIM-' . bin2hex(random_bytes(6)), 'estado' => 'approved', 'fecha' => date('Y-m-d H:i:s'), 'monto' => round($monto, 2), 'neto' => round($monto * 0.95, 2),
-            'moneda' => 'ARS', 'medio' => 'account_money', 'medio_detalle' => 'account_money', 'pagador' => mb_substr($pagador !== '' ? $pagador : 'Cliente de prueba', 0, 150),
-            'pagador_mail' => '', 'pagador_doc' => '', 'descripcion' => mb_substr($descripcion, 0, 255), 'referencia' => mb_substr($referencia, 0, 64),
+            'moneda' => 'ARS', 'medio' => $medio, 'medio_detalle' => $medio === 'bank_transfer' ? 'cvu' : $medio, 'pagador' => mb_substr($pagador !== '' ? $pagador : 'Cliente de prueba', 0, 150),
+            'pagador_mail' => '', 'pagador_doc' => mb_substr($doc, 0, 40), 'descripcion' => mb_substr($descripcion, 0, 255), 'referencia' => mb_substr($referencia, 0, 64),
         ], 'simulado', 'S');
     }
 

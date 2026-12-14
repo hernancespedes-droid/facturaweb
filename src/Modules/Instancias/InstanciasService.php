@@ -284,7 +284,7 @@ final class InstanciasService
     }
 
     /**
-     * Nombres propios del menú de un cliente (0.84.0, D-218): sección 'menu_nombres' de su config.php; el resto del config no se toca.
+     * Nombres propios del menú de un cliente (0.88.0, D-242): sección 'menu_nombres' de su config.php; el resto del config no se toca.
      * @param array{opciones:array<string,string>,grupos:array<string,string>} $nombres ya validados por Sistema\NombresMenu
      */
     public static function guardarNombresMenu(string $host, array $nombres): void

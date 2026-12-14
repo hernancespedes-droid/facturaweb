@@ -8,7 +8,7 @@ use App\Core\Menu;
 use App\Modules\Instancias\InstanciasService;
 use App\Modules\Sistema\NombresMenu;
 
-/** Sistema → Nombres del menú (0.84.0, D-218): el Master cambia los nombres del menú para todos o para un cliente; ruta y permiso no cambian. */
+/** Sistema → Nombres del menú (0.88.0, D-242): el Master cambia los nombres del menú para todos o para un cliente; ruta y permiso no cambian. */
 final class NombresMenuTest extends DbTestCase
 {
     private const HOST = 'tmenu.prueba.test';
