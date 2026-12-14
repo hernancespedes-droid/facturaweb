@@ -38,6 +38,7 @@ const RECORRIDOS = [
   'gasto-rapido.js',
   'mp-asignar.js',
   'asistente.js',
+  'menu-nombres.js',
 ];
 
 for (const archivo of RECORRIDOS) {

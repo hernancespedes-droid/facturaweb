@@ -80,7 +80,7 @@ TXT . "\n" . self::manual();
         $l[] = 'Menú de este usuario (grupo → opción: dirección). Inicio: /';
         foreach (Menu::grupos() as $grupo => $items) {
             foreach ($items as $o) {
-                $l[] = '- ' . $grupo . ' → ' . $o['texto'] . ': ' . $o['ruta'];
+                $l[] = '- ' . Menu::nombreGrupo($grupo) . ' → ' . $o['texto'] . ': ' . $o['ruta'];
                 $rutas[self::camino((string) $o['ruta'])] = true;
             }
         }
@@ -182,10 +182,10 @@ TXT . "\n" . self::manual();
         $puntos = 0;
         foreach (Menu::grupos() as $grupo => $items) {
             foreach ($items as $o) {
-                $p = count(array_intersect($palabras, self::palabras($grupo . ' ' . $o['texto'])));
+                $p = count(array_intersect($palabras, self::palabras(Menu::nombreGrupo($grupo) . ' ' . $o['texto'])));
                 if ($p > $puntos) {
                     $puntos = $p;
-                    $mejor = ['grupo' => $grupo, 'texto' => $o['texto'], 'ruta' => $o['ruta']];
+                    $mejor = ['grupo' => Menu::nombreGrupo($grupo), 'texto' => $o['texto'], 'ruta' => $o['ruta']];
                 }
             }
         }

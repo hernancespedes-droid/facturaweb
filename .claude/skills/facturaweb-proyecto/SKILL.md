@@ -387,3 +387,8 @@ Pedido de Hernán para la demo con 4 clientes: burbuja «¿Cómo se hace?» en t
 es invitación («Quiero activarlo»). 1 lectura por pregunta; no ve datos del negocio; manual en `src/Modules/Asistente/conocimiento.md` (**función nueva visible → sumarla ahí**) + menú del usuario + módulos que no tiene.
 La clave de Anthropic del master se carga en Sistema → IA de los clientes → «Clave de Anthropic» (`storage/ia.php`, gana sobre local.php, `Ia::cfg`). Es la cuenta de O&S que también usa Latinspots (conviene una clave aparte).
 Activar en un cliente: módulo «IA incluida» + cupo en Sistema → IA. Guía: `docs/entregas/0.87.0-asistente-ia.md`.
+
+## Nombres del menú desde el master (0.88.0, 09/12/2026)
+Hernán pidió poder renombrar el menú porque a los clientes no les gustan los nombres. Sistema → Nombres del menú (Master en la principal; también desde Administrar): «para todos los clientes»
+(`storage/instancias/_menu.php` de las dos carpetas) y «solo para un cliente» (`menu_nombres` en su config.php, gana). Opciones y grupos; solo el texto (ruta, permiso, ícono iguales). D-242, sin migración,
+nota `docs/entregas/0.88.0-nombres-menu.md`.

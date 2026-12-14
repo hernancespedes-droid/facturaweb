@@ -212,7 +212,7 @@ $v = $tb['ventas'];
 <details class="tb-menu"<?= $v === null && $tb['tiles'] === [] ? ' open' : '' ?>>
     <summary>Todo el menú</summary>
     <?php foreach (Menu::grupos() as $grupo => $items): ?>
-        <h2><?= e($grupo) ?></h2>
+        <h2><?= e(Menu::nombreGrupo($grupo)) ?></h2>
         <div class="tiles">
             <?php foreach ($items as $o): ?>
                 <a class="tile" href="<?= e(url($o['ruta'])) ?>"><span class="tile-title"><?= e($o['texto']) ?></span></a>

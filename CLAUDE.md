@@ -70,6 +70,12 @@ una pantalla que espera plata no debe recargarse (las acciones de la bandeja van
 `AsignarService::preguntarIa`/`preguntarIaTodas` (guarda en `mp_ia_propuestas`; `bandeja()` trae `ia`). Solo con `Ia::disponible()`; si no, `data-mp-ia-invitacion`. Lo de la IA nunca se asigna solo
 (se confirma con `confianza = 'I'`). El e2e levanta un segundo servidor con `IA_MODO=simulado` (puerto 8098).
 
+## Nombres del menú (0.88.0)
+
+Sistema → Nombres del menú (`/sistema/menu-nombres`, solo Master en la principal, D-242): `Sistema/NombresMenu` graba «para todos» en `storage/instancias/_menu.php` (las dos carpetas) y lo de un cliente en `menu_nombres` de su config
+(`InstanciasService::guardarNombresMenu`). `Core\Menu::opciones()` ya trae el texto cambiado (`originales()` el de siempre) y `Menu::nombreGrupo($grupo)` el del grupo: **todo lo que muestre el nombre de un grupo del menú usa
+`nombreGrupo`** (la clave del grupo no cambia). e2e: `e2e/menu-nombres.js`.
+
 ## Ítems del comprobante: renglón de carga + grilla (0.82.0)
 
 `views/comprobantes/form.php`: renglón de carga `[data-carga]` (campos `carga[…]`, no viajan) y grilla `[data-items]` con una fila por ítem (`views/comprobantes/_item.php`, también la plantilla de JS):

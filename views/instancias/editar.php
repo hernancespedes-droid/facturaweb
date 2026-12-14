@@ -26,6 +26,7 @@ $cliente = (int) ($info['cliente'] ?? 0);
     </div>
     <div class="acciones">
         <a class="btn btn-ghost" href="<?= e(url('/instancias/usuarios?host=' . rawurlencode($host))) ?>">Usuarios y contraseñas</a>
+        <a class="btn btn-ghost" href="<?= e(url('/sistema/menu-nombres?host=' . rawurlencode($host))) ?>">Nombres del menú</a>
         <?php if ($cliente > 0): ?>
             <a class="btn btn-ghost" href="<?= e(url('/clientes/' . $cliente)) ?>">Cliente <?= $cliente ?></a>
             <a class="btn" href="<?= e(url('/comprobantes/nuevo?tipo=FC&cliente=' . $cliente)) ?>">Facturarle</a>
