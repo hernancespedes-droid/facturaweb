@@ -139,6 +139,10 @@ if ($alDia && Menu::visible('mp_ingresos')) {
         <div class="mp-avisos" data-mp-avisos aria-live="polite"></div>
         <script src="<?= e(asset('assets/mp-ingresos.js')) ?>" defer></script>
     <?php endif; ?>
+    <?php if ($alDia && ($mailsEnviando = \App\Modules\MailsClientes\EnviosService::enviandoPara()) !== null): /* sigue mandando los mails a clientes desde cualquier pantalla (D-247) */ ?>
+        <script src="<?= e(asset('assets/mails-clientes-envio.js')) ?>" defer data-url="<?= e(url('/mails-clientes/' . $mailsEnviando . '/procesar')) ?>"
+            data-id="<?= $mailsEnviando ?>" data-csrf-campo="<?= e(\App\Core\Csrf::CAMPO) ?>" data-csrf="<?= e(\App\Core\Csrf::token()) ?>"></script>
+    <?php endif; ?>
     <?php if ($alDia && \App\Core\Modulos::activo('asistente')): /* Asistente de IA flotante (0.87.0, D-228) */ require __DIR__ . '/asistente/_burbuja.php'; endif; ?>
     <footer class="pie wrap">Factura<b>Web</b> · Organización &amp; Sistemas</footer>
 </body>

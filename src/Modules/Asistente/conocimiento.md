@@ -58,6 +58,14 @@ Cada parte del sistema es un **módulo**: O&S prende o apaga los módulos de cad
 - **Contrapartida** (nota de crédito X): corrige un presupuesto, repone stock y deja saldo a favor.
 - Opción «Presupuestos sin IVA» en Sistema → Configuración: el precio de cada renglón es el final y no calcula IVA.
 
+## Mails a clientes [módulo: mails_clientes]
+
+- **Maestros → Mails a clientes → Nuevo mail**: asunto, texto (donde se escribe {cliente} sale el nombre de cada uno), una **imagen que se ve adentro del mail** (JPG, WEBP o PNG) y hasta 5 documentos adjuntos (5 MB en total).
+- A quién: **solo a los facturados en un período** (desde / hasta) o **a todos los clientes activos**. Usa el mail para las facturas de la ficha; los que no tienen mail se avisan y no reciben.
+- «Guardar y revisar» muestra cómo llega y la lista para destildar a quien no va. **Mandarme una prueba** lo manda solo a uno. **Enviar a N mails** pide confirmación.
+- Sale de a poco (100 por hora por omisión, se cambia en Sistema → Configuración) mientras haya alguna pantalla del sistema abierta. Se puede pausar, seguir, cancelar lo que falta y reintentar los que no salieron. «Usar de nuevo» arma otro igual.
+- Cada mail lleva un enlace para no recibir más. «No quieren recibir» muestra esas direcciones; las facturas les siguen llegando. Permiso: Administrador, o el rol que lo tenga.
+
 ## Kiosco (venta rápida de mostrador) [módulo: kiosco]
 
 - Se habilita en Tablas → Parámetros → «Habilitar modo Kiosco» y por rol (permiso Kiosco). Menú Facturación → Kiosco.

@@ -25,6 +25,23 @@ final class Foto
         if (filesize($archivo) > self::MAX_BYTES) {
             return 'La foto pesa más de 8 MB. Achicala o sacala con menos calidad y probá de nuevo.';
         }
+        $orig = self::abrir($archivo);
+        if (is_string($orig)) {
+            return $orig;
+        }
+        [$grande, $ancho, $alto] = self::reducir($orig, self::GRANDE, 84);
+        [$chica] = self::reducir($orig, self::CHICA, 80);
+        imagedestroy($orig);
+        Db::pdo()->prepare(
+            'INSERT INTO articulos_fotos (articulo, grande, chica, ancho, alto, actualizacion) VALUES (?, ?, ?, ?, ?, NOW())
+             ON DUPLICATE KEY UPDATE grande = VALUES(grande), chica = VALUES(chica), ancho = VALUES(ancho), alto = VALUES(alto), actualizacion = VALUES(actualizacion)'
+        )->execute([$codigo, $grande, $chica, $ancho, $alto]);
+        return null;
+    }
+
+    /** Abre una imagen subida (de verdad JPG, PNG, GIF o WEBP) y la endereza; si no se puede, devuelve el motivo. */
+    private static function abrir(string $archivo): \GdImage|string
+    {
         if (!function_exists('imagecreatefromstring')) {
             return 'El hosting no tiene la extensión gd de PHP: no se pueden procesar imágenes.';
         }
@@ -43,15 +60,23 @@ final class Foto
         if ($orig === false) {
             return 'No se pudo leer la foto. Probá guardarla como JPG.';
         }
-        $orig = self::orientar($orig, $archivo, (int) $info[2]);
-        [$grande, $ancho, $alto] = self::reducir($orig, self::GRANDE, 84);
-        [$chica] = self::reducir($orig, self::CHICA, 80);
+        return self::orientar($orig, $archivo, (int) $info[2]);
+    }
+
+    /**
+     * La imagen como JPEG que entra en $ancho × $alto (la del cuerpo de un mail a clientes: Outlook no muestra WEBP y una foto entera del celular pesa demasiado).
+     * @return array{jpeg?:string,error?:string}
+     */
+    public static function comoJpeg(string $archivo, int $ancho, int $alto, int $calidad = 85): array
+    {
+        $orig = self::abrir($archivo);
+        if (is_string($orig)) {
+            return ['error' => $orig];
+        }
+        [$w, $h] = [imagesx($orig), imagesy($orig)];
+        [$jpeg] = self::reducir($orig, (int) floor(max($w, $h) * min(1.0, $ancho / $w, $alto / $h)), $calidad);
         imagedestroy($orig);
-        Db::pdo()->prepare(
-            'INSERT INTO articulos_fotos (articulo, grande, chica, ancho, alto, actualizacion) VALUES (?, ?, ?, ?, ?, NOW())
-             ON DUPLICATE KEY UPDATE grande = VALUES(grande), chica = VALUES(chica), ancho = VALUES(ancho), alto = VALUES(alto), actualizacion = VALUES(actualizacion)'
-        )->execute([$codigo, $grande, $chica, $ancho, $alto]);
-        return null;
+        return ['jpeg' => $jpeg];
     }
 
     public static function quitar(string $codigo): void

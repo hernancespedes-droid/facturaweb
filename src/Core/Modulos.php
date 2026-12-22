@@ -37,6 +37,10 @@ final class Modulos
         'mercadopago' => ['nombre' => 'Mercado Pago (cobros e ingresos a la cuenta)', 'menu' => ['mp', 'mp_ingresos'], 'rutas' => ['/mercadopago', '/api/v1/mercadopago'], 'por_omision' => true, 'grupo' => 'Ventas y cobranzas'],
         'portal' => ['nombre' => 'Portal de clientes (bajan sus facturas)', 'menu' => [], 'rutas' => ['/portal'], 'por_omision' => true, 'grupo' => 'Ventas y cobranzas'],
 
+        // DECISIÓN D-243: mandar mails con imagen a los clientes se vende aparte (llega apagado). La baja (/mails/baja) queda afuera: los enlaces ya mandados siguen andando.
+        'mails_clientes' => ['nombre' => 'Mails a clientes (novedades y ofertas con imagen, a todos o a los facturados en un período)', 'menu' => ['mails_clientes'],
+            'rutas' => ['/mails-clientes'], 'por_omision' => false, 'grupo' => 'Ventas y cobranzas'],
+
         // DECISIÓN D-154: la facturación masiva llega apagada a los clientes y se prende por cliente desde el master.
         // DECISIÓN D-166: sus tres formas de cargar se venden por separado. La grilla de pre-facturas (/facturacion-masiva, aprobar, modificar, eliminar)
         // es de las tres; subir la planilla es de la primera, pegar la lista de la segunda, la foto de la tercera y la grilla de revisión de la lista de las dos últimas.

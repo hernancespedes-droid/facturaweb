@@ -22,6 +22,7 @@ final class RolesService
     public const MENU = [
         'clientes' => ['clientes.ver', ['clientes.editar']],
         'articulos' => ['articulos.ver', ['articulos.editar']],
+        'mails_clientes' => ['clientes.mails', []],
         'articulos_precios' => ['articulos.precios', []],
         'articulos_actualizacion' => ['articulos.precios', []],
         'comprobantes' => ['comprobantes.ver', ['comprobantes.emitir', 'comprobantes.credito', 'stock.vender_sin_stock', 'clientes.alta']],
