@@ -13,6 +13,15 @@ namespace App\Core;
  */
 final class Mailer
 {
+    /**
+     * En qué paso falló el último envío (0 = salió): sirve para saber si conviene seguir con otro destinatario.
+     * FALLA_SERVIDOR no se pudo entrar (nada salió), FALLA_DESTINO no acepta ese mail, FALLA_MENSAJE falló al entregar el mensaje (raro: podría haber salido).
+     */
+    public static int $falla = 0;
+    public const FALLA_SERVIDOR = 1;
+    public const FALLA_DESTINO = 2;
+    public const FALLA_MENSAJE = 3;
+
     /** Archivo del mail cargado por pantalla (null = App::storage('mail.php')). Las pruebas lo cambian. */
     public static ?string $archivo = null;
 
@@ -46,29 +55,34 @@ final class Mailer
      * @param array<string,string> $adjuntos nombre de archivo => contenido
      * @param array<string,mixed>|null $config otra configuración (probarla antes de guardarla), o null para la vigente
      * @param ?string $responderA mail al que van las respuestas (Reply-To), p. ej. el del usuario que comparte un listado
+     * @param array{html?:string,inline?:array<string,array{nombre:string,mime:string,contenido:string}>,cabeceras?:array<string,string>} $extra versión con diseño,
+     *        imágenes que se ven adentro del cuerpo (la clave es el cid: <img src="cid:clave">) y cabeceras propias, p. ej. List-Unsubscribe (0.89.0)
      * @return string|null el motivo del error, o null si el servidor aceptó el mensaje
      */
-    public static function enviar(array $para, string $asunto, string $texto, array $adjuntos = [], ?array $config = null, ?string $responderA = null): ?string
+    public static function enviar(array $para, string $asunto, string $texto, array $adjuntos = [], ?array $config = null, ?string $responderA = null, array $extra = []): ?string
     {
+        self::$falla = self::FALLA_SERVIDOR;
         $c = $config ?? self::config();
         if (!self::configurado($c)) {
             return 'El envío de mails no está configurado en este servidor.';
         }
         $para = array_values(array_filter($para, static fn ($m) => filter_var($m, FILTER_VALIDATE_EMAIL) !== false));
         if ($para === []) {
+            self::$falla = self::FALLA_DESTINO;
             return 'No hay ningún mail válido para enviar.';
         }
-        $mensaje = self::mensaje((string) $c['from'], (string) ($c['from_name'] ?? ''), $para, $asunto, $texto, $adjuntos, $responderA);
+        $mensaje = self::mensaje((string) $c['from'], (string) ($c['from_name'] ?? ''), $para, $asunto, $texto, $adjuntos, $responderA, $extra);
         try {
             self::smtp($c, (string) $c['from'], $para, $mensaje);
         } catch (\RuntimeException $e) {
             return $e->getMessage();
         }
+        self::$falla = 0;
         return null;
     }
 
-    /** El mensaje completo (cabeceras y cuerpo MIME). @param string[] $para @param array<string,string> $adjuntos */
-    public static function mensaje(string $de, string $nombreDe, array $para, string $asunto, string $texto, array $adjuntos = [], ?string $responderA = null): string
+    /** El mensaje completo (cabeceras y cuerpo MIME). @param string[] $para @param array<string,string> $adjuntos @param array<string,mixed> $extra ver enviar() */
+    public static function mensaje(string $de, string $nombreDe, array $para, string $asunto, string $texto, array $adjuntos = [], ?string $responderA = null, array $extra = []): string
     {
         $limpio = static fn (string $s): string => trim(str_replace(["\r", "\n"], ' ', $s));
         $codificar = static fn (string $s): string => preg_match('/^[\x20-\x7e]*$/', $s) === 1 ? $s : '=?UTF-8?B?' . base64_encode($s) . '?=';
@@ -81,17 +95,44 @@ final class Mailer
             'Date: ' . date('r'),
             'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $dominio . '>',
             ...($responderA !== null && filter_var($responderA, FILTER_VALIDATE_EMAIL) !== false ? ['Reply-To: ' . $responderA] : []),
+            ...array_map(static fn (string $k, string $v): string => $limpio($k) . ': ' . $limpio($v), array_keys($extra['cabeceras'] ?? []), $extra['cabeceras'] ?? []),
             'MIME-Version: 1.0',
             'Content-Type: multipart/mixed; boundary="' . $borde . '"',
         ];
-        $m = implode("\r\n", $h) . "\r\n\r\n--{$borde}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
-            . chunk_split(base64_encode($texto), 76, "\r\n");
+        $m = implode("\r\n", $h) . "\r\n\r\n--{$borde}\r\n" . self::cuerpo($texto, (string) ($extra['html'] ?? ''), $extra['inline'] ?? [], $borde);
         foreach ($adjuntos as $nombre => $contenido) {
             $n = $limpio(str_replace('"', '', (string) $nombre));
-            $m .= "--{$borde}\r\nContent-Type: " . self::tipo($n) . "; name=\"{$n}\"\r\nContent-Transfer-Encoding: base64\r\n"
-                . "Content-Disposition: attachment; filename=\"{$n}\"\r\n\r\n" . chunk_split(base64_encode($contenido), 76, "\r\n");
+            // nombre con acentos: uno sin acentos para los programas viejos y el verdadero codificado (RFC 2231)
+            $ascii = preg_replace('/[^\x20-\x7e]+/', '_', $n) ?? 'adjunto';
+            $real = $ascii === $n ? '' : "; filename*=UTF-8''" . rawurlencode($n);
+            $m .= "--{$borde}\r\nContent-Type: " . self::tipo($n) . "; name=\"{$ascii}\"\r\nContent-Transfer-Encoding: base64\r\n"
+                . "Content-Disposition: attachment; filename=\"{$ascii}\"{$real}\r\n\r\n" . chunk_split(base64_encode($contenido), 76, "\r\n");
         }
         return $m . "--{$borde}--\r\n";
+    }
+
+    /**
+     * El cuerpo: solo texto o, con versión con diseño, texto + HTML con sus imágenes pegadas (multipart/related, se ven sin bajarlas de internet).
+     * @param array<string,array{nombre:string,mime:string,contenido:string}> $inline
+     */
+    private static function cuerpo(string $texto, string $html, array $inline, string $borde): string
+    {
+        $parte = static fn (string $tipo, string $s): string => "Content-Type: {$tipo}; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($s), 76, "\r\n");
+        if ($html === '') {
+            return $parte('text/plain', $texto);
+        }
+        $alt = $borde . '_a';
+        $m = "Content-Type: multipart/alternative; boundary=\"{$alt}\"\r\n\r\n--{$alt}\r\n" . $parte('text/plain', $texto) . "--{$alt}\r\n";
+        if ($inline === []) {
+            return $m . $parte('text/html', $html) . "--{$alt}--\r\n";
+        }
+        $rel = $borde . '_r';
+        $m .= "Content-Type: multipart/related; type=\"text/html\"; boundary=\"{$rel}\"\r\n\r\n--{$rel}\r\n" . $parte('text/html', $html);
+        foreach ($inline as $cid => $i) {
+            $m .= "--{$rel}\r\nContent-Type: {$i['mime']}; name=\"{$i['nombre']}\"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <{$cid}>\r\n"
+                . "Content-Disposition: inline; filename=\"{$i['nombre']}\"\r\n\r\n" . chunk_split(base64_encode($i['contenido']), 76, "\r\n");
+        }
+        return $m . "--{$rel}--\r\n--{$alt}--\r\n";
     }
 
     /** Content-Type del adjunto por la extensión (PDF de los comprobantes; Excel, CSV o ZIP de los listados compartidos). */
@@ -102,6 +143,12 @@ final class Mailer
             'csv' => 'text/csv',
             'txt' => 'text/plain',
             'zip' => 'application/zip',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'xls' => 'application/vnd.ms-excel',
+            'doc' => 'application/msword',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
             default => 'application/pdf',
         };
     }
@@ -139,8 +186,10 @@ final class Mailer
             }
             self::cmd($s, 'MAIL FROM:<' . $de . '>', [250]);
             foreach ($para as $p) {
+                self::$falla = self::FALLA_DESTINO;
                 self::cmd($s, 'RCPT TO:<' . $p . '>', [250, 251], "El servidor de mail no acepta el destinatario {$p}.");
             }
+            self::$falla = self::FALLA_MENSAJE;
             self::cmd($s, 'DATA', [354]);
             // punto al comienzo de un renglón: se duplica (transparencia SMTP)
             fwrite($s, preg_replace('/^\./m', '..', $mensaje) . "\r\n.\r\n");

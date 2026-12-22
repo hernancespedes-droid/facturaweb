@@ -53,6 +53,17 @@ final class Session
         self::$web = true;
     }
 
+    /**
+     * Graba y suelta la sesión antes de un trabajo largo: lo que otra pantalla guarde mientras tanto no se pisa al terminar este pedido.
+     * Después de esto la sesión se puede leer, pero lo que se cambie ya no se graba.
+     */
+    public static function cerrar(): void
+    {
+        if (self::$web && session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+    }
+
     public static function get(string $key, mixed $default = null): mixed
     {
         return self::$web ? ($_SESSION[$key] ?? $default) : (self::$memoria[$key] ?? $default);

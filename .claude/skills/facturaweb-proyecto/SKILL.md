@@ -392,3 +392,8 @@ Activar en un cliente: módulo «IA incluida» + cupo en Sistema → IA. Guía: 
 Hernán pidió poder renombrar el menú porque a los clientes no les gustan los nombres. Sistema → Nombres del menú (Master en la principal; también desde Administrar): «para todos los clientes»
 (`storage/instancias/_menu.php` de las dos carpetas) y «solo para un cliente» (`menu_nombres` en su config.php, gana). Opciones y grupos; solo el texto (ruta, permiso, ícono iguales). D-242, sin migración,
 nota `docs/entregas/0.88.0-nombres-menu.md`.
+
+## Mails a clientes (0.89.0, 22/12/2026)
+Pedido de Hernán: mandar mails con una imagen en el cuerpo (JPG o WEBP) y adjuntos, a todos los clientes o a los facturados en un período. Maestros → Mails a clientes (módulo aparte `mails_clientes`, apagado por omisión,
+permiso `clientes.mails`): vista previa, prueba, destildar clientes, envío en cola con tope por hora que sigue desde cualquier pantalla, pausa/reintento, baja al pie e historial. D-243…D-248 a confirmar, migración 0063,
+nota `docs/entregas/0.89.0-mails-clientes.md`.

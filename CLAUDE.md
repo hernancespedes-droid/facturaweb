@@ -52,6 +52,14 @@ Burbuja «¿Cómo se hace?» en `views/layout.php` (`views/asistente/_burbuja.ph
 `Ia::USOS` = modelo `modelo_asistente` y esfuerzo bajo; `enlaces()` deja solo enlaces a rutas del menú del usuario; tope 40/hora por sesión). Sin IA es invitación. **Una función nueva que el usuario ve → sumarla al manual.**
 **La config de IA se lee con `Ia::cfg()`**: en la principal, `storage/ia.php` (Sistema → IA de los clientes → «Clave de Anthropic», `IaController::guardarClave`, «Probar y guardar») gana sobre `config/local.php`. La burbuja se corre arriba de las barras fijas al pie (`AL_PIE` en `asistente.js`): una barra fija nueva al pie → sumarla ahí. e2e: `e2e/asistente.js`.
 
+## Mails a clientes (0.89.0)
+
+Maestros → Mails a clientes (`/mails-clientes`, `clientes.mails`, módulo `mails_clientes` apagado por omisión, D-243…D-248): `MailsClientes/Destinatarios` (todos los activos o los que tienen FC vigente en el período, `emailfc` → `emaillis`, sin `mails_bajas`),
+`ArmadorMail` (HTML con la imagen por `cid:` + texto; `{cliente}`), `EnviosService` (`guardar`, `lanzar` = una fila por dirección en `envios_mail_destinos`, `procesar` = manda de a 5 con `GET_LOCK` y tope `mails_clientes.por_hora`).
+Lo empuja `mails-clientes-envio.js` desde el layout en cualquier pantalla de quien tiene el permiso (o `bin/mails-clientes.php` por cron). Baja sin sesión: `GET /mails/baja/{token}` pregunta, `POST /api/v1/mails/baja/{token}` la hace.
+**Mail con diseño o imagen adentro → `Mailer::enviar(..., extra: ['html' => …, 'inline' => [cid => …]])`**; `Mailer::$falla` dice en qué paso falló. La imagen va siempre como JPG (`Articulos\Foto::comoJpeg`: Outlook no muestra WEBP).
+**Un pedido web largo llama antes a `Session::cerrar()`** (si no, al terminar pisa lo que otra pantalla guardó en la sesión). e2e: `e2e/mails-clientes.js`.
+
 ## Gasto rápido (0.83.0)
 
 Compras → Gasto rápido (`/compras/gasto`, `compras.cargar`, D-214…D-217): `Compras/GastoRapidoService` arma la entrada de `ComprasService::armar` con `gasto_rapido = 1` (tipo GS, **proveedor optativo**: `compras.proveedor_id` NULL + `a_quien`),

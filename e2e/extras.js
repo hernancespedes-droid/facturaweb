@@ -39,6 +39,7 @@ const RECORRIDOS = [
   'mp-asignar.js',
   'asistente.js',
   'menu-nombres.js',
+  'mails-clientes.js',
 ];
 
 for (const archivo of RECORRIDOS) {
