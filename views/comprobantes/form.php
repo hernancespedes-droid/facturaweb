@@ -35,28 +35,7 @@ if ($prefactura !== null) {
     $errorGeneral += array_intersect_key($errores, array_flip(['stock', 'pagos', 'fpago', 'prefactura']));
 }
 ?>
-<div class="page-head">
-    <div>
-        <p class="eyebrow"><?= e($emisor['empresa'] ?: 'Empresa sin cargar') ?> · <?= e($etiquetaArca) ?></p>
-        <h1><?= $prefactura !== null ? e($prefactura['titulo']) . ' · ' : '' ?><?= e($nombre) ?> <span data-letra-titulo><?= e($letra) ?></span></h1>
-    </div>
-</div>
-
-<?php if (($datos['copia_de'] ?? '') !== '' && $errores === []): ?>
-    <div class="alerta alerta-info small">Copia de <b><?= e((string) $datos['copia_de']) ?></b>: revisá y cambiá lo que haga falta. La fecha es la de hoy y cómo se paga se elige al revisar.</div>
-<?php endif; ?>
-<?php foreach ($errorGeneral as $mensaje): ?><div class="alerta alerta-error" role="alert"><?= nl2br(e($mensaje)) ?></div><?php endforeach; ?>
-<?php if ($interno): ?>
-    <div class="alerta alerta-info small"><?= $tipo === 'PR'
-        ? 'El presupuesto <b>no se factura en ARCA</b> ni va al subdiario: es una venta interna (letra X). Descuenta stock y se cobra o va a cuenta corriente. Después se puede generar una factura, una sola vez.'
-            . (!empty($sinIva) ? ' <b>«Presupuestos sin IVA» está activo:</b> no se calcula IVA, el precio de cada renglón es el final.' : '')
-        : 'Contrapartida de un presupuesto (como una nota de crédito): repone el stock y deja saldo a favor del cliente. No es fiscal.' ?></div>
-<?php elseif ($modoArca !== 'interno' && $electronicas === []): ?>
-    <div class="alerta alerta-warn">ARCA está en modo <b><?= e($modoArca) ?></b> pero ninguna sucursal tiene tildada "Factura electrónica": los comprobantes salen internos. Se tilda en Tablas → Sucursales.</div>
-<?php endif; ?>
-<?php if ($sinSucursal): ?><div class="alerta alerta-error">No hay ninguna sucursal con punto de venta: cargala en Tablas → Sucursales.</div><?php endif; ?>
-
-<form method="post" action="<?= e($prefactura['accion'] ?? url('/comprobantes/revisar')) ?>" class="card form" id="form-comprobante" novalidate
+<form method="post" action="<?= e($prefactura['accion'] ?? url('/comprobantes/revisar')) ?>" class="dos fac<?= $cliente !== null && !isset($errores['cliente']) ? ' con-cliente' : '' ?>" id="form-comprobante" novalidate
       data-condicion-emisor="<?= e($emisor['condicion'] ?? '') ?>" data-tipo="<?= e($tipo) ?>" data-letra="<?= e($letra) ?>" data-sin-iva="<?= !empty($sinIva) ? '1' : '0' ?>"
       data-url-cliente="<?= e(url('/comprobantes/buscar-cliente')) ?>" data-url-articulo="<?= e(url('/comprobantes/buscar-articulo') . '?reserva=' . $reserva) ?>"
       data-url-asociables="<?= e(url('/comprobantes/asociables')) ?>">
@@ -66,23 +45,37 @@ if ($prefactura !== null) {
         <input type="hidden" name="reserva" value="<?= e((string) $reserva) ?>" data-reserva data-url="<?= e(url('/stock/reservar')) ?>" data-csrf-nombre="<?= e(\App\Core\Csrf::CAMPO) ?>" data-csrf="<?= e(\App\Core\Csrf::token()) ?>">
     <?php endif; ?>
 
-    <h2>Cliente</h2>
-    <div class="field has-picker<?= isset($errores['cliente']) ? ' has-error' : '' ?>" data-picker>
-        <label for="cliente-q"><span>Buscar cliente por nombre, código o CUIT *</span></label>
-        <div class="campo-con-boton">
-            <input id="cliente-q" type="search" autocomplete="off" placeholder="Escribí para buscar…" value="<?= e($cliente['razon_social'] ?? '') ?>" data-cliente-q>
+    <div class="dos-izq fac-izq">
+    <?php /* La frase dice qué se está haciendo; cada dato subrayado lleva a su campo (comprobante.js, data-ir) */ ?>
+    <h1><?= $prefactura !== null ? e($prefactura['titulo']) . ' · ' : '' ?><?= e($nombre) ?> <span data-letra-titulo><?= e($letra) ?></span>
+        para <a role="button" tabindex="0" class="frase-dato<?= $cliente === null ? ' falta' : '' ?>" data-ir="cliente" data-f-cliente title="Cambiar el cliente"><?= e($cliente['razon_social'] ?? 'elegí el cliente') ?></a><?php if (!$interno): ?>, con fecha de <a role="button" tabindex="0" class="frase-dato" data-ir="fecha" data-f-fecha title="Cambiar la fecha">hoy</a>, por <a role="button" tabindex="0" class="frase-dato" data-ir="concepto" data-f-concepto title="Cambiar el concepto"><?= e([1 => 'productos', 2 => 'servicios', 3 => 'productos y servicios'][(int) $concepto] ?? 'productos') ?></a><?php endif; ?>.</h1>
+    <div class="picker-info muted" data-cliente-info><?php if ($cliente !== null): ?>Código <?= e($cliente['codigo']) ?> · <?= e(ClientesService::CONDICIONES_IVA[(int) $cliente['iva']] ?? '') ?><?= $cliente['cuit'] ? ' · CUIT ' . e(cuit_texto($cliente['cuit'])) : '' ?><?php
+        if ((float) $cliente['credito'] > 0): ?> · <span<?= $deuda > (float) $cliente['credito'] ? ' class="debe"' : '' ?>>crédito <?= e(plata($cliente['credito'])) ?>, deuda <?= e(plata($deuda)) ?></span><?php endif; endif; ?></div>
+
+    <?php if (($datos['copia_de'] ?? '') !== '' && $errores === []): ?>
+        <div class="alerta alerta-info small">Copia de <b><?= e((string) $datos['copia_de']) ?></b>: revisá y cambiá lo que haga falta. La fecha es la de hoy y cómo se paga se elige al revisar.</div>
+    <?php endif; ?>
+    <?php foreach ($errorGeneral as $mensaje): ?><div class="alerta alerta-error" role="alert"><?= nl2br(e($mensaje)) ?></div><?php endforeach; ?>
+    <?php if ($interno): ?>
+        <div class="alerta alerta-info small"><?= $tipo === 'PR'
+            ? 'El presupuesto <b>no se factura en ARCA</b> ni va al subdiario: es una venta interna (letra X). Descuenta stock y se cobra o va a cuenta corriente. Después se puede generar una factura, una sola vez.'
+                . (!empty($sinIva) ? ' <b>«Presupuestos sin IVA» está activo:</b> no se calcula IVA, el precio de cada renglón es el final.' : '')
+            : 'Contrapartida de un presupuesto (como una nota de crédito): repone el stock y deja saldo a favor del cliente. No es fiscal.' ?></div>
+    <?php elseif ($modoArca !== 'interno' && $electronicas === []): ?>
+        <div class="alerta alerta-warn">ARCA está en modo <b><?= e($modoArca) ?></b> pero ninguna sucursal tiene tildada "Factura electrónica": los comprobantes salen internos. Se tilda en Tablas → Sucursales.</div>
+    <?php endif; ?>
+    <?php if ($sinSucursal): ?><div class="alerta alerta-error">No hay ninguna sucursal con punto de venta: cargala en Tablas → Sucursales.</div><?php endif; ?>
+
+    <div class="field fac-cliente<?= isset($errores['cliente']) ? ' has-error' : '' ?>" data-picker>
+        <label for="cliente-q" class="sr-only">Buscar cliente por nombre, código o CUIT</label>
+        <div class="campo-con-boton pildora">
+            <input id="cliente-q" type="search" autocomplete="off" placeholder="¿A quién? Nombre, código o CUIT" value="<?= e($cliente['razon_social'] ?? '') ?>" data-cliente-q>
             <?= icono_lista('data-lista-clientes', 'clientes') ?>
             <?= in_array($tipo, ['FC', 'PR'], true) ? icono_nuevo_cliente() : '' ?>
             <ul class="picker-lista" data-cliente-lista hidden></ul>
         </div>
         <input type="hidden" name="cliente" value="<?= e($cliente['codigo'] ?? '') ?>" data-cliente>
         <?= $err('cliente') ?>
-        <div class="picker-info small muted" data-cliente-info>
-            <?php if ($cliente !== null): ?>
-                Código <?= e($cliente['codigo']) ?> · <?= e(ClientesService::CONDICIONES_IVA[(int) $cliente['iva']] ?? '') ?><?= $cliente['cuit'] ? ' · CUIT ' . e(cuit_texto($cliente['cuit'])) : '' ?>
-                <?= (float) $cliente['credito'] > 0 ? ' · crédito ' . e(plata($cliente['credito'])) . ', deuda ' . e(plata($deuda)) : '' ?>
-            <?php endif; ?>
-        </div>
     </div>
 
     <?php if (in_array($tipo, ['NC', 'ND', 'NX'], true)): ?>
@@ -116,30 +109,31 @@ if ($prefactura !== null) {
         <?php endif; ?>
     </div>
 
-    <h2>Ítems</h2>
     <div class="alerta alerta-warn small" role="status" data-reserva-aviso hidden>Hay productos reservados por otro puesto o sin stock suficiente: para venderlos igual, al emitir hace falta la autorización de un supervisor.</div>
     <?php if (isset($errores['items'])): ?><div class="alerta alerta-error" role="alert"><?= nl2br(e($errores['items'])) ?></div><?php endif; ?>
-    <p class="small muted" data-leyenda-precio></p>
-
-    <?php /* Renglón de carga (0.82.0, D-212): se completa acá y Enter lo suma a la grilla; no viaja al servidor (name="carga[…]") */ ?>
+        <?php /* Renglón de carga (0.82.0, D-212): se completa acá y Enter lo suma a la grilla; no viaja al servidor (name="carga[…]") */ ?>
     <div class="carga-item" data-carga>
-        <label class="field ci-articulo"><span>Artículo</span>
-            <div class="campo-con-boton"><input name="carga[articulo]" maxlength="60" placeholder="Código, barras, SKU o descripción" data-articulo autocomplete="off" role="combobox" aria-autocomplete="list"><?= icono_lista('data-lista-articulos', 'artículos') ?></div></label>
-        <label class="field ci-descripcion"><span>Descripción</span>
-            <input name="carga[descripcion]" maxlength="255" data-descripcion placeholder="Se completa con el artículo, o escribila para un ítem libre"></label>
-        <label class="field ci-cantidad"><span>Cantidad</span>
-            <input name="carga[cantidad]" inputmode="decimal" data-decimales="3" data-cantidad></label>
-        <label class="field ci-precio"><span data-th-precio>Precio</span>
-            <input name="carga[precio]" inputmode="decimal" data-decimales="4" data-precio></label>
-        <label class="field ci-iva"><span>IVA</span>
-            <select name="carga[alicuota]" data-alicuota data-defecto="<?= e($alicDefecto) ?>">
-                <?php foreach ($alicuotas as $a): ?><option value="<?= e($a['codigo']) ?>" data-pct="<?= e((float) $a['porcentaje']) ?>" <?= (string) $a['codigo'] === $alicDefecto ? 'selected' : '' ?>><?= e(numero($a['porcentaje']) . ' %') ?></option><?php endforeach; ?>
-            </select></label>
-        <div class="ci-agregar">
-            <span class="ci-importe nw" data-carga-importe></span>
-            <button type="button" class="btn btn-sm" data-agregar title="Sumar el ítem (Enter)">Agregar ↵</button>
+        <label class="field ci-articulo"><span class="ci-rot">Artículo</span>
+            <span class="campo-con-boton pildora"><input name="carga[articulo]" maxlength="60" placeholder="¿Qué lleva? Código, nombre o pistola" data-articulo autocomplete="off" role="combobox" aria-autocomplete="list">
+                <button type="button" class="btn btn-tinta" data-lista-articulos title="Ver la lista de artículos">Ver artículos</button></span></label>
+        <div class="carga-fila">
+            <label class="field ci-descripcion"><span>Descripción</span>
+                <input name="carga[descripcion]" maxlength="255" data-descripcion placeholder="La del artículo, o un ítem libre"></label>
+            <label class="field ci-cantidad"><span>Cantidad</span>
+                <input name="carga[cantidad]" inputmode="decimal" data-decimales="3" data-cantidad></label>
+            <label class="field ci-precio"><span data-th-precio>Precio</span>
+                <input name="carga[precio]" inputmode="decimal" data-decimales="4" data-precio></label>
+            <label class="field ci-iva"><span>IVA</span>
+                <select name="carga[alicuota]" data-alicuota data-defecto="<?= e($alicDefecto) ?>">
+                    <?php foreach ($alicuotas as $a): ?><option value="<?= e($a['codigo']) ?>" data-pct="<?= e((float) $a['porcentaje']) ?>" <?= (string) $a['codigo'] === $alicDefecto ? 'selected' : '' ?>><?= e(numero($a['porcentaje']) . ' %') ?></option><?php endforeach; ?>
+                </select></label>
+            <div class="ci-agregar">
+                <button type="button" class="btn btn-sm" data-agregar title="Sumar el ítem (Enter)">Agregar</button>
+                <span class="ci-importe nw" data-carga-importe></span>
+            </div>
         </div>
-        <label class="field ci-texto"><textarea name="carga[texto]" rows="1" maxlength="2000" placeholder="Texto adicional que se imprime debajo de la descripción (opcional)" data-texto></textarea></label>
+        <details class="carga-mas" data-carga-mas><summary>Sumar un texto debajo del ítem</summary>
+            <label class="field ci-texto"><textarea name="carga[texto]" rows="1" maxlength="2000" placeholder="Se imprime debajo de la descripción" data-texto aria-label="Texto adicional del ítem"></textarea></label></details>
         <small class="texto-error ci-error" data-carga-error hidden></small>
     </div>
 
@@ -160,18 +154,22 @@ if ($prefactura !== null) {
             } ?>
             </tbody>
         </table>
-        <p class="items-vacio muted small" data-items-vacio>Todavía no hay ítems. Buscá el artículo arriba (o tocá la lupa), poné la cantidad y apretá <b>Enter</b>.</p>
+        <p class="items-vacio muted small" data-items-vacio>Buscá el artículo, poné la cantidad y apretá <b>Enter</b>: se va sumando acá y en la hoja.</p>
     </div>
+    <p class="small muted" data-leyenda-precio></p>
     <ul class="sugerencias" id="articulos-sugerencias" role="listbox" hidden></ul>
 
-    <div class="totales totales-fijos card-interno" data-totales aria-live="polite">
-        <div class="tf-cuenta small muted" data-items-cuenta></div>
-        <div class="tf-subtotal"><span>Subtotal</span><b data-t-subtotal>—</b></div>
-        <div data-t-desc-fila hidden><span>Descuento</span><b data-t-desc>—</b></div>
-        <div data-t-iva-filas></div>
-        <div class="total-final"><span>Total</span><b data-t-total>—</b></div>
-    </div>
+    <?php if (!$credito && $prefactura === null): $comoPaga = $v('como_paga', $cliente !== null && (int) $cliente['forma_pago'] === 1 ? '1' : '2'); ?>
+    <fieldset class="field fac-paga">
+        <legend>¿Cómo paga?</legend>
+        <div class="opciones">
+            <label class="opcion"><input type="radio" name="como_paga" value="1" data-como-paga <?= $comoPaga === '1' ? 'checked' : '' ?>>Contado<small>Efectivo, tarjeta, transferencia, Mercado Pago</small></label>
+            <label class="opcion"><input type="radio" name="como_paga" value="2" data-como-paga <?= $comoPaga !== '1' ? 'checked' : '' ?>>Cuenta corriente<small>Queda como deuda del cliente</small></label>
+        </div>
+    </fieldset>
+    <?php endif; ?>
 
+    <div class="fac-mas">
     <h2>Otros datos</h2>
     <?php if (!$interno): ?>
     <div class="grid-2">
@@ -185,7 +183,7 @@ if ($prefactura !== null) {
         <label class="field<?= isset($errores['fecha']) ? ' has-error' : '' ?>"><span>Fecha</span>
             <input type="date" name="fecha" value="<?= e($v('fecha', $hoyIso)) ?>" data-fecha-cbte data-hoy="<?= e($hoyIso) ?>"
                    min="<?= e(date('Y-m-d', strtotime("-{$diasF} days"))) ?>" max="<?= e(date('Y-m-d', strtotime("+{$diasF} days"))) ?>">
-            <small class="muted" data-fecha-ayuda>ARCA acepta hasta <b data-fecha-dias><?= $diasF ?></b> días antes o después de hoy. Las fechas tienen que ir en orden: después de una factura con fecha adelantada, no se puede hacer otra del mismo tipo y punto de venta con fecha anterior.</small>
+            <small class="muted" data-fecha-ayuda>ARCA acepta hasta <b data-fecha-dias><?= $diasF ?></b> días antes o después de hoy, y siempre en orden.</small>
             <?= $err('fecha') ?></label>
     </div>
     <div class="grid-2" data-servicios <?= (int) $concepto > 1 ? '' : 'hidden' ?>>
@@ -230,12 +228,39 @@ if ($prefactura !== null) {
                 <?php if (!in_array(6, array_map(static fn ($fp) => (int) $fp['tipo'], $prefactura['formas']), true)): ?><option value="CC" <?= $prefactura['cobro'] === 'CC' ? 'selected' : '' ?>>Cuenta corriente</option><?php endif; ?>
             </select>
             <small class="muted">Cuenta corriente: queda como deuda del cliente. Cualquier otra: entra a la caja por el total al facturar.</small><?= $err('cobro') ?></label>
-        <div class="actions"><button class="btn" type="submit" <?= $sinSucursal ? 'disabled' : '' ?>>Guardar pre-factura</button>
-            <a class="btn btn-ghost" href="<?= e($prefactura['volver']) ?>">Cancelar</a></div>
-    <?php else: ?>
-    <div class="actions"><button class="btn" type="submit" <?= $sinSucursal ? 'disabled' : '' ?>>Revisar</button>
-        <a class="btn btn-ghost" href="<?= e(url('/comprobantes')) ?>">Cancelar</a></div>
     <?php endif; ?>
+    </div>
+    </div>
+
+    <?php /* La hoja que se va armando: la llena comprobante.js con lo mismo que se carga a la izquierda */ ?>
+    <aside class="dos-der fac-der">
+        <div class="hoja" data-hoja aria-label="Así va quedando">
+            <div class="hoja-cab">
+                <div><b class="hoja-t"><?= e($emisor['empresa'] ?: 'Empresa sin cargar') ?></b><?= e(ClientesService::CONDICIONES_IVA[(int) ($emisor['iva'] ?? 0)] ?? '') ?><?= !empty($emisor['cuit']) ? '<br>CUIT ' . e(cuit_texto($emisor['cuit'])) : '' ?></div>
+                <div class="hoja-letra" data-h-letra><?= e($letra) ?></div>
+                <div><b class="hoja-t"><?= e($nombre) ?></b>El número sale al emitir<br><span data-h-fecha><?= e(date('d/m/Y')) ?></span></div>
+            </div>
+            <div class="hoja-cli"><b data-h-cliente><?= e($cliente['razon_social'] ?? '') ?></b><br><span data-h-cliente-datos></span></div>
+            <div class="hoja-items" data-h-items-caja>
+                <table data-grilla="no"><thead><tr><th>Cant.</th><th>Detalle</th><th>Precio</th><th>Importe</th></tr></thead><tbody data-h-items></tbody></table>
+                <p class="hoja-vacia" data-h-vacia>Todavía no lleva nada.</p>
+            </div>
+            <div class="hoja-pie">
+                <div class="hoja-qr"><?= $interno ? 'No fiscal' : 'El QR y el CAE aparecen al emitir' ?></div>
+                <div class="totales" data-totales aria-live="polite">
+                    <div class="muted" data-items-cuenta></div>
+                    <div class="tf-subtotal"><span>Subtotal</span><b data-t-subtotal>—</b></div>
+                    <div data-t-desc-fila hidden><span>Descuento</span><b data-t-desc>—</b></div>
+                    <div data-t-iva-filas></div>
+                    <div class="total-final"><span>Total</span><b data-t-total>—</b></div>
+                </div>
+            </div>
+        </div>
+        <div class="actions">
+            <button class="btn btn-total" type="submit" <?= $sinSucursal ? 'disabled' : '' ?>><span><?= $prefactura !== null ? 'Guardar pre-factura' : ($credito ? 'Revisar' : 'Revisar y cobrar') ?></span><b data-f-total></b></button>
+        </div>
+        <p class="fac-entorno"><span><?= e($etiquetaArca) ?></span><a href="<?= e($prefactura['volver'] ?? url('/comprobantes')) ?>">Cancelar</a></p>
+    </aside>
 </form>
 
 <template id="renglon-plantilla"><?php $i = '__I__'; $it = []; $alicCod = ''; $alicPct = 0.0; require __DIR__ . '/_item.php'; ?></template>

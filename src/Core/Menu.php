@@ -201,6 +201,14 @@ final class Menu
         'arca' => 'edificio', 'sistema' => 'engranaje', 'instancias' => 'servidor', 'mail_salida' => 'sobre', 'ia' => 'chispa', 'mp_master' => 'billetera', 'menu_nombres' => 'etiqueta', 'soporte_bandeja' => 'bandeja', 'soporte' => 'ayuda',
     ];
 
+    /** Mancha de color detrás del dibujo de cada grupo (0.91.0, D-250); toma el color de la instalación cuando el grupo está en uso. */
+    private const MANCHA = [
+        'Inicio' => '<circle class="menu-r" cx="17" cy="8" r="6"/>', 'Maestros' => '<circle class="menu-r" cx="17" cy="16" r="6"/>', 'Facturación' => '<rect class="menu-r" x="11" y="2" width="11" height="13"/>',
+        'Cuenta corriente' => '<circle class="menu-r" cx="16" cy="14" r="6"/>', 'Créditos' => '<rect class="menu-r" x="11" y="10" width="11" height="11"/>', 'Caja' => '<circle class="menu-r" cx="17" cy="7" r="5.5"/>',
+        'Listados' => '<rect class="menu-r" x="13" y="6" width="9" height="13"/>', 'Compras' => '<circle class="menu-r" cx="8" cy="16" r="6"/>', 'Tablas' => '<rect class="menu-r" x="2" y="3" width="9" height="9"/>',
+        'Stock' => '<rect class="menu-r" x="12" y="11" width="10" height="10"/>', 'Sistema' => '<circle class="menu-r" cx="7" cy="7" r="5.5"/>', 'Ayuda' => '<circle class="menu-r" cx="16" cy="16" r="6"/>',
+    ];
+
     /** SVG del ícono de una opción (o del de su grupo si no tiene propio). Es código fijo: se imprime sin escapar. */
     public static function icono(string $clave, string $grupo = ''): string
     {
@@ -209,13 +217,13 @@ final class Menu
 
     public static function iconoGrupo(string $grupo): string
     {
-        return self::svg(self::ICONO_GRUPO[$grupo] ?? 'lista');
+        return self::svg($grupo === 'Inicio' ? 'inicio' : self::ICONO_GRUPO[$grupo] ?? 'lista', self::MANCHA[$grupo] ?? '');
     }
 
-    private static function svg(string $nombre): string
+    private static function svg(string $nombre, string $mancha = ''): string
     {
         return '<svg class="menu-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"'
-            . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . (self::SVG[$nombre] ?? self::SVG['lista']) . '</svg>';
+            . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $mancha . (self::SVG[$nombre] ?? self::SVG['lista']) . '</svg>';
     }
 
     /** Nombre que ve este sitio para un grupo del menú (la clave del grupo sigue siendo la original: íconos, «Tablas»…). */
@@ -322,6 +330,21 @@ final class Menu
             return Auth::esMaster() || Auth::esAdmin();
         }
         return $o['permiso'] !== null && Auth::puede($o['permiso']);
+    }
+
+    /**
+     * Barra de abajo en el celular (0.91.0, D-250): lo de todos los días, si el usuario lo ve.
+     * @return array<int,array{ruta:string,texto:string,icono:string,activo:bool}>
+     */
+    public static function barraMovil(string $nav): array
+    {
+        $out = [['ruta' => '/', 'texto' => 'Inicio', 'icono' => self::iconoGrupo('Inicio'), 'activo' => $nav === 'inicio']];
+        foreach ([['comprobantes_fc', 'Vender', 'Facturación'], ['caja', 'Caja', 'Caja'], ['clientes', 'Clientes', 'Maestros'], ['stock', 'Stock', 'Stock']] as [$clave, $texto, $grupo]) {
+            if (self::visible($clave)) {
+                $out[] = ['ruta' => self::opciones()[$clave]['ruta'], 'texto' => $texto, 'icono' => self::iconoGrupo($grupo), 'activo' => $nav === $clave];
+            }
+        }
+        return count($out) > 1 ? $out : [];
     }
 
     /** Grupos con las opciones que ve el usuario. @return array<string,array<string,array<string,mixed>>> */

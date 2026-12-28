@@ -17,7 +17,7 @@ $f = static fn (float $v, int $dec = 2): string => number_format($v, $dec, ',', 
         * { box-sizing: border-box; }
         body { margin: 0; font: 12px/1.35 Arial, Helvetica, sans-serif; color: #000; background: #e9ecf1; }
         .acciones { max-width: 190mm; margin: 12px auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
-        .acciones button, .acciones a.b { padding: 8px 16px; border: 0; border-radius: 0; background: #00664a; color: #fff; font-weight: 700; text-decoration: none; cursor: pointer; }
+        .acciones button, .acciones a.b { padding: 8px 16px; border: 0; border-radius: 12px; background: #ff5d2a; color: #1d0a03; font-weight: 700; text-decoration: none; cursor: pointer; }
         .hoja { width: 190mm; min-height: 277mm; margin: 0 auto 20px; background: #fff; padding: 0; position: relative; }
         .caja { border: 1px solid #000; }
         .cab { display: grid; grid-template-columns: 1fr 18mm 1fr; border: 1.5px solid #000; min-height: 38mm; }

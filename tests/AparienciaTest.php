@@ -108,7 +108,7 @@ final class AparienciaTest extends DbTestCase
         $this->assertStringContainsString('<span class="brand-nombre">Gogolinas &lt;b&gt;Moda&lt;/b&gt;</span>', $html, 'el nombre va escapado');
         $this->assertStringContainsString('- Gogolinas &lt;b&gt;Moda&lt;/b&gt;</title>', $html);
         $this->assertStringContainsString('--brand:#e91e63;', $html);
-        $this->assertStringContainsString('<meta name="theme-color" content="#e91e63">', $html);
+        $this->assertStringContainsString('<meta name="theme-color" content="#0c2a33">', $html);
         $this->assertStringNotContainsString('<span>Factura<b>Web</b></span>', $html);
         $this->assertStringContainsString('Factura<b>Web</b> · Organización', $html, 'el pie sigue firmando O&S');
 
@@ -261,18 +261,21 @@ final class AparienciaTest extends DbTestCase
     public function testMenuHorizontalOLateralParaTodaLaInstalacion(): void
     {
         $this->loginComo($this->crearUsuario('t_adm_menu', 'admin'));
-        $this->assertSame('horizontal', Apariencia::menu(), 'sin elegir: horizontal, como siempre');
+        $this->assertSame('lateral', Apariencia::menu(), 'sin elegir: el riel al costado (D-250)');
+        $this->assertStringContainsString('<body class="menu-lateral menu-contraido">', $this->get('/')->body);
+        // quien tenía elegido el horizontal lo sigue viendo
+        $this->assertSame(302, $this->post('/configuracion/apariencia', ['nombre' => '', 'logo_en_pantalla' => '1', 'menu' => 'horizontal'])->status);
         $this->assertStringContainsString('<body class="menu-horizontal">', $this->get('/')->body);
 
         $r = $this->post('/configuracion/apariencia', ['nombre' => '', 'logo_en_pantalla' => '1', 'menu' => 'lateral']);
         $this->assertSame(302, $r->status);
         $this->assertSame('lateral', Apariencia::menu());
-        $this->assertStringContainsString('<body class="menu-lateral">', $this->get('/')->body);
+        $this->assertStringContainsString('<body class="menu-lateral menu-contraido">', $this->get('/')->body);
         $this->assertStringContainsString('name="menu" value="lateral" checked', $this->get('/configuracion')->body);
 
         // vale para todos los usuarios de la instalación
         $this->loginComo($this->crearUsuario('t_op_menu', 'operador'));
-        $this->assertStringContainsString('<body class="menu-lateral">', $this->get('/')->body);
+        $this->assertStringContainsString('<body class="menu-lateral menu-contraido">', $this->get('/')->body);
         // y quien no administra la configuración no lo cambia
         $this->assertSame(403, $this->post('/configuracion/apariencia', ['menu' => 'horizontal'])->status);
         $this->assertSame('lateral', Apariencia::menu());
@@ -310,18 +313,22 @@ final class AparienciaTest extends DbTestCase
     public function testMenuLateralContraidoSeRecuerdaPorNavegador(): void
     {
         $this->loginComo($this->crearUsuario('t_adm_contr', 'admin'));
+        $menu = static function (string $valor): void {
+            Db::pdo()->prepare("INSERT INTO configuracion (clave, valor, tipo, descripcion) VALUES ('apariencia.menu', ?, 'texto', 'menú') ON DUPLICATE KEY UPDATE valor = VALUES(valor)")->execute([$valor]);
+            Configuracion::reset();
+        };
+        $menu('horizontal');
         $this->assertStringNotContainsString('data-menu-contraer', $this->get('/')->body, 'con menú horizontal no hay botón de contraer');
-        Db::pdo()->exec("INSERT INTO configuracion (clave, valor, tipo, descripcion) VALUES ('apariencia.menu', 'lateral', 'texto', 'menú') ON DUPLICATE KEY UPDATE valor = 'lateral'");
-        Configuracion::reset();
+        $menu('lateral');
         $html = $this->get('/')->body;
-        $this->assertStringContainsString('<body class="menu-lateral">', $html);
+        $this->assertStringContainsString('<body class="menu-lateral menu-contraido">', $html, 'arranca angosto');
         $this->assertStringContainsString('data-menu-contraer', $html);
         $this->assertStringContainsString('data-titulo="', $html, 'los grupos llevan su nombre para el desplegable al costado');
-        $_COOKIE['menu_contraido'] = '1';
+        $_COOKIE['menu_contraido'] = '0';
         try {
             $html = $this->get('/')->body;
-            $this->assertStringContainsString('<body class="menu-lateral menu-contraido">', $html, 'el servidor lo dibuja contraído: no salta al cargar');
-            $this->assertStringContainsString('aria-label="Expandir menú"', $html);
+            $this->assertStringContainsString('<body class="menu-lateral">', $html, 'el servidor lo dibuja abierto si así quedó: no salta al cargar');
+            $this->assertStringContainsString('aria-label="Contraer menú"', $html);
         } finally {
             unset($_COOKIE['menu_contraido']);
         }

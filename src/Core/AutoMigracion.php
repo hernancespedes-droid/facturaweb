@@ -161,7 +161,7 @@ final class AutoMigracion
     {
         $html = '<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="4">'
             . '<title>Actualizando</title><style>body{font:16px/1.5 Arial,sans-serif;background:#f3f5f9;color:#18202b;margin:0}'
-            . '.c{max-width:460px;margin:12vh auto;padding:24px;background:#fff;border-top:3px solid #00664a;border-radius:0</style></head>'
+            . '.c{max-width:460px;margin:12vh auto;padding:24px;background:#fff;border-radius:18px</style></head>'
             . '<body><div class="c"><h1>Actualizando el sistema</h1><p>Se están aplicando mejoras. Es cuestión de unos segundos: esta pantalla se vuelve a cargar sola. '
             . 'No se pierde nada de lo que ya estaba guardado.</p></div></body></html>';
         return new Response(503, $html, ['Content-Type' => 'text/html; charset=utf-8', 'Retry-After' => '5', 'Cache-Control' => 'no-store']);

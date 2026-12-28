@@ -90,7 +90,7 @@ final class PwaController
         $color = e(Iconos::colorFondo());
         $html = '<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<title>Sin conexión - ' . $nombre . '</title><style>body{font:16px/1.5 Arial,sans-serif;background:#f3f5f9;color:#18202b;margin:0}'
-            . '.c{max-width:460px;margin:12vh auto;padding:24px;background:#fff;border-top:3px solid #00664a;border-radius:0'
+            . '.c{max-width:460px;margin:12vh auto;padding:24px;background:#fff;border-radius:18px'
             . 'a{display:inline-block;margin-top:12px;padding:10px 18px;background:' . $color . ';color:#fff;border-radius:0;text-decoration:none;font-weight:700}</style></head>'
             . '<body><div class="c"><h1>Sin conexión a internet</h1><p>' . $nombre . ' necesita internet para trabajar. '
             . 'Revisá la conexión y volvé a intentar: no se perdió nada de lo que ya estaba guardado.</p>'

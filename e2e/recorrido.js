@@ -179,6 +179,7 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('[data-descripcion]').value.includes('MANTENIMIENTO'));
     ok(await page.locator('#articulos-sugerencias').isHidden(), 'al elegir se cierra la lista');
+    await page.click('[data-carga-mas] summary');   // el texto adicional se abre cuando hace falta
     await r1.locator('[data-texto]').fill('Servicio de febrero\nVisita en sucursal');
     ok((await r1.locator('[data-descripcion]').inputValue()).includes('ABONO'), 'el artículo trae su descripción');
     await r1.locator('[data-cantidad]').fill('2');
@@ -194,6 +195,14 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     await r2.locator('[data-precio]').fill('400');
     await r2.locator('[data-precio]').press('Enter');
     ok((await page.locator('[data-renglon]').count()) === 2, 'el ítem libre también se suma a la grilla');
+    // la hoja en vivo: lo que se carga se ve al costado, igual que va a salir
+    const hv = page.locator('[data-hoja]');
+    ok((await hv.textContent()).includes('CLIENTE E2E SRL') && (await hv.textContent()).includes('Servicio libre'), 'la hoja muestra el cliente y los ítems mientras se cargan');
+    ok((await hv.locator('[data-h-letra]').textContent()).trim() === 'A' && (await page.textContent('h1')).includes('CLIENTE E2E SRL'), 'la hoja lleva la letra y el título dice para quién es');
+    ok((await page.textContent('[data-f-total]')).replace(/\s/g, '') === (await hv.locator('[data-t-total]').textContent()).replace(/\s/g, ''), 'el botón lleva el mismo total que la hoja');
+    await page.locator('[data-renglon]').nth(0).locator('[data-paso="1"]').click();
+    ok(/^3/.test(await page.locator('[data-renglon]').nth(0).locator('[data-cantidad]').inputValue()), 'el + suma una unidad');
+    await page.locator('[data-renglon]').nth(0).locator('[data-paso="-1"]').click();
     // se corrige el precio desde la grilla, sin volver a cargarlo
     await page.locator('[data-renglon]').nth(1).locator('[data-precio]').fill('500');
     // ✎ vuelve el ítem al renglón de carga y ✕ lo quita
@@ -296,7 +305,11 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     ok((await page.textContent('body')).includes('Contado'), 'queda como contado');
     // listado
     await page.goto(BASE + '/comprobantes?cliente=E2E');
-    ok((await page.locator('tbody tr').count()) === 3, 'el listado muestra las tres (A, NC y B)');
+    ok((await page.locator('.lis-tabla tbody tr:not(.dia)').count()) === 3, 'el listado muestra las tres (A, NC y B)');
+    ok((await page.locator('.lis-tabla tr.dia').count()) === 1 && (await page.textContent('.lis-tabla tr.dia')).includes('Hoy'), 'el listado agrupa por día con su total');
+    await page.locator('.lis-tabla tbody tr:not(.dia)', { hasText: 'Nota de cr' }).locator('td[data-label=Total]').click();
+    await page.waitForFunction(() => /Nota de cr/.test((document.querySelector('.dos-der .hoja') || {}).textContent || ''));
+    ok(page.url().includes('/comprobantes?'), 'al tocar una fila la hoja aparece al costado, sin salir del listado');
     await page.screenshot({ path: path.join(CAPTURAS, 'comprobantes-lista.png'), fullPage: true });
     // stock: ingreso con bultos y consulta de saldos
     await page.goto(BASE + '/stock/ajuste');
@@ -712,7 +725,7 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
 
     // ---- Tablero de inicio (0.40.0): números, gráficos con valores al pasar el mouse, claro/oscuro y celular.
     await page.goto(BASE + '/?periodo=mes');
-    ok((await page.textContent('h1')).includes('Cómo viene el negocio'), 'tablero: el administrador ve cómo viene el negocio');
+    ok(/ va /.test(await page.textContent('h1')), 'tablero: el título dice cómo va el mes');
     ok(await page.locator('.tb-hero-n').count() === 1, 'tablero: número principal de ventas');
     ok(await page.locator('[data-tb-grafico] svg.g-svg').count() === 2, 'tablero: los dos gráficos');
     await page.locator('[data-tb-grafico="columnas"] .g-zona').last().hover();
@@ -740,7 +753,7 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     const menu = await p2.content();
     ok(!menu.includes('/usuarios"') && !menu.includes('/tablas/sucursales"'), 'operador: el menú no muestra Usuarios ni Sucursales');
     ok(menu.includes('/comprobantes/nuevo?tipo=FC'), 'operador: el menú muestra Nueva factura');
-    ok(!menu.includes('Cómo viene el negocio') && !menu.includes('Ticket promedio'), 'operador: el inicio no muestra importes de ventas');
+    ok(!menu.includes('tb-hero-n') && !menu.includes('Ticket promedio'), 'operador: el inicio no muestra importes de ventas');
     ok(await p2.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'celular: el inicio del operador no se desborda');
     await p2.goto(BASE + '/comprobantes/nuevo?tipo=FC');
     ok(await p2.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'celular: el formulario de factura no se desborda');

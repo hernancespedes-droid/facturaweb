@@ -72,16 +72,32 @@ final class TableroTest extends ComprobantesTestCase
         $this->emitir($this->pedido());
         $this->loginComo($this->crearUsuario('t_tab_admin', 'admin'));
         $html = $this->get('/', ['periodo' => 'hoy'])->body;
-        $this->assertStringContainsString('Cómo viene el negocio', $html);
+        $this->assertStringContainsString('Hoy va por', $html, 'el título es la respuesta');
         $this->assertStringContainsString('Ventas de hoy', $html);
         $this->assertStringContainsString('$ 242', $html);
         $this->assertStringContainsString('Margen bruto', $html);
-        $this->assertStringContainsString('Venta acumulada del mes', $html);
+        $this->assertStringContainsString('Venta acumulada, día por día', $html);
         $this->assertStringContainsString('<svg class="g-svg"', $html);
         $this->assertStringNotContainsString('NaN', $html);
         $this->assertStringContainsString('Lo más vendido', $html);
         $this->assertStringContainsString('ARTICULO DE PRUEBA', $html);
         $this->assertStringContainsString('assets/tablero.js', $html);
+    }
+
+    public function testLaFraseDelTituloDiceComoVa(): void
+    {
+        $per = Tablero::periodo('mes', '2026-12-28');
+        $f = static fn (string $clave, float $neto, ?float $delta): string => implode('', Tablero::frase(
+            Tablero::periodo($clave, '2026-12-28'), ['actual' => ['neto' => $neto], 'delta' => $delta]
+        ));
+        $this->assertSame('mes', $per['clave']);
+        $this->assertSame('Diciembre va 15 % mejor que noviembre.', $f('mes', 100, 15.2));
+        $this->assertSame('Diciembre va 8 % abajo de noviembre.', $f('mes', 100, -8.0));
+        $this->assertSame('Diciembre va igual que noviembre.', $f('mes', 100, 0.4));
+        $this->assertSame('Diciembre va 4,2 veces lo de noviembre.', $f('mes', 100, 320.0));
+        $this->assertSame('Diciembre todavía no tiene ventas.', $f('mes', 0, null));
+        $this->assertSame('Noviembre cerró 10 % mejor que octubre.', $f('anterior', 100, 10.0));
+        $this->assertSame('Hoy va 5 % abajo del lunes pasado.', $f('hoy', 100, -5.0));
     }
 
     public function testOperadorSinListadosNoVeImportes(): void
@@ -90,7 +106,8 @@ final class TableroTest extends ComprobantesTestCase
         $this->loginComo($this->crearUsuario('t_tab_oper', 'operador'));
         $res = $this->get('/');
         $this->assertSame(200, $res->status);
-        $this->assertStringNotContainsString('Cómo viene el negocio', $res->body);
+        $this->assertStringContainsString('<h1>Hola', $res->body, 'saluda, sin contar cómo va la venta');
+        $this->assertStringNotContainsString('tb-hero-n', $res->body);
         $this->assertStringNotContainsString('Ticket promedio', $res->body);
         $this->assertStringNotContainsString('Margen bruto', $res->body);
         $this->assertStringNotContainsString('Lo más vendido', $res->body);

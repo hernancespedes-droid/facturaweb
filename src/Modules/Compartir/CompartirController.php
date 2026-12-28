@@ -37,7 +37,7 @@ final class CompartirController
             $empresa = e(CompartirService::empresa());
             return new Response(404, '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                 . '<title>Enlace vencido</title><style>body{font-family:system-ui,sans-serif;background:#f4f6fa;color:#1d2433;display:grid;place-items:center;min-height:100vh;margin:0}'
-                . '.c{background:#fff;border-top:3px solid #00664a;padding:28px;max-width:420px;text-align:center}h1{font-size:1.3rem}</style></head>'
+                . '.c{background:#fff;padding:28px;max-width:420px;text-align:center}h1{font-size:1.3rem}</style></head>'
                 . '<body><div class="c"><h1>Este enlace ya no está disponible</h1><p>Los listados compartidos se pueden bajar durante ' . CompartirService::DIAS
                 . ' días. Pedile a quien te lo mandó que lo vuelva a compartir.</p>' . ($empresa !== '' ? '<p><small>' . $empresa . '</small></p>' : '') . '</div></body></html>',
                 ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex']);

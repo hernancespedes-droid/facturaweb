@@ -35,8 +35,8 @@ final class Apariencia
     public const NOMBRE_MAX = 60;
 
     /** Fondos del tema (app.css) contra los que se controla el contraste del color de los enlaces. */
-    private const FONDO_OSCURO = '#202b26';
-    private const FONDO_CLARO = '#e9ece6';
+    private const FONDO_OSCURO = '#21404a';
+    private const FONDO_CLARO = '#dfe6e8';
 
     /** @var array<string,int>|null clave de imagen => versión (marca de tiempo) */
     private static ?array $imagenes = null;
@@ -48,7 +48,7 @@ final class Apariencia
 
     // ---------- lo que se muestra ----------
 
-    /** Color principal elegido ('#rrggbb') o null (el verde de FacturaWeb). */
+    /** Color principal elegido ('#rrggbb') o null (el naranja de FacturaWeb). */
     public static function color(): ?string
     {
         return self::normalizarColor((string) Configuracion::valor(self::COLOR));
@@ -77,11 +77,11 @@ final class Apariencia
         return Configuracion::valor(self::LOGO_PLACA) === '1';
     }
 
-    /** Menú de esta instalación: 'horizontal' (por omisión) o 'lateral'. En el celular siempre es el botón ☰. */
+    /** Menú de esta instalación: 'lateral' (por omisión, 0.91.0) o 'horizontal'. En el celular siempre es el botón ☰. */
     public static function menu(): string
     {
         $m = (string) Configuracion::valor(self::MENU);
-        return isset(self::MENUS[$m]) ? $m : 'horizontal';
+        return isset(self::MENUS[$m]) ? $m : 'lateral'; // D-250: el riel es parte del look; lo que ya se eligió se respeta
     }
 
     /** Si el cliente cambió algo (entonces se firma «FacturaWeb · O&S» en el ingreso). */
@@ -178,7 +178,7 @@ final class Apariencia
         }
         $valores = [
             self::NOMBRE => [$nombre, 'texto', 'Apariencia: nombre que se ve en la barra y en la pestaña (vacío = FacturaWeb)'],
-            self::COLOR => [$color, 'texto', 'Apariencia: color principal en #rrggbb (vacío = el verde de FacturaWeb)'],
+            self::COLOR => [$color, 'texto', 'Apariencia: color principal en #rrggbb (vacío = el naranja de FacturaWeb)'],
             self::LOGO_EN_PANTALLA => [empty($post['logo_en_pantalla']) ? '0' : '1', 'si_no', 'Apariencia: mostrar el logo en la barra y en el ingreso'],
             self::LOGO_PLACA => [empty($post['logo_placa']) ? '0' : '1', 'si_no', 'Apariencia: poner el logo sobre una placa blanca'],
             self::MENU => [$menu, 'texto', 'Apariencia: menú horizontal (arriba) o lateral (a la izquierda)'],

@@ -15,12 +15,11 @@ $nombreCliente = Apariencia::nombre();
 $logoUrl = Apariencia::urlLogo();
 $iconoUrl = Apariencia::urlIcono();
 $estiloMarca = Apariencia::estilo();
-$colorMarca = Apariencia::color();
 // Tema que eligió este usuario en este navegador (botón Oscuro/Claro): cookie "tema", claro si no eligió.
 $tema = ($_COOKIE['tema'] ?? '') === 'oscuro' ? 'oscuro' : 'claro';
-// Menú lateral contraído a una franja de íconos (botón «Contraer menú»): cookie "menu_contraido" de este navegador (D-139).
+// Menú lateral angosto (ícono y nombre de cada parte) salvo que se haya tocado «Expandir menú»: cookie "menu_contraido" de este navegador (D-139, D-250).
 $menuLateral = $usuarioActual !== null && Apariencia::menu() === 'lateral';
-$menuContraido = $menuLateral && ($_COOKIE['menu_contraido'] ?? '') === '1';
+$menuContraido = $menuLateral && ($_COOKIE['menu_contraido'] ?? '1') !== '0';
 $alDia = $usuarioActual !== null && (int) $usuarioActual['debe_cambiar_clave'] === 0;
 // Campanita de ingresos de Mercado Pago (permiso mercadopago.ingresos, con Mercado Pago encendido)
 $mpAvisos = null;
@@ -46,7 +45,7 @@ if ($alDia && Menu::visible('mp_ingresos')) {
     <title><?= e(($title ?? '') !== '' ? $title . ' - ' : '') ?><?= e($nombreSistema) ?></title>
     <link rel="stylesheet" href="<?= e(asset('assets/app.css')) ?>">
     <?php if ($estiloMarca !== ''): ?><style><?= $estiloMarca /* solo #rrggbb validados */ ?></style><?php endif; ?>
-    <meta name="theme-color" content="<?= e($colorMarca ?? \App\Modules\Pwa\Iconos::COLOR_BASE) ?>">
+    <meta name="theme-color" content="<?= \App\Modules\Pwa\Iconos::COLOR_BASE /* la barra de arriba va siempre en la tinta */ ?>">
     <?php /* Instalar como app (0.62.0): manifiesto e íconos de esta instalación; app.js registra el service worker. */ ?>
     <link rel="manifest" href="<?= e(url('/manifest.webmanifest')) ?>">
     <link rel="apple-touch-icon" href="<?= e(url('/app/icono-apple.png') . '?v=' . \App\Modules\Pwa\Iconos::version()) ?>">
@@ -84,7 +83,7 @@ if ($alDia && Menu::visible('mp_ingresos')) {
                         </button>
                     <?php endif; ?>
                     <?php if ($alDia): ?>
-                        <a href="<?= e(url('/')) ?>" class="menu-inicio <?= $navActual === 'inicio' ? 'activo' : '' ?>"><?= Menu::icono('inicio') ?><span>Inicio</span></a>
+                        <a href="<?= e(url('/')) ?>" class="menu-inicio <?= $navActual === 'inicio' ? 'activo' : '' ?>"><?= Menu::iconoGrupo('Inicio') ?><span>Inicio</span></a>
                         <?php foreach (Menu::grupos() as $grupo => $items): $activo = isset($items[$navActual]) || ($grupo === 'Tablas' && $navActual === 'tablas'); ?>
                             <div class="menu-grupo <?= $activo ? 'activo' : '' ?>" data-grupo="<?= e($grupo) ?>">
                                 <button type="button" class="menu-grupo-btn" aria-expanded="false"><span class="menu-grupo-ico"><?= Menu::iconoGrupo($grupo) ?></span><span class="menu-grupo-txt"><?= e(Menu::nombreGrupo($grupo)) ?></span></button>
@@ -144,6 +143,11 @@ if ($alDia && Menu::visible('mp_ingresos')) {
             data-id="<?= $mailsEnviando ?>" data-csrf-campo="<?= e(\App\Core\Csrf::CAMPO) ?>" data-csrf="<?= e(\App\Core\Csrf::token()) ?>"></script>
     <?php endif; ?>
     <?php if ($alDia && \App\Core\Modulos::activo('asistente')): /* Asistente de IA flotante (0.87.0, D-228) */ require __DIR__ . '/asistente/_burbuja.php'; endif; ?>
+    <?php if ($alDia && ($barraMovil = Menu::barraMovil($navActual)) !== []): /* celular: lo de todos los días, al alcance del pulgar (D-250) */ ?>
+        <nav class="barra-movil" aria-label="Accesos del celular">
+            <?php foreach ($barraMovil as $b): ?><a href="<?= e(url($b['ruta'])) ?>"<?= $b['activo'] ? ' class="activo" aria-current="page"' : '' ?>><?= $b['icono'] ?><span><?= e($b['texto']) ?></span></a><?php endforeach; ?>
+        </nav>
+    <?php endif; ?>
     <footer class="pie wrap">Factura<b>Web</b> · Organización &amp; Sistemas</footer>
 </body>
 </html>

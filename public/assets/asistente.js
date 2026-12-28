@@ -7,7 +7,7 @@
 
   var MAX_TURNOS = 6;
   /** Barras fijas al pie (totales de la factura, cobrar, carrito del kiosco en el celular…): la burbuja se corre arriba de ellas para no taparlas. */
-  var AL_PIE = '.totales-fijos, .barra-cobrar, .grilla-guardar, .kiosco-carrito, .cobro-resumen, .mp-avisos, .scroll-flotante';
+  var AL_PIE = '.totales-fijos, .fac-der .actions, .barra-cobrar, .grilla-guardar, .kiosco-carrito, .cobro-resumen, .mp-avisos, .scroll-flotante';
 
   function iniciar(raiz) {
     var abrir = raiz.querySelector('[data-asis-abrir]');

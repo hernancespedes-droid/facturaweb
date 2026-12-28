@@ -23,7 +23,7 @@ foreach ($d['pagos'] as $p) {
         * { box-sizing: border-box; }
         body { margin: 0; font: <?= $mm === 50 ? 10 : 12 ?>px/1.3 "Courier New", Courier, monospace; color: #000; background: #e9ecf1; }
         .acciones { max-width: 160mm; margin: 12px auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font: 14px Arial, sans-serif; }
-        .acciones button, .acciones a.b { padding: 8px 16px; border: 0; border-radius: 0; background: #00664a; color: #fff; font-weight: 700; text-decoration: none; cursor: pointer; }
+        .acciones button, .acciones a.b { padding: 8px 16px; border: 0; border-radius: 12px; background: #ff5d2a; color: #1d0a03; font-weight: 700; text-decoration: none; cursor: pointer; }
         .ticket { width: <?= $mm - 4 ?>mm; margin: 0 auto 20px; background: #fff; padding: 2mm; }
         .c { text-align: center; } .r { text-align: right; } b { font-weight: 700; }
         h1 { margin: 0 0 1mm; font-size: <?= $mm === 50 ? 13 : 16 ?>px; text-align: center; }

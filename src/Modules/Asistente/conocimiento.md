@@ -11,7 +11,7 @@ Cada parte del sistema es un **módulo**: O&S prende o apaga los módulos de cad
   Una contraseña temporal (la que da el administrador u O&S) obliga a elegir una nueva al entrar. Para cambiar la propia: tocar el nombre del usuario arriba a la derecha (Mi contraseña).
   Si alguien se olvidó la contraseña: el Administrador de la empresa la cambia en Sistema → Usuarios, o se pide a O&S por un ticket de soporte.
 - **Menú**: agrupado en Maestros, Facturación, Cuenta corriente, Créditos, Caja, Listados, Compras, Tablas, Stock, Sistema y Ayuda. Cada usuario ve solo lo que su rol le permite.
-  Puede ser horizontal (arriba, con desplegables) o lateral (columna a la izquierda que se puede contraer a una franja de íconos con «Contraer menú»): se elige en Sistema → Configuración → Apariencia y vale para todos.
+  Puede estar al costado (una columna angosta con ícono y nombre, que se abre entera con «Expandir menú») u horizontal (arriba, con desplegables): se elige en Sistema → Configuración → Apariencia y vale para todos. En el celular se abre con ☰ y abajo queda una barra con Inicio, Vender, Caja, Clientes y Stock.
   En el celular el menú se abre con el botón ☰.
 - **Fondo oscuro o claro**: botón «Oscuro / Claro» (una luna o un sol) arriba a la derecha. Cada usuario lo elige en su navegador.
 - **Inicio (tablero)**: «Cómo viene el negocio»: venta del período contra el anterior, ventas de hoy, ticket promedio, margen (si el rol ve costos), cobrado, deuda de clientes y lo vencido,
@@ -29,12 +29,13 @@ Cada parte del sistema es un **módulo**: O&S prende o apaga los módulos de cad
 
 ## Facturar (factura, nota de crédito, nota de débito) [módulo: base]
 
-- Menú **Facturación → Nueva factura** (también Nueva nota de crédito, Nueva nota de débito). Flujo: formulario → **Revisar** → **Emitir**. Al revisar el sistema calcula todo y no graba nada.
+- Menú **Facturación → Nueva factura** (también Nueva nota de crédito, Nueva nota de débito). Arriba una frase dice para quién es, la fecha y el concepto: tocar cada dato lleva a cambiarlo. Al costado se ve la hoja tal como va a salir. Flujo: formulario → **Revisar y cobrar** → **Emitir**. Al revisar el sistema calcula todo y no graba nada.
 - **Cliente**: buscador con lupa. Botón **«+»** al lado de la lupa para dar de alta uno nuevo sin salir: se escribe el CUIT y trae de ARCA razón social, condición de IVA, domicilio y qué factura le corresponde.
   «Sin CUIT (consumidor final)» para el que no tiene.
 - **Letra automática**: empresa Responsable Inscripta hace A a inscriptos y monotributistas y B al resto (exentos, consumidores finales); monotributista o exento hace siempre C.
-- **Ítems**: un renglón de carga arriba (artículo con buscador, pistola o lupa; descripción; cantidad; precio; IVA; texto adicional que se imprime). **Enter suma el ítem** y vuelve al buscador.
-  Abajo queda la grilla: se corrige cantidad o precio en el lugar, ✎ lo vuelve al renglón de carga, ✕ lo quita. El total queda fijo abajo.
+- **Ítems**: un renglón de carga arriba (artículo con buscador, pistola o lupa; descripción; cantidad; precio; IVA; «Sumar un texto debajo del ítem» para un detalle que se imprime). **Enter suma el ítem** y vuelve al buscador.
+  Abajo queda la grilla: se corrige cantidad (también con − y +) o precio en el lugar, ✎ lo vuelve al renglón de carga, ✕ lo quita. El total está en el botón naranja. «¿Cómo paga?» se puede elegir ahí mismo o en la revisión.
+- **Facturación → Comprobantes**: agrupa por día con su total; al tocar uno se ve la hoja al costado con Imprimir, Abrir, PDF, Copiar y Nota de crédito.
 - En la **A** los precios van sin IVA (netos) y el IVA se suma; en la **B** y la **C** van con IVA incluido.
 - **Otros datos**: descuento general %, vendedor, condición de pago, concepto (productos / servicios / ambos; servicios pide período y vencimiento del pago), **fecha** (con calendario:
   productos hasta 5 días antes o después de hoy, servicios hasta 10; las fechas van en orden por tipo, letra y punto de venta), observaciones, orden de compra, mails.

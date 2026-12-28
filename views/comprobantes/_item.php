@@ -13,7 +13,7 @@ $txt = (string) ($it['texto'] ?? '');
         <input type="hidden" name="items[<?= $i ?>][descripcion]" value="<?= e($desc) ?>" data-descripcion>
         <input type="hidden" name="items[<?= $i ?>][texto]" value="<?= e($txt) ?>" data-texto>
         <small data-reserva-estado hidden></small></td>
-    <td data-label="Cant." class="num it-cant"><input name="items[<?= $i ?>][cantidad]" value="<?= e((string) ($it['cantidad'] ?? '')) ?>" inputmode="decimal" data-decimales="3" data-cantidad aria-label="Cantidad"></td>
+    <td data-label="Cant." class="num it-cant"><button type="button" class="paso" data-paso="-1" tabindex="-1" aria-label="Uno menos">−</button><input name="items[<?= $i ?>][cantidad]" value="<?= e((string) ($it['cantidad'] ?? '')) ?>" inputmode="decimal" data-decimales="3" data-cantidad aria-label="Cantidad"><button type="button" class="paso" data-paso="1" tabindex="-1" aria-label="Uno más">+</button></td>
     <td data-label="Precio" class="num it-precio"><input name="items[<?= $i ?>][precio]" value="<?= e((string) ($it['precio'] ?? '')) ?>" inputmode="decimal" data-decimales="4" data-precio aria-label="Precio"></td>
     <td data-label="IVA" class="num it-iva"><span data-v-alicuota><?= $alicCod !== '' ? e(numero($alicPct) . ' %') : '' ?></span>
         <input type="hidden" name="items[<?= $i ?>][alicuota]" value="<?= e($alicCod) ?>" data-alicuota data-pct="<?= e($alicPct) ?>"></td>
