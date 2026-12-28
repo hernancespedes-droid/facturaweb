@@ -10,6 +10,7 @@ use App\Core\Migrator;
 use App\Core\Modulos;
 use App\Core\Valida;
 use App\Modules\Auth\LoginService;
+use App\Modules\Configuracion\Skins;
 use PDO;
 
 /**
@@ -203,6 +204,9 @@ final class InstanciasService
             $alta->execute([$v['master_usuario'], $v['master_nombre'], password_hash((string) $d['master_clave'], PASSWORD_DEFAULT), 0, 'master']);
             $claveAdmin = self::claveAlAzar();
             $alta->execute([$v['admin_usuario'], $v['admin_nombre'], password_hash($claveAdmin, PASSWORD_DEFAULT), 1, 'admin']);
+            // Un cliente nuevo arranca con «En vivo»; los que ya existían siguen con el original hasta que elijan (D-251)
+            $pdo->prepare("INSERT INTO configuracion (clave, valor, tipo, descripcion) VALUES (?, ?, 'texto', 'Apariencia: skin (original, talonario o vivo)')
+                ON DUPLICATE KEY UPDATE valor = VALUES(valor)")->execute([Skins::CLAVE, Skins::NUEVO]);
             $pdo->commit();
 
             foreach (['logs', 'sessions', 'migracion'] as $sub) {
@@ -278,9 +282,34 @@ final class InstanciasService
             return $mp['error'];
         }
         $c['mp'] = $mp;
+        $skins = self::skinsDe($d, isset($c['skins']) ? (array) $c['skins'] : null);
+        if (isset($skins['error'])) {
+            return $skins['error'];
+        }
+        unset($c['skins']);
+        if ($skins['lista'] !== null) {
+            $c['skins'] = $skins['lista'];
+        }
         self::escribirPhp(self::raiz() . '/' . $host . '/config.php', $c);
         $avisos = self::encenderEnParametros($c, $modulosAntes);
         return [];
+    }
+
+    /**
+     * Skins que puede elegir el cliente (0.92.0, D-251): los tres tildados = sin límite (no se escribe nada en su config), uno solo = queda fijo.
+     * @param array<string,mixed> $d @param array<int,string>|null $antes
+     * @return array{lista:array<int,string>|null}|array{error:array<string,string>}
+     */
+    private static function skinsDe(array $d, ?array $antes): array
+    {
+        if (empty($d['skins_enviados'])) {
+            return ['lista' => $antes]; // formulario de una versión anterior: no se toca
+        }
+        $elegidos = array_values(array_intersect(array_keys(Skins::LISTA), array_keys((array) ($d['skins'] ?? []))));
+        if ($elegidos === []) {
+            return ['error' => ['skins' => 'Dejá por lo menos un skin.']];
+        }
+        return ['lista' => count($elegidos) === count(Skins::LISTA) ? null : $elegidos];
     }
 
     /**

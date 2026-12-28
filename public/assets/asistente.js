@@ -227,7 +227,7 @@
       if (raiz.classList.contains('abierto')) { raiz.style.bottom = ''; return; }
       var margen = window.innerWidth <= 640 ? 12 : 18;
       var b = abrir.getBoundingClientRect();
-      if (window.innerWidth > 820) { margen = 0; } // lengüeta pegada al borde (0.90.0)
+      if (window.innerWidth > 820 && document.documentElement.getAttribute('data-skin') !== 'original') { margen = 0; } // lengüeta pegada al borde (0.90.0)
       var alto = b.height || 52;
       var abajoPx = margen;
       document.querySelectorAll(AL_PIE).forEach(function (el) {

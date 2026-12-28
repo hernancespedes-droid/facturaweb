@@ -4,6 +4,7 @@
 /** @var array<string,string> $erroresApariencia */
 /** @var array<string,mixed>|null $apariencia */
 use App\Modules\Configuracion\Apariencia;
+use App\Modules\Configuracion\Skins;
 ?>
 <div class="page-head">
     <div>
@@ -36,10 +37,12 @@ $apErr = $erroresApariencia ?? [];
 $apNombre = (string) ($ap['nombre'] ?? Apariencia::nombre());
 $apColor = Apariencia::color();
 $apColorPropio = $ap !== null ? !empty($ap['color_propio']) : $apColor !== null;
-$apColorValor = $ap !== null ? (string) ($ap['color'] ?? '') : (string) ($apColor ?? '#ff5d2a');
+$apColorValor = $ap !== null ? (string) ($ap['color'] ?? '') : (string) ($apColor ?? Skins::dato('color'));
 $apLogo = $ap !== null ? !empty($ap['logo_en_pantalla']) : Apariencia::logoEnPantalla();
 $apPlaca = $ap !== null ? !empty($ap['logo_placa']) : Apariencia::logoPlaca();
 $apMenu = $ap !== null ? (string) ($ap['menu'] ?? '') : Apariencia::menu();
+$apSkin = $ap !== null ? (string) ($ap['skin'] ?? Skins::actual()) : Skins::actual();
+$apSkins = Skins::permitidos();
 $apSugerido = '';
 try { $apSugerido = (string) (\App\Core\Db::pdo()->query('SELECT empresa FROM parametros WHERE id = 1')->fetchColumn() ?: ''); } catch (\PDOException) {}
 $apUrl = Apariencia::urlLogo();
@@ -47,9 +50,23 @@ $apUrl = Apariencia::urlLogo();
 <section class="card" id="apariencia">
     <h2>Apariencia</h2>
     <p class="small muted">Cómo se ve el sistema para todos los usuarios de esta instalación: el logo y el nombre arriba, en la pantalla de ingreso,
-        en la pestaña del navegador y en el portal de clientes, y el color de botones y resaltados. Si no se cambia nada se ve como FacturaWeb.</p>
+        en la pestaña del navegador y en el portal de clientes, el skin, el menú y el color de botones y resaltados. Lo impreso no cambia.</p>
     <form method="post" action="<?= e(url('/configuracion/apariencia')) ?>">
         <?= csrf_field() ?>
+        <?php if (count($apSkins) > 1): ?>
+        <fieldset class="field">
+            <legend>Skin</legend>
+            <div class="skins">
+            <?php foreach ($apSkins as $k): $s = Skins::LISTA[$k]; ?>
+                <label class="skin"><input type="radio" name="skin" value="<?= e($k) ?>" <?= $apSkin === $k ? 'checked' : '' ?><?= Apariencia::menuElegido() ? '' : ' data-ap-menu="' . e($s['menu']) . '"' ?>>
+                    <img src="<?= e(asset('assets/skins/' . $k . '.webp')) ?>" alt="" width="640" height="400" loading="lazy">
+                    <b><?= e($s['nombre']) ?></b><small><?= e($s['texto']) ?></small></label>
+            <?php endforeach; ?>
+            </div>
+            <?php if (isset($apErr['skin'])): ?><p class="field-error"><?= e($apErr['skin']) ?></p><?php endif; ?>
+            <p class="small muted">Cambia para todos los usuarios al guardar. Se puede cambiar cuantas veces quieras: no toca ningún dato.</p>
+        </fieldset>
+        <?php endif; ?>
         <div class="field">
             <label for="ap-nombre">Nombre a mostrar</label>
             <input id="ap-nombre" name="nombre" value="<?= e($apNombre) ?>" maxlength="<?= Apariencia::NOMBRE_MAX ?>" placeholder="<?= e($apSugerido !== '' ? 'Por ejemplo: ' . $apSugerido : 'Vacío = FacturaWeb') ?>">
@@ -59,11 +76,11 @@ $apUrl = Apariencia::urlLogo();
         <div class="field">
             <label class="check"><input type="checkbox" name="color_propio" value="1" <?= $apColorPropio ? 'checked' : '' ?> data-ap-color-propio> Usar un color propio</label>
             <div class="ap-color">
-                <input type="color" id="ap-color" name="color" value="<?= e(Apariencia::normalizarColor($apColorValor) ?? '#ff5d2a') ?>" aria-label="Color principal" data-ap-color>
+                <input type="color" id="ap-color" name="color" value="<?= e(Apariencia::normalizarColor($apColorValor) ?? Skins::dato('color')) ?>" aria-label="Color principal" data-ap-color>
                 <span class="btn btn-sm ap-muestra" data-ap-muestra>Botón de muestra</span>
             </div>
             <?php if (isset($apErr['color'])): ?><p class="field-error"><?= e($apErr['color']) ?></p><?php endif; ?>
-            <p class="small muted">Botones, enlaces, menú y resaltados. El texto de los botones pasa solo a blanco o negro y los enlaces se aclaran u oscurecen para que se lean con fondo oscuro y con fondo blanco. Sin tildar: el naranja de FacturaWeb.</p>
+            <p class="small muted">Botones, enlaces, menú y resaltados. El texto de los botones pasa solo a blanco o negro y los enlaces se aclaran u oscurecen para que se lean con fondo oscuro y con fondo blanco. Sin tildar: el color de fábrica del skin.</p>
         </div>
         <div class="field">
             <input type="hidden" name="logo_en_pantalla" value="0">

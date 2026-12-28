@@ -63,6 +63,19 @@ $cliente = (int) ($info['cliente'] ?? 0);
         <?php require __DIR__ . '/_modulos.php'; ?>
     </section>
 
+    <section class="card" id="skins">
+        <h2>Skins que puede elegir</h2>
+        <input type="hidden" name="skins_enviados" value="1">
+        <p class="small muted">El cliente elige entre los tildados en Sistema → Configuración → Apariencia. Con uno solo queda fijo y el cliente no ve la opción.</p>
+        <div class="skins">
+            <?php foreach (\App\Modules\Configuracion\Skins::LISTA as $k => $s): ?>
+                <label class="skin"><input type="checkbox" name="skins[<?= e($k) ?>]" value="1" <?= !empty($datos['skins'][$k]) ? 'checked' : '' ?>>
+                    <img src="<?= e(asset('assets/skins/' . $k . '.webp')) ?>" alt="" width="640" height="400" loading="lazy">
+                    <b><?= e($s['nombre']) ?></b><small><?= e($s['texto']) ?></small></label>
+            <?php endforeach; ?>
+        </div><?= $err('skins') ?>
+    </section>
+
     <section class="card">
         <h2>ARCA y licencia</h2>
         <div class="grid-2">

@@ -96,7 +96,7 @@ final class App
         }
         echo '<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<title>Un momento</title><style>body{font:16px/1.5 Arial,sans-serif;background:#f3f5f9;color:#18202b;margin:0}'
-            . '.c{max-width:460px;margin:12vh auto;padding:24px;background:#fff;border-radius:18px'
+            . '.c{max-width:460px;margin:12vh auto;padding:24px;background:#fff;border-radius:18px}'
             . 'a{display:inline-block;margin-top:12px;padding:10px 18px;background:#ff5d2a;color:#1d0a03;border-radius:12px;text-decoration:none;font-weight:700}</style></head>'
             . '<body><div class="c"><h1>El sistema está ocupado un momento</h1><p>No se pudo completar la operación porque el servidor no respondió. '
             . 'No se perdió nada de lo que ya estaba guardado: volvé a intentar en unos segundos.</p>'

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 use App\App;
+use App\Modules\Configuracion\Skins;
 use RuntimeException;
 
 /** Renderiza plantillas PHP de la carpeta views/ dentro de un layout. */
@@ -23,6 +24,11 @@ final class View
 
     private static function path(string $template): string
     {
+        // Las pantallas que «En vivo» rehízo tienen su versión anterior en views/clasico/ para los otros skins (0.92.0, D-251)
+        $clasico = App::root() . '/views/clasico/' . $template . '.php';
+        if (is_file($clasico) && Skins::clasico()) {
+            return $clasico;
+        }
         $file = App::root() . '/views/' . $template . '.php';
         if (!is_file($file)) {
             throw new RuntimeException("No existe la vista: {$template}");

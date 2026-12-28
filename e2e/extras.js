@@ -40,6 +40,7 @@ const RECORRIDOS = [
   'asistente.js',
   'menu-nombres.js',
   'mails-clientes.js',
+  'skins.js',
 ];
 
 for (const archivo of RECORRIDOS) {

@@ -328,6 +328,13 @@ document.addEventListener('DOMContentLoaded', function () {
       aplicarPlegado();
     });
   });
+  // Menú lateral de los skins Original y Talonario: arranca justo debajo del encabezado («En vivo» no lo usa).
+  var top = document.querySelector('.topbar');
+  if (top && document.body.classList.contains('menu-lateral')) {
+    var altoBarra = function () { document.documentElement.style.setProperty('--alto-topbar', top.offsetHeight + 'px'); };
+    altoBarra();
+    window.addEventListener('resize', altoBarra);
+  }
   // Riel (menú lateral angosto): las opciones se abren al costado, a la altura de su parte y sin salirse de la pantalla.
   grupos.forEach(function (g) {
     var acomodar = function () {
@@ -1202,7 +1209,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 })();
 
-// Apariencia (Configuración): el botón de muestra toma el color elegido; sin «Usar un color propio», el azul de siempre.
+// Apariencia (Configuración): el botón de muestra toma el color elegido; sin «Usar un color propio», el del skin.
 document.addEventListener('DOMContentLoaded', function () {
   var color = document.querySelector('[data-ap-color]');
   var propio = document.querySelector('[data-ap-color-propio]');
@@ -1227,6 +1234,13 @@ document.addEventListener('DOMContentLoaded', function () {
   color.addEventListener('input', pintar);
   propio.addEventListener('change', pintar);
   pintar();
+});
+
+// Elegir skin (Configuración → Apariencia, D-251): si nunca se eligió el menú, se marca el que trae ese skin.
+document.addEventListener('change', function (ev) {
+  var menu = ev.target.matches && ev.target.matches('[name="skin"]') ? ev.target.getAttribute('data-ap-menu') : null;
+  var opcion = menu ? ev.target.form.querySelector('[name="menu"][value="' + menu + '"]') : null;
+  if (opcion) opcion.checked = true;
 });
 
 // Cartel grande del vuelto después de cobrar (D-134): se cierra con el botón, Enter o Escape y devuelve el cursor al campo de la pantalla (el buscador del kiosco)

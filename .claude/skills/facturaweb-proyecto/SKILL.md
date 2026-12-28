@@ -402,3 +402,7 @@ nota `docs/entregas/0.89.0-mails-clientes.md`.
 Hernán pidió cambiar el look porque «todos ya saben cómo se ve un soft generado por IA». El primero, «Talonario» (0.90.0, D-249), no le pareció superador; en la segunda ronda eligió «En vivo»: la factura se ve al costado mientras se arma,
 el inicio abre con una respuesta y lo que hay para hacer, y el listado muestra la hoja elegida. Tinta, papel y naranja; el color de cada cliente sigue mandando. Se mantienen el menú horizontal y el del costado (lo pidió él) y el claro/oscuro. Lo impreso no cambia.
 D-250, sin migración, nota `docs/entregas/0.91.0-look-en-vivo.md`.
+
+## Elegir el skin (0.92.0, 28/12/2026)
+Hernán pidió que cada cliente elija el skin: exactamente «Original» (0.89.0), «Talonario» (0.90.0) y «En vivo» (0.91.0), sin sumar otros. Sistema → Configuración → Apariencia; el master los limita o fija en Administrar.
+Master y clientes nuevos arrancan con En vivo; los que ya existían siguen con Original hasta que elijan. D-251, sin migración, nota `docs/entregas/0.92.0-skins.md`. Reglas para pantallas nuevas: CLAUDE.md, «Skins».

@@ -102,7 +102,8 @@ final class InstanciasController
             'efectivo' => Suscripcion::estado($sus),'afip_modo' => (string) ($c['afip']['modo'] ?? 'interno'), 'afip_config' => (string) ($c['afip']['config'] ?? ''),
             'licencia' => !empty($c['licencia']['exigir']) ? '1' : '', 'mail_host' => $m['host'] ?? '', 'mail_port' => (string) ($m['port'] ?? 587),
             'mail_secure' => $m['secure'] ?? 'tls', 'mail_user' => $m['user'] ?? '', 'mail_from' => $m['from'] ?? '', 'mail_from_name' => $m['from_name'] ?? '',
-            'mp_modo' => (string) ($c['mp']['modo'] ?? 'apagado'), 'mp_user_id' => (string) ($c['mp']['user_id'] ?? ''), 'mp_pos_id' => (string) ($c['mp']['pos_id'] ?? '')];
+            'mp_modo' => (string) ($c['mp']['modo'] ?? 'apagado'), 'mp_user_id' => (string) ($c['mp']['user_id'] ?? ''), 'mp_pos_id' => (string) ($c['mp']['pos_id'] ?? ''),
+            'skins' => array_fill_keys(\App\Modules\Configuracion\Skins::validos($c['skins'] ?? null), '1')];
         return self::editarVista($host, $datos, [], (string) ($m['pass'] ?? '') !== '');
     }
 

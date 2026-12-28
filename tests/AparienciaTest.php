@@ -38,7 +38,7 @@ final class AparienciaTest extends DbTestCase
         Db::pdo()->exec("UPDATE configuracion SET valor = '' WHERE clave IN ('apariencia.color', 'apariencia.nombre')");
         Db::pdo()->exec("UPDATE configuracion SET valor = '1' WHERE clave = 'apariencia.logo_en_pantalla'");
         Db::pdo()->exec("UPDATE configuracion SET valor = '0' WHERE clave = 'apariencia.logo_placa'");
-        Db::pdo()->exec("DELETE FROM configuracion WHERE clave = 'apariencia.menu'");
+        Db::pdo()->exec("DELETE FROM configuracion WHERE clave IN ('apariencia.menu', 'apariencia.skin')");
         Configuracion::reset();
         Apariencia::reset();
         Logo::reset();

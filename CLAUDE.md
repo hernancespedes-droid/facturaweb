@@ -54,7 +54,7 @@ Burbuja «¿Cómo se hace?» en `views/layout.php` (`views/asistente/_burbuja.ph
 
 ## Look «En vivo» (0.91.0)
 
-Reemplaza a «Talonario» (D-250). Todo el estilo sale de `public/assets/app.css` (sección «En vivo» al final) y de sus variables; letra Schibsted Grotesk en `public/assets/fuentes/` (OFL). Reglas para una pantalla nueva:
+El skin principal (D-250; los otros dos, en «Skins»). Todo el estilo sale de `public/assets/app.css` (sección «En vivo» al final) y de sus variables; letra Schibsted Grotesk en `public/assets/fuentes/` (OFL). Reglas para una pantalla nueva:
 - **La hoja** (`.hoja`, siempre papel blanco, también en oscuro) muestra el comprobante mientras se trabaja: `form.php` + `hoja()` de `comprobante.js` (en vivo), `revisar.php` (calculada) y `GET /comprobantes/{id}/hoja` → `views/comprobantes/_hoja.php` (listado). Dato nuevo que se imprima en la factura → sumarlo en las tres.
 - **Dos mitades:** `.dos > .dos-izq + .dos-der` (en 1080 px o menos se apilan). La acción grande con su importe es `.btn-total`; una sola naranja por pantalla, el resto `btn-ghost`.
 - El título dice algo: la frase de la factura (`data-ir` lleva al dato) y `Tablero::frase()` en el inicio.
@@ -62,6 +62,14 @@ Reemplaza a «Talonario» (D-250). Todo el estilo sale de `public/assets/app.css
 - Colores siempre con variables: `--tinta` (menú, fija), `--brand` (naranja, o el del cliente), `--bg`, `--lado` (mitad derecha), `--ok`, `--warn`, `--danger`, `--g-1..5`. `--brand` como letra va mezclado (`--brand-2`), por contraste.
 - **Menús:** al costado (por omisión: riel de 104 px con ícono y nombre, `menu_contraido=0` lo abre) y horizontal; en el celular ☰ y `.barra-movil` (`Menu::barraMovil`), que se esconde donde hay una barra fija propia (lista de `:has()` en `app.css`: sumar ahí una nueva). Probar una pantalla nueva con los dos.
 - Listado de comprobantes: `comprobantes-lista.js` agrega los títulos de día (`tr.dia`, totales de `ComprobantesService::porDia`); en e2e contar `.lis-tabla tbody tr:not(.dia)`.
+
+## Skins (0.92.0)
+
+Tres y solo tres (pedido de Hernán, D-251): `original` (0.89.0), `talonario` (0.90.0) y `vivo`. `Configuracion\Skins` (`LISTA`, `actual()`, `permitidos()`, `clasico()`, `dato()`), clave `apariencia.skin`; límite del master en la sección `skins` del config del cliente.
+Se carga **una** hoja completa (`assets/app.css` = En vivo, `assets/skins/original.css`, `assets/skins/talonario.css`) y después `assets/skins/comun.css`. Los clásicos usan `views/clasico/…` si existe (lo resuelve `Core\View`): `comprobantes/{form,_item,revisar,index}` y `home`. Reglas:
+- **Estilo de un componente nuevo → `skins/comun.css`**, solo con variables que tengan los tres (lo controla `tests/SkinsTest.php`). `app.css` es solo de En vivo: lo que se ponga ahí no lo ven los otros dos.
+- **Campo o botón nuevo en una pantalla que está en `views/clasico/` → también ahí** (misma prueba: los `name=` tienen que coincidir). El JS es uno solo: lo propio de En vivo va detrás de `conHoja` o de un `if` por si el elemento no está.
+- Probar una pantalla nueva en los tres (`<html data-skin>`). Muestras del selector: `skins/<clave>.webp` (640×400). e2e: `e2e/skins.js`.
 
 ## Mails a clientes (0.89.0)
 
