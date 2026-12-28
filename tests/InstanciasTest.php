@@ -111,6 +111,8 @@ final class InstanciasTest extends DbTestCase
         $this->assertTrue(password_verify($m[1], $usuarios[0]['password_hash']));
         $this->assertSame(['tmaster', 'master'], [$usuarios[1]['usuario'], $usuarios[1]['codigo']]);
 
+        $this->assertSame('vivo', $pdo->query("SELECT valor FROM configuracion WHERE clave = 'apariencia.skin'")->fetchColumn(), 'un cliente nuevo arranca con En vivo (D-251)');
+
         // config/config.php elige la configuración por la dirección del pedido.
         $_SERVER['HTTP_HOST'] = self::HOST;
         $c = require \App\App::root() . '/config/config.php';

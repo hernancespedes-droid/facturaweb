@@ -34,10 +34,6 @@ final class Apariencia
     public const ICONO = 64;
     public const NOMBRE_MAX = 60;
 
-    /** Fondos del tema (app.css) contra los que se controla el contraste del color de los enlaces. */
-    private const FONDO_OSCURO = '#21404a';
-    private const FONDO_CLARO = '#dfe6e8';
-
     /** @var array<string,int>|null clave de imagen => versión (marca de tiempo) */
     private static ?array $imagenes = null;
 
@@ -48,7 +44,7 @@ final class Apariencia
 
     // ---------- lo que se muestra ----------
 
-    /** Color principal elegido ('#rrggbb') o null (el naranja de FacturaWeb). */
+    /** Color principal elegido ('#rrggbb') o null (el de fábrica del skin en uso). */
     public static function color(): ?string
     {
         return self::normalizarColor((string) Configuracion::valor(self::COLOR));
@@ -77,11 +73,17 @@ final class Apariencia
         return Configuracion::valor(self::LOGO_PLACA) === '1';
     }
 
-    /** Menú de esta instalación: 'lateral' (por omisión, 0.91.0) o 'horizontal'. En el celular siempre es el botón ☰. */
+    /** Menú de esta instalación: el elegido o, sin elegir, el del skin («En vivo» al costado; los otros arriba). En el celular siempre es el botón ☰. */
     public static function menu(): string
     {
         $m = (string) Configuracion::valor(self::MENU);
-        return isset(self::MENUS[$m]) ? $m : 'lateral'; // D-250: el riel es parte del look; lo que ya se eligió se respeta
+        return isset(self::MENUS[$m]) ? $m : (string) Skins::dato('menu');
+    }
+
+    /** Si alguna vez se guardó el menú (entonces cambiar de skin no lo toca). */
+    public static function menuElegido(): bool
+    {
+        return isset(self::MENUS[(string) Configuracion::valor(self::MENU)]);
     }
 
     /** Si el cliente cambió algo (entonces se firma «FacturaWeb · O&S» en el ingreso). */
@@ -139,10 +141,15 @@ final class Apariencia
             return '';
         }
         $sobre = self::contraste($c, '#ffffff') >= self::contraste($c, '#111111') ? '#ffffff' : '#111111';
-        $oscuro = self::legible($c, self::FONDO_OSCURO, '#ffffff');
-        $claro = self::legible($c, self::FONDO_CLARO, '#000000');
-        return ":root{--brand:$c;--brand-2:$oscuro;--on-brand:$sobre}"
-            . ":root[data-tema=\"claro\"]{--brand:$c;--brand-2:$claro;--on-brand:$sobre}";
+        $oscuro = self::legible($c, (string) Skins::dato('oscuro'), '#ffffff');
+        $claro = self::legible($c, (string) Skins::dato('claro'), '#000000');
+        $suave = ['', ''];
+        if (Skins::actual() === 'original') { // los otros mezclan --brand-soft con el fondo en su hoja
+            [$r, $g, $b] = self::rgb($c);
+            $suave = [";--brand-soft:rgba($r,$g,$b,.14)", ";--brand-soft:rgba($r,$g,$b,.12)"];
+        }
+        return ":root{--brand:$c;--brand-2:$oscuro;--on-brand:$sobre$suave[0]}"
+            . ":root[data-tema=\"claro\"]{--brand:$c;--brand-2:$claro;--on-brand:$sobre$suave[1]}";
     }
 
     // ---------- guardar ----------
@@ -169,7 +176,13 @@ final class Apariencia
                 $color = $n;
             }
         }
-        $menu = (string) ($post['menu'] ?? self::menu());
+        $skin = (string) ($post['skin'] ?? Skins::actual());
+        if (!in_array($skin, Skins::permitidos(), true)) {
+            $err['skin'] = 'Elegí uno de los skins de la lista.';
+            $skin = Skins::actual();
+        }
+        // sin menú en el formulario queda el elegido; sin elegir, manda el del skin
+        $menu = (string) ($post['menu'] ?? (self::menuElegido() ? self::menu() : Skins::dato('menu', $skin)));
         if (!isset(self::MENUS[$menu])) {
             $err['menu'] = 'Elegí menú horizontal o lateral.';
         }
@@ -178,11 +191,15 @@ final class Apariencia
         }
         $valores = [
             self::NOMBRE => [$nombre, 'texto', 'Apariencia: nombre que se ve en la barra y en la pestaña (vacío = FacturaWeb)'],
-            self::COLOR => [$color, 'texto', 'Apariencia: color principal en #rrggbb (vacío = el naranja de FacturaWeb)'],
+            self::COLOR => [$color, 'texto', 'Apariencia: color principal en #rrggbb (vacío = el de fábrica del skin)'],
             self::LOGO_EN_PANTALLA => [empty($post['logo_en_pantalla']) ? '0' : '1', 'si_no', 'Apariencia: mostrar el logo en la barra y en el ingreso'],
             self::LOGO_PLACA => [empty($post['logo_placa']) ? '0' : '1', 'si_no', 'Apariencia: poner el logo sobre una placa blanca'],
             self::MENU => [$menu, 'texto', 'Apariencia: menú horizontal (arriba) o lateral (a la izquierda)'],
+            Skins::CLAVE => [$skin, 'texto', 'Apariencia: skin (original, talonario o vivo)'],
         ];
+        if (!self::menuElegido() && $menu === Skins::dato('menu', $skin)) {
+            unset($valores[self::MENU]); // nunca lo eligió y es el del skin: que siga al skin si después lo cambia
+        }
         $st = Db::pdo()->prepare(
             'INSERT INTO configuracion (clave, valor, tipo, descripcion, actualizado_por) VALUES (?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE actualizado_por = IF(valor = VALUES(valor), actualizado_por, VALUES(actualizado_por)), valor = VALUES(valor)'

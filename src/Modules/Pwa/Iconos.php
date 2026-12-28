@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Modules\Pwa;
 
 use App\Modules\Configuracion\Apariencia;
+use App\Modules\Configuracion\Skins;
 
 /**
  * Íconos de la aplicación instalada (PWA): el logo del cliente sobre fondo blanco o, sin logo,
@@ -20,18 +21,16 @@ final class Iconos
         'apple' => [180, true],
     ];
 
-    /** Color de fondo sin marca propia (la tinta de FacturaWeb). */
-    public const COLOR_BASE = '#0c2a33';
-
     /** Cambia cuando cambia el logo o el color: va en la URL para que el navegador no use uno viejo. */
     public static function version(): string
     {
-        return substr(md5((Apariencia::urlIcono() ?? '') . '|' . (Apariencia::color() ?? self::COLOR_BASE)), 0, 10);
+        return substr(md5((Apariencia::urlIcono() ?? '') . '|' . self::colorFondo()), 0, 10);
     }
 
+    /** El de la marca o, sin color propio, el del skin en uso. */
     public static function colorFondo(): string
     {
-        return Apariencia::color() ?? self::COLOR_BASE;
+        return Apariencia::color() ?? (string) Skins::dato('icono');
     }
 
     /** PNG del tamaño pedido, o null si el tamaño no existe o no hay GD. */

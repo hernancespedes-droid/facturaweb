@@ -217,7 +217,7 @@ final class Menu
 
     public static function iconoGrupo(string $grupo): string
     {
-        return self::svg($grupo === 'Inicio' ? 'inicio' : self::ICONO_GRUPO[$grupo] ?? 'lista', self::MANCHA[$grupo] ?? '');
+        return self::svg($grupo === 'Inicio' ? 'inicio' : self::ICONO_GRUPO[$grupo] ?? 'lista', \App\Modules\Configuracion\Skins::clasico() ? '' : self::MANCHA[$grupo] ?? '');
     }
 
     private static function svg(string $nombre, string $mancha = ''): string

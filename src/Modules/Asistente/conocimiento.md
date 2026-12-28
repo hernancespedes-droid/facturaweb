@@ -13,6 +13,8 @@ Cada parte del sistema es un **módulo**: O&S prende o apaga los módulos de cad
 - **Menú**: agrupado en Maestros, Facturación, Cuenta corriente, Créditos, Caja, Listados, Compras, Tablas, Stock, Sistema y Ayuda. Cada usuario ve solo lo que su rol le permite.
   Puede estar al costado (una columna angosta con ícono y nombre, que se abre entera con «Expandir menú») u horizontal (arriba, con desplegables): se elige en Sistema → Configuración → Apariencia y vale para todos. En el celular se abre con ☰ y abajo queda una barra con Inicio, Vender, Caja, Clientes y Stock.
   En el celular el menú se abre con el botón ☰.
+- **Skin (el aspecto del sistema)**: hay tres: «Original» (azul, tarjetas), «Talonario» (verde, como un formulario preimpreso) y «En vivo» (la factura se ve en una hoja al costado mientras se carga). Se elige en Sistema → Configuración → Apariencia, vale para todos los usuarios y se puede cambiar cuando se quiera: no toca datos ni lo que se imprime. Si la opción no aparece, O&S dejó uno fijo: pedirlo por un ticket.
+  La hoja al costado, la frase de arriba de la factura, «¿Cómo paga?» en la misma pantalla, los totales por día del listado y la barra de abajo del celular son solo de «En vivo»; en los otros dos la factura se carga en un formulario, la forma de pago se elige al revisar y se emite igual.
 - **Fondo oscuro o claro**: botón «Oscuro / Claro» (una luna o un sol) arriba a la derecha. Cada usuario lo elige en su navegador.
 - **Inicio (tablero)**: «Cómo viene el negocio»: venta del período contra el anterior, ventas de hoy, ticket promedio, margen (si el rol ve costos), cobrado, deuda de clientes y lo vencido,
   turno de caja, gráficos de venta, lo más vendido, mejores clientes, «Cómo te pagaron» y «Para atender» (avisos con su botón). Filtros Hoy, Este mes, Mes pasado, 12 meses.
@@ -181,7 +183,7 @@ Cada parte del sistema es un **módulo**: O&S prende o apaga los módulos de cad
 ## Sistema [módulo: base]
 
 - **Usuarios**: alta, rol, activar/desactivar, contraseña temporal. **Roles**: se arman tildando las opciones del menú y los permisos (vienen Administrador, Operador y Master de O&S).
-- **Configuración**: opciones generales (control de stock, presupuestos sin IVA, etc.), **Apariencia** (nombre, color, logo, menú lateral u horizontal) y **Logo de los comprobantes**.
+- **Configuración**: opciones generales (control de stock, presupuestos sin IVA, etc.), **Apariencia** (skin, nombre, color, logo, menú lateral u horizontal) y **Logo de los comprobantes**.
 - **Importar datos** (Excel, CSV, TXT): clientes, artículos y precios, stock, comprobantes históricos. Pasos: subir → elegir columnas → Probar (no graba) → Importar. Planilla modelo para bajar.
 - **ARCA**: estado y «Probar conexión» de la factura electrónica.
 - **IA**: saldo de lecturas de IA de la empresa y los últimos usos. [módulo: ia]

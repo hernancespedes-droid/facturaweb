@@ -20,6 +20,7 @@
   var siguiente = cuerpo.querySelectorAll('[data-renglon]').length;
   var carga = form.querySelector('[data-carga]'); // renglón de carga (D-212): se completa y Enter lo suma a la grilla
   function cg(sel) { return carga.querySelector(sel); }
+  var conHoja = !!form.querySelector('[data-h-items]'); // el skin «En vivo» muestra el comprobante al costado; Original y Talonario no (D-251)
 
   // ---- números (formato argentino: 1.234,56)
   function num(txt) {
@@ -124,8 +125,7 @@
     // grilla: numeración, cantidad de ítems y aviso de vacía
     var filasG = cuerpo.querySelectorAll('[data-renglon]'), uds = 0;
     filasG.forEach(function (tr, k) { tr.querySelector('[data-it-n]').textContent = String(k + 1); var c = num(tr.querySelector('[data-cantidad]').value); if (!isNaN(c)) uds += c; });
-    form.querySelector('[data-f-total]').textContent = filasG.length ? fmt(total) : '';
-    hoja(filasG);
+    if (conHoja) { form.querySelector('[data-f-total]').textContent = filasG.length ? fmt(total) : ''; hoja(filasG); }
     form.querySelector('[data-items-vacio]').hidden = filasG.length > 0;
     form.querySelector('[data-items-caja]').classList.toggle('vacia', filasG.length === 0);
     form.querySelector('[data-items-cuenta]').textContent = filasG.length ? filasG.length + (filasG.length === 1 ? ' ítem' : ' ítems') + ' · ' + uds.toLocaleString('es-AR', { maximumFractionDigits: 3 }) + ' u.' : 'Sin ítems';
@@ -154,13 +154,14 @@
   // la frase del título: cada dato subrayado lleva a su campo
   function frase(sel, txt, falta) { var b = form.querySelector(sel); if (b) { b.textContent = txt; b.classList.toggle('falta', !!falta); } }
   function clienteALaVista(nombre) {
+    if (!conHoja) return;
     frase('[data-f-cliente]', nombre || 'elegí el cliente', !nombre);
     form.querySelector('[data-h-cliente]').textContent = nombre || '';
     form.querySelector('[data-h-cliente-datos]').textContent = info.textContent.replace(/^Código \d+ · /, '').replace(/ · (crédito|ATENCIÓN).*$/, '').trim();
   }
   function fechaALaVista() {
     var f = form.querySelector('[data-fecha-cbte]');
-    if (!f || !f.value) return;
+    if (!conHoja || !f || !f.value) return;
     var dma = f.value.split('-').reverse().join('/');
     frase('[data-f-fecha]', f.value === f.getAttribute('data-hoy') ? 'hoy' : dma);
     form.querySelector('[data-h-fecha]').textContent = dma;
@@ -357,7 +358,7 @@
       ['articulo', 'descripcion', 'texto', 'cantidad', 'precio'].forEach(function (k) { cg('[data-' + k + ']').value = tr.querySelector('[data-' + k + ']').value; });
       var sel = cg('[data-alicuota]'), v = tr.querySelector('[data-alicuota]').value;
       for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === v) sel.selectedIndex = i;
-      if (cg('[data-texto]').value) cg('[data-carga-mas]').open = true;
+      if (cg('[data-texto]').value && cg('[data-carga-mas]')) cg('[data-carga-mas]').open = true;
       tr.remove(); recalcular();
       carga.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       var c = cg('[data-cantidad]'); c.focus(); c.select();
