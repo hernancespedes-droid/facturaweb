@@ -16,7 +16,7 @@ $logoUrl = Apariencia::urlLogo();
 $iconoUrl = Apariencia::urlIcono();
 $estiloMarca = Apariencia::estilo();
 $colorMarca = Apariencia::color();
-// Tema que eligió este usuario en este navegador (botón Dark/Light): cookie "tema", claro si no eligió.
+// Tema que eligió este usuario en este navegador (botón Oscuro/Claro): cookie "tema", claro si no eligió.
 $tema = ($_COOKIE['tema'] ?? '') === 'oscuro' ? 'oscuro' : 'claro';
 // Menú lateral contraído a una franja de íconos (botón «Contraer menú»): cookie "menu_contraido" de este navegador (D-139).
 $menuLateral = $usuarioActual !== null && Apariencia::menu() === 'lateral';
@@ -108,11 +108,11 @@ if ($alDia && Menu::visible('mp_ingresos')) {
             <?php if ($mpAvisos !== null): ?>
                 <a class="mp-campana" href="<?= e(url('/mercadopago/ingresos')) ?>" title="Ingresos de Mercado Pago sin ver" aria-label="Ingresos de Mercado Pago: <?= (int) $mpAvisos['sin_ver'] ?> sin ver"
                     data-mp-campana data-url="<?= e(url('/mercadopago/ingresos/novedades')) ?>" data-ultimo="<?= (int) $mpAvisos['ultimo_id'] ?>"<?= !empty($mpAvisos['anunciar']) ? ' data-anunciar' : '' ?>>
-                    <span aria-hidden="true">🔔</span><b class="mp-campana-n" data-mp-n<?= $mpAvisos['sin_ver'] > 0 ? '' : ' hidden' ?>><?= $mpAvisos['sin_ver'] > 99 ? '99+' : (int) $mpAvisos['sin_ver'] ?></b>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true" focusable="false"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 20.5h4"/></svg><b class="mp-campana-n" data-mp-n<?= $mpAvisos['sin_ver'] > 0 ? '' : ' hidden' ?>><?= $mpAvisos['sin_ver'] > 99 ? '99+' : (int) $mpAvisos['sin_ver'] ?></b>
                 </a>
             <?php endif; ?>
             <button type="button" class="btn btn-ghost tema-btn" data-tema-cambiar aria-label="<?= $tema === 'claro' ? 'Pasar a fondo oscuro' : 'Pasar a fondo blanco' ?>"
-                title="Fondo oscuro o blanco"><span aria-hidden="true" data-tema-icono><?= $tema === 'claro' ? '☾' : '☀' ?></span><span class="tema-txt" data-tema-texto><?= $tema === 'claro' ? 'Dark' : 'Light' ?></span></button>
+                title="Fondo oscuro o blanco"><span aria-hidden="true" data-tema-icono><?= $tema === 'claro' ? '☾' : '☀' ?></span><span class="tema-txt" data-tema-texto><?= $tema === 'claro' ? 'Oscuro' : 'Claro' ?></span></button>
         </div>
     </header>
     <main class="wrap">

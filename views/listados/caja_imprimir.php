@@ -28,7 +28,7 @@ $volver = url('/listados/caja-diaria') . '?' . http_build_query(['desde' => $f['
         * { box-sizing: border-box; }
         body { margin: 0; font: 12.5px/1.4 Arial, Helvetica, sans-serif; color: #000; background: #e9ecf1; }
         .acciones { max-width: 190mm; margin: 12px auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; padding: 0 8px; }
-        .acciones button, .acciones a.b { padding: 8px 16px; border: 0; border-radius: 6px; background: #2f6bff; color: #fff; font-weight: 700; text-decoration: none; cursor: pointer; font-size: 14px; }
+        .acciones button, .acciones a.b { padding: 8px 16px; border: 0; border-radius: 0; background: #00664a; color: #fff; font-weight: 700; text-decoration: none; cursor: pointer; font-size: 14px; }
         .acciones a.b.gris { background: #5b6472; }
         .hoja { max-width: 190mm; margin: 0 auto 20px; background: #fff; padding: 8mm; }
         header.cab { display: flex; justify-content: space-between; gap: 12px; border-bottom: 2px solid #000; padding-bottom: 3mm; margin-bottom: 4mm; flex-wrap: wrap; }

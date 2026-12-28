@@ -18,7 +18,7 @@ $asisSoporte = \App\Core\Menu::visible('soporte');
     </button>
     <section class="asis-panel" id="asis-panel" role="dialog" aria-modal="false" aria-labelledby="asis-titulo" hidden>
         <header class="asis-cab">
-            <div><p class="asis-sello">✨ Con IA</p><h2 id="asis-titulo">Asistente de FacturaWeb</h2></div>
+            <div><p class="asis-sello">Con IA</p><h2 id="asis-titulo">Asistente de FacturaWeb</h2></div>
             <?php if ($asisEstado === 'activo'): ?><button type="button" class="btn btn-ghost btn-sm" data-asis-nueva title="Empezar una conversación nueva">Nueva</button><?php endif; ?>
             <button type="button" class="asis-cerrar" data-asis-cerrar aria-label="Cerrar el asistente">✕</button>
         </header>

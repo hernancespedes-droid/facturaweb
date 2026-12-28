@@ -36,7 +36,7 @@ $apErr = $erroresApariencia ?? [];
 $apNombre = (string) ($ap['nombre'] ?? Apariencia::nombre());
 $apColor = Apariencia::color();
 $apColorPropio = $ap !== null ? !empty($ap['color_propio']) : $apColor !== null;
-$apColorValor = $ap !== null ? (string) ($ap['color'] ?? '') : (string) ($apColor ?? '#2f6bff');
+$apColorValor = $ap !== null ? (string) ($ap['color'] ?? '') : (string) ($apColor ?? '#00664a');
 $apLogo = $ap !== null ? !empty($ap['logo_en_pantalla']) : Apariencia::logoEnPantalla();
 $apPlaca = $ap !== null ? !empty($ap['logo_placa']) : Apariencia::logoPlaca();
 $apMenu = $ap !== null ? (string) ($ap['menu'] ?? '') : Apariencia::menu();
@@ -59,11 +59,11 @@ $apUrl = Apariencia::urlLogo();
         <div class="field">
             <label class="check"><input type="checkbox" name="color_propio" value="1" <?= $apColorPropio ? 'checked' : '' ?> data-ap-color-propio> Usar un color propio</label>
             <div class="ap-color">
-                <input type="color" id="ap-color" name="color" value="<?= e(Apariencia::normalizarColor($apColorValor) ?? '#2f6bff') ?>" aria-label="Color principal" data-ap-color>
+                <input type="color" id="ap-color" name="color" value="<?= e(Apariencia::normalizarColor($apColorValor) ?? '#00664a') ?>" aria-label="Color principal" data-ap-color>
                 <span class="btn btn-sm ap-muestra" data-ap-muestra>Botón de muestra</span>
             </div>
             <?php if (isset($apErr['color'])): ?><p class="field-error"><?= e($apErr['color']) ?></p><?php endif; ?>
-            <p class="small muted">Botones, enlaces, menú y resaltados. El texto de los botones pasa solo a blanco o negro y los enlaces se aclaran u oscurecen para que se lean con fondo oscuro y con fondo blanco. Sin tildar: el azul de FacturaWeb.</p>
+            <p class="small muted">Botones, enlaces, menú y resaltados. El texto de los botones pasa solo a blanco o negro y los enlaces se aclaran u oscurecen para que se lean con fondo oscuro y con fondo blanco. Sin tildar: el verde de FacturaWeb.</p>
         </div>
         <div class="field">
             <input type="hidden" name="logo_en_pantalla" value="0">

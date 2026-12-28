@@ -47,7 +47,7 @@ $estados = ['' => 'Todas', 'V' => 'Vigentes', 'A' => 'Anuladas', 'impagas' => 'A
             <tr<?= $anulada ? ' class="muted"' : '' ?>>
                 <td data-label="Fecha" class="nw"><?= e(fecha($x['fecha'])) ?></td>
                 <td data-label="Comprobante"><a href="<?= e(url('/compras/ver/' . (int) $x['id'])) ?>"><?= e(S::titulo($x)) ?></a>
-                    <?= $anulada ? ' <span class="pill pill-mal">anulada</span>' : '' ?><?= (int) $x['a_revisar'] === 1 && !$anulada ? ' <span class="pill pill-warn">revisar</span>' : '' ?><?= (int) $x['adjuntos'] > 0 ? ' <span title="Tiene adjuntos">📎</span>' : '' ?></td>
+                    <?= $anulada ? ' <span class="pill pill-mal">anulada</span>' : '' ?><?= (int) $x['a_revisar'] === 1 && !$anulada ? ' <span class="pill pill-warn">revisar</span>' : '' ?><?= (int) $x['adjuntos'] > 0 ? ' <span class="pill" title="Tiene adjuntos">adjunto</span>' : '' ?></td>
                 <td data-label="Proveedor"><?= e($x['razon_social']) ?></td>
                 <td data-label="Centros" class="small"><?= e((string) $x['centros']) ?></td>
                 <td data-label="Total" class="num"><?= e($m($x['total'] * $sg)) ?></td>

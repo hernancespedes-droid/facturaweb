@@ -3,7 +3,7 @@
     * { box-sizing: border-box; }
     body { margin: 0; font: 12px/1.45 Arial, Helvetica, sans-serif; color: #000; background: #e9ecf1; }
     .acciones { max-width: 186mm; margin: 12px auto; display: flex; gap: 10px; flex-wrap: wrap; padding: 0 8px; }
-    .acciones button, .acciones a { padding: 8px 16px; border: 0; border-radius: 6px; background: #2f6bff; color: #fff; font-weight: 700; text-decoration: none; cursor: pointer; font-size: 14px; }
+    .acciones button, .acciones a { padding: 8px 16px; border: 0; border-radius: 0; background: #00664a; color: #fff; font-weight: 700; text-decoration: none; cursor: pointer; font-size: 14px; }
     .acciones a { background: #5b6472; }
     .hoja { max-width: 186mm; margin: 0 auto 20px; background: #fff; padding: 8mm; }
     header.cab { display: flex; justify-content: space-between; gap: 12px; border-bottom: 2px solid #000; padding-bottom: 3mm; margin-bottom: 4mm; flex-wrap: wrap; }

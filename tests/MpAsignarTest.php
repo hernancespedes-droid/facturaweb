@@ -467,7 +467,7 @@ final class MpAsignarTest extends ComprobantesTestCase
         $this->assertSame(2, substr_count($body, 'data-mp-confirmar-ia'));
         $this->assertStringContainsString('Es el único que debe.', $body);
         $this->assertStringNotContainsString('data-mp-ia-todas', $body, 'ya no quedan bajas sin revisar');
-        $this->assertStringContainsString('✨ IA', $this->get('/mercadopago/asignar/' . $b2)->body);
+        $this->assertStringContainsString('mp-ia-sello">IA', $this->get('/mercadopago/asignar/' . $b2)->body);
 
         // la de a una vuelve a preguntar (otra lectura) y el confirmar de la bandeja manda lo de la IA
         $this->post('/mercadopago/asignar/' . $b1 . '/ia');

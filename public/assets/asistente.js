@@ -227,12 +227,12 @@
       if (raiz.classList.contains('abierto')) { raiz.style.bottom = ''; return; }
       var margen = window.innerWidth <= 640 ? 12 : 18;
       var b = abrir.getBoundingClientRect();
-      var izq = window.innerWidth - margen - (b.width || 52);
+      if (window.innerWidth > 820) { margen = 0; } // lengüeta pegada al borde (0.90.0)
       var alto = b.height || 52;
       var abajoPx = margen;
       document.querySelectorAll(AL_PIE).forEach(function (el) {
         var r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0 || r.right < izq || r.top >= window.innerHeight) { return; }
+        if (r.width === 0 || r.height === 0 || r.right < b.left || r.left > b.right || r.top >= window.innerHeight) { return; }
         if (r.bottom > window.innerHeight - margen - alto) {
           abajoPx = Math.max(abajoPx, window.innerHeight - r.top + 10);
         }

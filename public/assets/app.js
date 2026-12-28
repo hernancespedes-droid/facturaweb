@@ -440,14 +440,14 @@ document.addEventListener('DOMContentLoaded', function () {
     window.ampliarFoto(a.getAttribute('data-ampliar-src') || a.href, a.getAttribute('data-titulo') || (img ? img.alt : ''));
   }, true);
 
-  // Botón Dark/Light: fondo oscuro (el de siempre) o blanco. Se guarda en una cookie de este navegador (un año).
+  // Botón Oscuro/Claro: fondo oscuro (el de siempre) o blanco. Se guarda en una cookie de este navegador (un año).
   document.querySelectorAll('[data-tema-cambiar]').forEach(function (b) {
     b.addEventListener('click', function () {
       var claro = document.documentElement.getAttribute('data-tema') !== 'claro';
       document.documentElement.setAttribute('data-tema', claro ? 'claro' : 'oscuro');
       document.cookie = 'tema=' + (claro ? 'claro' : 'oscuro') + '; path=/; max-age=31536000; SameSite=Lax';
       b.querySelector('[data-tema-icono]').textContent = claro ? '☾' : '☀';
-      b.querySelector('[data-tema-texto]').textContent = claro ? 'Dark' : 'Light';
+      b.querySelector('[data-tema-texto]').textContent = claro ? 'Oscuro' : 'Claro';
       b.setAttribute('aria-label', claro ? 'Pasar a fondo oscuro' : 'Pasar a fondo blanco');
     });
   });
@@ -1043,7 +1043,7 @@ document.addEventListener('DOMContentLoaded', function () {
       f.estanterias.filter(function (x) { return x.lado === lado; }).forEach(function (x) {
         var cant = x.niveles.reduce(function (s, n) { return s + n.piezas + n.vehiculos; }, 0);
         var b = el('button', 'sel-est' + (cant ? ' con' : '')); b.type = 'button';
-        b.appendChild(el('b', null, (f.tipo === 'autos' ? '🚗 ' : 'E') + x.rack)); b.appendChild(el('small', null, x.niveles.length + ' niv. · ' + cant));
+        b.appendChild(el('b', null, (f.tipo === 'autos' ? 'Autos ' : 'E') + x.rack)); b.appendChild(el('small', null, x.niveles.length + ' niv. · ' + cant));
         b.setAttribute('aria-pressed', String(st.est === lado + '-' + x.rack));
         b.setAttribute('aria-label', 'Estantería ' + x.rack + ', se saca desde el pasillo ' + x.pasillo);
         b.addEventListener('click', function () { st.est = lado + '-' + x.rack; st.ub = null; pintar(); });
@@ -1142,7 +1142,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var cab = q('[data-sel-actual]');
     var i = actual ? info(actual) : null;
     cab.hidden = !i;
-    cab.textContent = i ? (b.getAttribute('data-en-vehiculo') === '1' ? '🚗 Está en el auto armado, en: ' : '📍 Está en: ') + i.texto : '';
+    cab.textContent = i ? (b.getAttribute('data-en-vehiculo') === '1' ? 'Está en el auto armado, en: ' : 'Está en: ') + i.texto : '';
     st.g = mapa.galpones.length ? mapa.galpones[0].id : null; st.fila = st.est = st.ub = null;
     if (i) elegir(actual); else pintar();
     pintarRecientes();

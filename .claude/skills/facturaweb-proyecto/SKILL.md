@@ -397,3 +397,7 @@ nota `docs/entregas/0.88.0-nombres-menu.md`.
 Pedido de Hernán: mandar mails con una imagen en el cuerpo (JPG o WEBP) y adjuntos, a todos los clientes o a los facturados en un período. Maestros → Mails a clientes (módulo aparte `mails_clientes`, apagado por omisión,
 permiso `clientes.mails`): vista previa, prueba, destildar clientes, envío en cola con tope por hora que sigue desde cualquier pantalla, pausa/reintento, baja al pie e historial. D-243…D-248 a confirmar, migración 0063,
 nota `docs/entregas/0.89.0-mails-clientes.md`.
+
+## Look «Talonario» (0.90.0, 28/12/2026)
+Hernán pidió cambiar el look porque «todos ya saben cómo se ve un soft generado por IA» y eligió «Talonario» entre tres propuestas: verde de talonario, casilleros, planillas, amarillo de resaltador, sin redondeos, degradés ni emojis.
+Se mantienen el menú horizontal y el lateral (lo pidió él) y el claro/oscuro; el color de cada cliente sigue mandando. Lo impreso no cambia. D-249, sin migración, nota `docs/entregas/0.90.0-look-talonario.md`.

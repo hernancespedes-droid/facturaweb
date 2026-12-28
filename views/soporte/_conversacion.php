@@ -9,7 +9,7 @@
             <?php if ((int) $m['interno'] === 1): ?><span class="tag">Nota interna (el cliente no la ve)</span><?php endif; ?></div>
         <div class="soporte-msg-texto"><?= nl2br(e($m['texto'])) ?></div>
         <?php foreach ($m['adjuntos'] as $a): ?>
-            <p class="small"><a href="<?= e(url($urlAdjunto . (int) $a['id'])) ?>" target="_blank" rel="noopener">📎 <?= e($a['nombre']) ?></a>
+            <p class="small"><a href="<?= e(url($urlAdjunto . (int) $a['id'])) ?>" target="_blank" rel="noopener"><?= e($a['nombre']) ?></a>
                 <span class="muted">(<?= e(number_format($a['tamano'] / 1024, 0, ',', '.')) ?> KB)</span></p>
             <?php if (str_starts_with((string) $a['tipo'], 'image/')): ?>
                 <a href="<?= e(url($urlAdjunto . (int) $a['id'])) ?>" target="_blank" rel="noopener"><img class="soporte-captura" src="<?= e(url($urlAdjunto . (int) $a['id'])) ?>" alt="<?= e($a['nombre']) ?>" loading="lazy"></a>
