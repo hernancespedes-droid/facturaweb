@@ -20,13 +20,13 @@ final class Iconos
         'apple' => [180, true],
     ];
 
-    /** Color de fondo sin marca propia (el verde de FacturaWeb). */
-    public const COLOR_BASE = '#00664a';
+    /** Color de fondo sin marca propia (la tinta de FacturaWeb). */
+    public const COLOR_BASE = '#0c2a33';
 
     /** Cambia cuando cambia el logo o el color: va en la URL para que el navegador no use uno viejo. */
     public static function version(): string
     {
-        return substr(md5((Apariencia::urlIcono() ?? '') . '|' . (Apariencia::color() ?? '')), 0, 10);
+        return substr(md5((Apariencia::urlIcono() ?? '') . '|' . (Apariencia::color() ?? self::COLOR_BASE)), 0, 10);
     }
 
     public static function colorFondo(): string

@@ -1399,15 +1399,12 @@ final class ComprobantesService
         return Calculadora::r2((float) $h['neto'] - $this->acreditado((int) $h['fe_clave']));
     }
 
-    /**
-     * @param array<string,mixed> $f desde, hasta (dd/mm/aaaa o aaaa-mm-dd), tipo, cliente (texto), numero, estado
-     * @return array{filas:array<int,array<string,mixed>>,total:int,suma:float}
-     */
     /** Columnas ordenables del listado de comprobantes (clave => SQL fijo). */
     public const ORDEN_LISTA = ['fecha' => 's.fecha', 'numero' => 's.tipo, s.letra, s.prefijo, s.comprobante', 'cliente' => 'razon_social',
         'pago' => 's.forma_pago', 'total' => 's.neto', 'estado' => 's.estado, s.es_prueba'];
 
-    public function listar(array $f, int $pagina, int $porPagina): array
+    /** Los filtros de la lista en SQL. @param array<string,mixed> $f @return array{0:string,1:array<int,mixed>} FROM … WHERE … y sus valores */
+    private static function filtroLista(array $f): array
     {
         $w = [];
         $p = [];
@@ -1445,8 +1442,34 @@ final class ComprobantesService
         } elseif (($f['estado'] ?? '') !== 'todos') {
             $w[] = "s.estado = ''";
         }
-        $where = $w === [] ? '' : ' WHERE ' . implode(' AND ', $w);
-        $base = 'FROM subdiario s LEFT JOIN clientes c ON c.codigo = s.cliente' . $where;
+        return ['FROM subdiario s LEFT JOIN clientes c ON c.codigo = s.cliente' . ($w === [] ? '' : ' WHERE ' . implode(' AND ', $w)), $p];
+    }
+
+    /**
+     * Cuántos comprobantes hubo y cuánto suman cada día entre dos fechas, con los mismos filtros de la lista (las notas de crédito restan):
+     * el título de cada día no depende de en qué página corta (0.91.0, D-250).
+     * @param array<string,string> $f @return array<string,array{cantidad:int,total:float}>
+     */
+    public function porDia(array $f, string $desde, string $hasta): array
+    {
+        [$base, $p] = self::filtroLista($f);
+        $st = $this->pdo->prepare("SELECT s.fecha, COUNT(*), COALESCE(SUM(IF(s.tipo IN ('NC', 'NX'), -s.neto, s.neto)), 0) {$base}" . (str_contains($base, ' WHERE ') ? ' AND ' : ' WHERE ')
+            . 's.fecha BETWEEN ? AND ? GROUP BY s.fecha');
+        $st->execute([...$p, $desde, $hasta]);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_NUM) as [$dia, $n, $suma]) {
+            $out[(string) $dia] = ['cantidad' => (int) $n, 'total' => Calculadora::r2((float) $suma)];
+        }
+        return $out;
+    }
+
+    /**
+     * @param array<string,mixed> $f desde, hasta (dd/mm/aaaa o aaaa-mm-dd), tipo, cliente (texto), numero, estado
+     * @return array{filas:array<int,array<string,mixed>>,total:int,suma:float}
+     */
+    public function listar(array $f, int $pagina, int $porPagina): array
+    {
+        [$base, $p] = self::filtroLista($f);
         $st = $this->pdo->prepare("SELECT COUNT(*), COALESCE(SUM(IF(s.tipo IN ('NC', 'NX'), -s.neto, s.neto)), 0) {$base}");
         $st->execute($p);
         [$total, $suma] = $st->fetch(PDO::FETCH_NUM);

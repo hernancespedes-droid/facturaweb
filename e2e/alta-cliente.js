@@ -78,6 +78,7 @@ async function login(page, usuario) {
     ok((await page.inputValue('#cliente-q')) === 'EMPRESA SIMULADA 4567 SA E2E', 'ventana: «Usar este cliente» lo elige sin duplicarlo');
 
     // ---- CUIT mal escrito y CUIT que ARCA no tiene
+    await page.click('[data-f-cliente]');   // con el cliente puesto, el buscador vuelve al tocar su nombre en el título
     await page.click('[data-nuevo-cliente]');
     await d.locator('[name=cuit]').fill('30712345670');
     ok((await d.textContent('[data-ac-err=cuit]')).includes('no es válido'), 'ventana: avisa al instante un CUIT con el verificador mal');

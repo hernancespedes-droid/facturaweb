@@ -76,7 +76,7 @@ final class Suscripcion
     {
         return '<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<title>Servicio suspendido</title><style>body{font:16px/1.5 Arial,sans-serif;background:#f3f5f9;color:#18202b;margin:0}'
-            . '.c{max-width:480px;margin:12vh auto;padding:24px;background:#fff;border-top:3px solid #00664a;border-radius:0</style></head>'
+            . '.c{max-width:480px;margin:12vh auto;padding:24px;background:#fff;border-radius:18px</style></head>'
             . '<body><div class="c"><h1>Servicio suspendido</h1><p>' . htmlspecialchars((string) self::mensaje(), ENT_QUOTES) . '</p>'
             . '<form method="post" action="' . htmlspecialchars(url('/salir'), ENT_QUOTES) . '">' . csrf_field() . '<button type="submit">Salir</button></form></div></body></html>';
     }

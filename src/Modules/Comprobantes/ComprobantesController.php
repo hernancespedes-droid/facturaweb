@@ -38,11 +38,45 @@ final class ComprobantesController
         }
         $pagina = max(1, (int) ($req->query['pagina'] ?? 1));
         $por = Configuracion::porPagina();
-        $r = (new ComprobantesService())->listar($f, $pagina, $por);
+        $svc = new ComprobantesService();
+        $r = $svc->listar($f, $pagina, $por);
         return Response::html(View::render('comprobantes/index', [
             'title' => 'Comprobantes', 'nav' => 'comprobantes', 'f' => $f, 'filas' => $r['filas'], 'total' => $r['total'], 'suma' => $r['suma'],
             'pagina' => $pagina, 'porPagina' => $por,
+            'dias' => self::diasDeLaLista($svc, $f, $r['filas']), 'hoja' => $r['filas'] === [] ? null : self::datosHoja($svc, (int) $r['filas'][0]['fe_clave']),
         ]));
+    }
+
+    /** Títulos de cada día, solo si la lista va por fecha (con otro orden los días quedarían salteados). @return array<string,array{texto:string,cantidad:int,total:string}> */
+    private static function diasDeLaLista(ComprobantesService $svc, array $f, array $filas): array
+    {
+        if ($filas === [] || !in_array($f['orden'] ?? '', ['', 'fecha', '-fecha'], true)) {
+            return [];
+        }
+        $fechas = array_column($filas, 'fecha');
+        $nombres = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+        $out = [];
+        foreach ($svc->porDia($f, min($fechas), max($fechas)) as $dia => $d) {
+            $ts = strtotime($dia);
+            $texto = $dia === date('Y-m-d') ? 'Hoy' : ($dia === date('Y-m-d', strtotime('-1 day')) ? 'Ayer' : ucfirst($nombres[(int) date('w', $ts)]) . ' ' . date('j', $ts));
+            $out[$dia] = ['texto' => $texto, 'fecha' => fecha($dia), 'cantidad' => $d['cantidad'], 'total' => plata($d['total'])];
+        }
+        return $out;
+    }
+
+    /** Lo que necesita views/comprobantes/_hoja.php. @return array<string,mixed>|null */
+    private static function datosHoja(ComprobantesService $svc, int $id): ?array
+    {
+        $h = $svc->obtener($id);
+        return $h === null ? null : ['h' => $h, 'd' => ComprobanteImpreso::datos($h, $svc->emisor()), 'puedeEmitir' => Auth::puede('comprobantes.emitir'),
+            'porAcreditar' => Tipos::credito($h['tipo']) ? 0.0 : $svc->porAcreditar($h)];
+    }
+
+    /** El comprobante en su hoja, para verlo al costado de la lista sin salir de ella (0.91.0, D-250). */
+    public static function hoja(Request $req, array $params): Response
+    {
+        $d = self::datosHoja(new ComprobantesService(), (int) $params['id']);
+        return $d === null ? new Response(404) : Response::html(View::render('comprobantes/_hoja', $d, null));
     }
 
     public static function ver(Request $req, array $params): Response

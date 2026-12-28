@@ -39,6 +39,8 @@
     form.setAttribute('data-letra', letra);
     var t = form.parentNode.querySelector('[data-letra-titulo]') || document.querySelector('[data-letra-titulo]');
     if (t) t.textContent = letra;
+    var hl = form.querySelector('[data-h-letra]');
+    if (hl) hl.textContent = letra;
     var ley = form.querySelector('[data-leyenda-precio]');
     var ths = form.querySelectorAll('[data-th-precio]');
     var th = { set textContent(t) { ths.forEach(function (x) { x.textContent = t; }); } };
@@ -122,11 +124,61 @@
     // grilla: numeración, cantidad de ítems y aviso de vacía
     var filasG = cuerpo.querySelectorAll('[data-renglon]'), uds = 0;
     filasG.forEach(function (tr, k) { tr.querySelector('[data-it-n]').textContent = String(k + 1); var c = num(tr.querySelector('[data-cantidad]').value); if (!isNaN(c)) uds += c; });
+    form.querySelector('[data-f-total]').textContent = filasG.length ? fmt(total) : '';
+    hoja(filasG);
     form.querySelector('[data-items-vacio]').hidden = filasG.length > 0;
     form.querySelector('[data-items-caja]').classList.toggle('vacia', filasG.length === 0);
     form.querySelector('[data-items-cuenta]').textContent = filasG.length ? filasG.length + (filasG.length === 1 ? ' ítem' : ' ítems') + ' · ' + uds.toLocaleString('es-AR', { maximumFractionDigits: 3 }) + ' u.' : 'Sin ítems';
     importeCarga();
   }
+  // ---- la hoja (0.91.0, D-250): a la derecha se ve el comprobante como va quedando, con lo mismo que está cargado
+  var ultimaFila = null; // el renglón que se sumó o se tocó recién: va resaltado
+  function celda(tr, t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); return td; }
+  function hoja(filas) {
+    var cuerpoH = form.querySelector('[data-h-items]'), nueva = null;
+    cuerpoH.textContent = '';
+    filas.forEach(function (tr) {
+      var val = function (k) { return tr.querySelector('[data-' + k + ']').value; };
+      var h = document.createElement('tr');
+      celda(h, val('cantidad') || '—');
+      var d = celda(h, val('descripcion') || val('articulo'));
+      if (val('texto')) { var sm = document.createElement('small'); sm.textContent = val('texto'); d.appendChild(sm); }
+      celda(h, val('precio') || '—');
+      celda(h, tr.querySelector('[data-importe]').textContent.replace('$ ', ''));
+      if (tr === ultimaFila) { h.className = 'nuevo'; nueva = h; }
+      cuerpoH.appendChild(h);
+    });
+    form.querySelector('[data-h-vacia]').hidden = filas.length > 0;
+    if (nueva) { var caja = form.querySelector('[data-h-items-caja]'); caja.scrollTop = Math.max(0, nueva.offsetTop - caja.clientHeight / 2); }
+  }
+  // la frase del título: cada dato subrayado lleva a su campo
+  function frase(sel, txt, falta) { var b = form.querySelector(sel); if (b) { b.textContent = txt; b.classList.toggle('falta', !!falta); } }
+  function clienteALaVista(nombre) {
+    frase('[data-f-cliente]', nombre || 'elegí el cliente', !nombre);
+    form.querySelector('[data-h-cliente]').textContent = nombre || '';
+    form.querySelector('[data-h-cliente-datos]').textContent = info.textContent.replace(/^Código \d+ · /, '').replace(/ · (crédito|ATENCIÓN).*$/, '').trim();
+  }
+  function fechaALaVista() {
+    var f = form.querySelector('[data-fecha-cbte]');
+    if (!f || !f.value) return;
+    var dma = f.value.split('-').reverse().join('/');
+    frase('[data-f-fecha]', f.value === f.getAttribute('data-hoy') ? 'hoy' : dma);
+    form.querySelector('[data-h-fecha]').textContent = dma;
+  }
+  form.addEventListener('click', function (ev) {
+    var ir = ev.target.closest('[data-ir]');
+    if (!ir) return;
+    var a = ir.getAttribute('data-ir');
+    if (a === 'cliente') { form.classList.remove('con-cliente'); qInput.focus(); qInput.select(); return; }
+    var campo = form.querySelector(a === 'fecha' ? '[data-fecha-cbte]' : '[data-concepto]');
+    if (!campo) return;
+    campo.scrollIntoView({ block: 'center' });
+    campo.focus();
+    try { if (campo.showPicker) campo.showPicker(); } catch (e) { /* sin selector propio: queda el campo enfocado */ }
+  });
+
+  form.addEventListener('keydown', function (ev) { if (ev.target.matches('[data-ir]') && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.target.click(); } });
+
   // vista previa del importe del renglón de carga
   function importeCarga() {
     var c = num(cg('[data-cantidad]').value), p = num(cg('[data-precio]').value);
@@ -163,9 +215,13 @@
     qInput.value = c.razon_social;
     lista.hidden = true;
     var txt = 'Código ' + c.codigo + ' · ' + c.iva_texto + (c.cuit ? ' · CUIT ' + c.cuit : '');
-    if (c.credito > 0) txt += ' · crédito ' + fmt(c.credito) + ', deuda ' + fmt(c.deuda);
+    var cred = c.credito > 0 ? 'crédito ' + fmt(c.credito) + ', deuda ' + fmt(c.deuda) : '';
+    if (cred) txt += ' · ' + cred;
     if (!c.equivalencia) txt += ' · ATENCIÓN: no hay equivalencia de ARCA para su condición de IVA';
-    info.textContent = txt;
+    info.innerHTML = cred && c.deuda > c.credito ? esc(txt).replace(esc(cred), '<span class="debe">' + esc(cred) + '</span>') : esc(txt);
+    clienteALaVista(c.razon_social);
+    form.classList.add('con-cliente');
+    form.querySelectorAll('[data-como-paga]').forEach(function (x) { x.checked = x.value === (c.forma_pago === 1 ? '1' : '2'); }); // la del cliente; se puede cambiar
     // los datos del cliente pasan al comprobante (como el VFP); la forma de pago arranca en cuenta corriente
     var set = function (sel, v) { var el = form.querySelector(sel); if (el && v !== undefined && v !== null) el.value = v; };
     set('[data-descuento]', c.descuento && c.descuento !== '0' ? c.descuento : '');
@@ -203,13 +259,18 @@
   qInput.addEventListener('input', function () {
     hidCliente.value = '';
     info.textContent = '';
+    clienteALaVista('');
     if (tipo === 'FC') actualizarLetra('');
     clearTimeout(timer);
     var q = qInput.value.trim();
     if (q.length < 2) { lista.hidden = true; return; }
     timer = setTimeout(function () { buscarClientes(q); }, 250);
   });
-  document.addEventListener('click', function (ev) { if (!picker.contains(ev.target)) lista.hidden = true; });
+  document.addEventListener('click', function (ev) { 
+    if (picker.contains(ev.target) || ev.target.closest('[data-ir]')) return;
+    lista.hidden = true;
+    if (hidCliente.value && !picker.classList.contains('has-error')) form.classList.add('con-cliente'); // sin cambios: vuelve a la frase
+  });
   var asoc = form.querySelector('[data-asociado]');
   if (asoc) asoc.addEventListener('change', function () {
     var o = asoc.options[asoc.selectedIndex];
@@ -274,6 +335,7 @@
     ponerFila(tr, { articulo: art, descripcion: desc, texto: cg('[data-texto]').value.trim(), cantidad: cg('[data-cantidad]').value.trim(), precio: cg('[data-precio]').value.trim(),
       alicuota: sel.value, pct: op ? op.getAttribute('data-pct') : '0', pctTxt: op ? op.textContent : '' });
     cuerpo.appendChild(tr);
+    ultimaFila = tr;
     limpiarCarga();
     recalcular();
     var caja = form.querySelector('[data-items-caja]');
@@ -295,6 +357,7 @@
       ['articulo', 'descripcion', 'texto', 'cantidad', 'precio'].forEach(function (k) { cg('[data-' + k + ']').value = tr.querySelector('[data-' + k + ']').value; });
       var sel = cg('[data-alicuota]'), v = tr.querySelector('[data-alicuota]').value;
       for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === v) sel.selectedIndex = i;
+      if (cg('[data-texto]').value) cg('[data-carga-mas]').open = true;
       tr.remove(); recalcular();
       carga.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       var c = cg('[data-cantidad]'); c.focus(); c.select();
@@ -307,6 +370,17 @@
     ev.preventDefault();
     cg('[data-articulo]').focus();
   });
+  // − y +: de a una unidad, sin bajar de una (para sacarlo está la ✕)
+  cuerpo.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-paso]');
+    if (!b) return;
+    var tr = b.closest('[data-renglon]'), inp = tr.querySelector('[data-cantidad]'), n = num(inp.value);
+    n = Math.max(1, (isNaN(n) ? 0 : n) + parseInt(b.getAttribute('data-paso'), 10));
+    inp.value = n.toLocaleString('es-AR', { maximumFractionDigits: 3 });
+    ultimaFila = tr;
+    recalcular();
+  });
+  cuerpo.addEventListener('input', function (ev) { ultimaFila = ev.target.closest('[data-renglon]'); });
   cuerpo.addEventListener('input', recalcular);
   cuerpo.addEventListener('change', recalcular);
   carga.addEventListener('input', function () { errorCarga(''); importeCarga(); });
@@ -449,7 +523,10 @@
     var b = form.querySelector('[data-fecha-dias]');
     if (b) b.textContent = String(dias);
   }
-  if (concepto) concepto.addEventListener('change', function () { form.querySelector('[data-servicios]').hidden = concepto.value === '1'; limitesFecha(); });
+  if (concepto) concepto.addEventListener('change', function () { form.querySelector('[data-servicios]').hidden = concepto.value === '1'; limitesFecha();
+    frase('[data-f-concepto]', { 1: 'productos', 2: 'servicios', 3: 'productos y servicios' }[concepto.value]);
+  });
+  if (fechaCbte) fechaCbte.addEventListener('change', fechaALaVista);
 
   // al enviar, lo que quedó en el renglón de carga se suma solo (si está completo); si no, se avisa y no se envía
   form.addEventListener('submit', function (ev) {
@@ -467,6 +544,8 @@
     b.form.addEventListener('submit', function () { setTimeout(function () { b.disabled = true; }, 0); });
   });
 
+  clienteALaVista(hidCliente.value ? qInput.value : '');
+  fechaALaVista();
   actualizarLetra(letra);
   formaPago();
 })();

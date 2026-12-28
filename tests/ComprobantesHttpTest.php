@@ -251,4 +251,48 @@ final class ComprobantesHttpTest extends ComprobantesTestCase
         $flash = (array) \App\Core\Session::get('_flash');
         $this->assertStringContainsString('mails válidos', (string) end($flash)['texto']);
     }
+
+    public function testListadoAgrupaPorDiaYMuestraLaHojaAlCostado(): void
+    {
+        $this->emitir($this->pedido());
+        $this->emitir($this->pedido());
+        $pdo = Db::pdo();
+        $ids = array_map('intval', $pdo->query('SELECT fe_clave FROM subdiario ORDER BY fe_clave')->fetchAll(\PDO::FETCH_COLUMN));
+        $pdo->exec("UPDATE subdiario SET tipo = 'NC' WHERE fe_clave = " . $ids[1]);
+        $hoy = date('Y-m-d');
+        $s = new \App\Modules\Comprobantes\ComprobantesService();
+        $this->assertSame(['cantidad' => 2, 'total' => 0.0], $s->porDia([], $hoy, $hoy)[$hoy], 'la nota de crédito resta');
+        $this->assertSame(['cantidad' => 1, 'total' => 242.0], $s->porDia(['tipo' => 'FC'], $hoy, $hoy)[$hoy], 'respeta los filtros');
+
+        $this->loginComo($this->usuarioConPermisos('t_ver', ['comprobantes.ver']));
+        $lista = $this->get('/comprobantes')->body;
+        $this->assertStringContainsString('data-hoja', $lista);
+        $this->assertStringContainsString('data-dias=', $lista);
+        $r = $this->get('/comprobantes/' . $ids[0] . '/hoja');
+        $this->assertSame(200, $r->status);
+        $this->assertStringContainsString('class="hoja"', $r->body);
+        $this->assertStringContainsString('$ 242,00', $r->body);
+        $this->assertStringNotContainsString('<html', $r->body, 'solo la hoja, sin el resto de la pantalla');
+        $this->assertStringNotContainsString('/copiar', $r->body, 'sin permiso de emitir no ofrece copiar');
+        $this->assertSame(404, $this->get('/comprobantes/99999999/hoja')->status);
+
+        $this->loginComo($this->usuarioConPermisos('t_nada', ['clientes.ver']));
+        $this->assertSame(403, $this->get('/comprobantes/' . $ids[0] . '/hoja')->status);
+    }
+
+    public function testComoPagaElegidoEnLaCargaLlegaALaRevision(): void
+    {
+        $this->loginComo($this->crearUsuario('t_op', 'operador'));
+        foreach (['1', '2'] as $forma) {
+            $rev = $this->post('/comprobantes/revisar', $this->pedido(['como_paga' => $forma]));
+            $this->assertSame(1, preg_match('/name="forma_pago"[^>]*value="' . $forma . '" checked/', $rev->body), 'queda marcada la forma ' . $forma);
+        }
+    }
+
+    public function testBarraDelCelularSegunLoQuePuedeElUsuario(): void
+    {
+        $this->loginComo($this->usuarioConPermisos('t_cel', ['clientes.ver']));
+        $this->assertSame(['Inicio', 'Clientes'], array_column(\App\Core\Menu::barraMovil('clientes'), 'texto'));
+        $this->assertSame([false, true], array_column(\App\Core\Menu::barraMovil('clientes'), 'activo'));
+    }
 }

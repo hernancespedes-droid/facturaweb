@@ -15,23 +15,11 @@ $meses = ['', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'a
 $ts = strtotime($tb['hoy']);
 $fechaTexto = ucfirst($dias[(int) date('w', $ts)]) . ' ' . (int) date('j', $ts) . ' de ' . $meses[(int) date('n', $ts)];
 $qs = static fn (array $extra): string => url('/') . '?' . http_build_query(array_filter($extra + ['periodo' => $per['clave'], 'sucursal' => $tb['sucursal'] ?: null], static fn ($v) => $v !== null && $v !== ''));
-$iconos = [
-    'alerta' => 'M12 3l10 18H2L12 3z M12 10v4 M12 17.5v.5',
-    'reloj' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2',
-    'caja' => 'M21 8l-9-5-9 5v8l9 5 9-5V8z M3 8l9 5 9-5 M12 13v8',
-    'billete' => 'M3 7h18v10H3z M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
-    'persona' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6',
-];
-$icono = static fn (string $d): string => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . e($d) . '"/></svg>';
 $v = $tb['ventas'];
 ?>
 <div class="tb">
-<section class="tb-cab">
-    <div>
-        <p class="eyebrow"><?= e($emp['empresa'] !== '' ? $emp['empresa'] : 'Facturador web') ?><?= $emp['cuit'] ? ' · CUIT ' . e(cuit_texto($emp['cuit'])) : '' ?></p>
-        <h1><?= $v !== null ? 'Cómo viene el negocio' : 'Inicio' ?></h1>
-        <p class="muted"><?= e($fechaTexto) ?> · Hola, <?= e(Auth::usuario()['nombre'] ?? '') ?>. Estás trabajando como <b><?= e(Auth::rol()['nombre'] ?? '') ?></b>.</p>
-    </div>
+<div class="dos tb-arriba">
+<div class="dos-izq">
     <?php if ($v !== null || $tb['conteo'] !== null): ?>
     <form class="tb-filtros" method="get" action="<?= e(url('/')) ?>">
         <nav class="tb-periodos" aria-label="Período">
@@ -53,49 +41,15 @@ $v = $tb['ventas'];
         <?php endif; ?>
     </form>
     <?php endif; ?>
-</section>
 
-<?php if ($v !== null || $tb['tiles'] !== []): ?>
-<section class="tb-numeros">
-    <?php if ($v !== null):
-        $cerrados = array_values(array_filter($tb['meses'], static fn ($m) => !$m['parcial']));
-        $d = $v['delta']; ?>
-        <div class="tb-card tb-hero">
-            <div>
-                <p class="tb-label"><?= e($per['titulo']) ?></p>
-                <p class="tb-hero-n"><?= e(Tablero::pesos($v['actual']['neto'])) ?></p>
-                <p class="tb-delta">
-                    <?php if ($d === null): ?>
-                        <span class="muted">Sin ventas para comparar <?= e($per['vs']) ?></span>
-                    <?php else: ?>
-                        <b class="<?= $d >= 0 ? 'tb-sube' : 'tb-baja' ?>"><?= $d >= 0 ? '▲' : '▼' ?> <?= e(Graficos::signo($d)) ?></b> <span class="muted"><?= e($per['vs']) ?> (<?= e(Tablero::pesos($v['anterior']['neto'])) ?>)</span>
-                    <?php endif; ?>
-                </p>
-            </div>
-            <?php if (count($cerrados) >= 2 && max(array_column($cerrados, 'neto')) > 0): ?>
-                <div class="tb-spark" title="Tendencia de los meses cerrados"><?= Graficos::sparkline(array_column(array_slice($cerrados, -11), 'neto')) ?><span class="muted">Últimos meses cerrados</span></div>
-            <?php endif; ?>
-        </div>
-    <?php endif; ?>
-    <?php foreach ($tb['tiles'] as $k): ?>
-        <a class="tb-card tb-tile" href="<?= e(url($k['url'])) ?>">
-            <span class="tb-label"><?= e($k['label']) ?></span>
-            <span class="tb-tile-n"><?= e($k['valor']) ?></span>
-            <span class="tb-sub"><?= e($k['sub']) ?></span>
-        </a>
-    <?php endforeach; ?>
-</section>
-<?php endif; ?>
-
-<?php if ($v !== null):
-    $ac = $tb['acumulado']; ?>
-<section class="tb-fila tb-fila-2">
-    <figure class="tb-card tb-graf">
-        <figcaption class="tb-graf-cab">
-            <span class="tb-titulo">Venta acumulada del mes</span>
-            <span class="tb-leyenda"><span><i class="tb-key tb-key-marca"></i><?= e(ucfirst($ac['nombre'])) ?></span><span><i class="tb-key tb-key-comp"></i><?= e(ucfirst($ac['nombre_anterior'])) ?></span></span>
-        </figcaption>
-        <div class="tb-lienzo" data-tb-grafico="lineas"><?= Graficos::lineas($ac['actual'], $ac['anterior'], $ac['dias_mes'], $ac['nombre'], $ac['nombre_anterior']) ?><div class="tb-tip" hidden></div></div>
+    <?php if ($v !== null): $fr = Tablero::frase($per, $v); $ac = $tb['acumulado']; ?>
+    <section class="tb-hero">
+        <h1><?= e($fr[0]) ?><?= $fr[1] !== '' ? '<em>' . e($fr[1]) . '</em>' : '' ?><?= e($fr[2]) ?></h1>
+        <p class="tb-hero-sub"><span class="tb-label"><?= e($per['titulo']) ?>:</span> <b class="tb-hero-n"><?= e(Tablero::pesos($v['actual']['neto'])) ?></b> en <?= e(Tablero::cantidad($v['actual']['comprobantes'], 'comprobante', 'comprobantes')) ?>.
+            <?= $v['delta'] !== null ? e(ucfirst(preg_replace('/^vs\. /', '', $per['vs']))) . ': <span class="nw">' . e(Tablero::pesos($v['anterior']['neto'])) . '</span>.' : 'No hay ventas para comparar.' ?></p>
+    </section>
+    <figure class="tb-curva">
+        <div class="tb-lienzo" data-tb-grafico="lineas"><?= Graficos::lineas($ac['actual'], $ac['anterior'], $ac['dias_mes'], $ac['nombre'], $ac['nombre_anterior'], true) ?><div class="tb-tip" hidden></div></div>
         <details class="tb-datos">
             <summary>Ver como tabla</summary>
             <div class="table-wrap"><table class="table">
@@ -107,7 +61,44 @@ $v = $tb['ventas'];
                 </tbody>
             </table></div>
         </details>
+        <figcaption class="tb-leyenda"><span>Venta acumulada, día por día:</span><span><i class="tb-key tb-key-marca"></i><?= e(ucfirst($ac['nombre'])) ?></span><span><i class="tb-key tb-key-comp"></i><?= e(ucfirst($ac['nombre_anterior'])) ?></span></figcaption>
     </figure>
+    <?php else: ?>
+    <section class="tb-hero">
+        <h1>Hola, <?= e(Auth::usuario()['nombre'] ?? '') ?>.</h1>
+        <p class="tb-hero-sub"><?= e($fechaTexto) ?>. Estás trabajando como <b><?= e(Auth::rol()['nombre'] ?? '') ?></b><?= $emp['empresa'] !== '' ? ' en ' . e($emp['empresa']) : '' ?>.</p>
+    </section>
+    <?php endif; ?>
+    <?php if ($tb['tiles'] !== []): ?>
+    <section class="tb-numeros">
+        <?php foreach ($tb['tiles'] as $k): ?>
+            <a class="tb-tile" href="<?= e(url($k['url'])) ?>"><span class="tb-tile-n"><?= e($k['valor']) ?></span><span class="tb-label"><?= e($k['label']) ?></span><span class="tb-sub"><?= e($k['sub']) ?></span></a>
+        <?php endforeach; ?>
+    </section>
+    <?php endif; ?>
+</div>
+<aside class="dos-der tb-hacer">
+    <h2>Para hacer hoy</h2>
+    <?php if ($tb['alertas'] === []): ?>
+        <p class="tb-ok"><b>Nada pendiente por ahora.</b><br><span class="muted"><?= e($fechaTexto) ?></span></p>
+    <?php else: ?>
+        <ul class="tb-alertas">
+            <?php foreach ($tb['alertas'] as $a): ?>
+                <li class="tb-nivel-<?= e($a['nivel']) ?>"><b><?= e($a['titulo']) ?></b><span class="muted"><?= e($a['sub']) ?></span><a href="<?= e(url($a['url'])) ?>"><?= e($a['cta']) ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+    <?php if ($tb['accesos'] !== []): $primero = array_shift($tb['accesos']); ?>
+        <div class="tb-accesos">
+            <?php foreach ($tb['accesos'] as $q): ?><a href="<?= e(url($q['ruta'])) ?>"><?= e($q['texto']) ?></a><?php endforeach; ?>
+        </div>
+        <a class="btn btn-total" href="<?= e(url($primero['ruta'])) ?>"><span><?= e($primero['texto']) ?></span><b aria-hidden="true">+</b></a>
+    <?php endif; ?>
+</aside>
+</div>
+<div class="tb-resto">
+<?php if ($v !== null): ?>
+<section class="tb-fila tb-fila-2">
     <figure class="tb-card tb-graf">
         <figcaption class="tb-graf-cab">
             <span class="tb-titulo">Venta por mes</span>
@@ -180,34 +171,6 @@ $v = $tb['ventas'];
     <section class="tb-fila"><?= View::render($x['vista'], ['tb' => $tb], null) ?></section>
 <?php endforeach; ?>
 
-<section class="tb-fila tb-fila-2">
-    <?php if ($tb['alertas'] !== [] || $v !== null): ?>
-    <div class="tb-card">
-        <h2 class="tb-titulo">Para atender</h2>
-        <?php if ($tb['alertas'] === []): ?>
-            <p class="tb-ok"><span class="tb-ic tb-nivel-ok"><?= $icono('M5 12l5 5L20 7') ?></span> Nada pendiente por ahora.</p>
-        <?php else: ?>
-            <ul class="tb-alertas">
-                <?php foreach ($tb['alertas'] as $a): ?>
-                    <li><span class="tb-ic tb-nivel-<?= e($a['nivel']) ?>"><?= $icono($iconos[$a['icono']] ?? $iconos['alerta']) ?></span>
-                        <span><b><?= e($a['titulo']) ?></b><br><span class="muted tb-chico"><?= e($a['sub']) ?></span></span>
-                        <a href="<?= e(url($a['url'])) ?>"><?= e($a['cta']) ?></a></li>
-                <?php endforeach; ?>
-            </ul>
-        <?php endif; ?>
-    </div>
-    <?php endif; ?>
-    <?php if ($tb['accesos'] !== []): ?>
-    <div class="tb-card">
-        <h2 class="tb-titulo">Accesos rápidos</h2>
-        <div class="tb-accesos">
-            <?php foreach ($tb['accesos'] as $q): ?>
-                <a href="<?= e(url($q['ruta'])) ?>"><span class="tb-ic tb-nivel-marca"><?= $icono('M5 12h14 M13 6l6 6-6 6') ?></span><?= e($q['texto']) ?></a>
-            <?php endforeach; ?>
-        </div>
-    </div>
-    <?php endif; ?>
-</section>
 
 <details class="tb-menu"<?= $v === null && $tb['tiles'] === [] ? ' open' : '' ?>>
     <summary>Todo el menú</summary>
@@ -220,5 +183,6 @@ $v = $tb['ventas'];
         </div>
     <?php endforeach; ?>
 </details>
+</div>
 </div>
 <script src="<?= e(asset('assets/tablero.js')) ?>" defer></script>

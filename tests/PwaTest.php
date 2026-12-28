@@ -49,7 +49,7 @@ final class PwaTest extends DbTestCase
         $j = json_decode($m->body, true);
         $this->assertSame('standalone', $j['display']);
         $this->assertSame('/', $j['start_url']);
-        $this->assertSame('#00664a', $j['theme_color']);
+        $this->assertSame('#0c2a33', $j['theme_color']);
         $tamanios = array_column($j['icons'], 'sizes');
         $this->assertContains('192x192', $tamanios);
         $this->assertContains('512x512', $tamanios);
@@ -69,7 +69,7 @@ final class PwaTest extends DbTestCase
             $gd = imagecreatefromstring($ico->body);
             $this->assertSame([$lado, $lado], [imagesx($gd), imagesy($gd)], $tam);
             // sin logo: fondo del color base en la esquina
-            $this->assertSame(0x00664a, imagecolorat($gd, 1, 1) & 0xFFFFFF, $tam);
+            $this->assertSame(0x0c2a33, imagecolorat($gd, 1, 1) & 0xFFFFFF, $tam);
         }
         $this->assertSame(404, $this->get('/app/icono-999.png')->status);
     }
@@ -83,7 +83,7 @@ final class PwaTest extends DbTestCase
         $j = json_decode($this->get('/manifest.webmanifest')->body, true);
         $this->assertSame('Oeste Repuestos', $j['name']);
         $this->assertSame('#0d1b4c', $j['theme_color']);
-        $this->assertStringContainsString('content="#0d1b4c"', $this->get('/login')->body);
+        $this->assertStringContainsString('content="#0c2a33"', $this->get('/login')->body);
 
         // Con logo: el logo sobre blanco y otra versión en la URL (el navegador no se queda con el viejo)
         $gd = imagecreatetruecolor(300, 100);

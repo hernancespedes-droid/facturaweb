@@ -179,6 +179,36 @@ final class Tablero
     }
 
     /**
+     * Cómo viene el negocio dicho en una frase (0.91.0, D-250): [antes, lo que se resalta, después].
+     * @param array<string,string> $per periodo() @param array{actual:array{neto:float},anterior:array{neto:float},delta:?float} $v @return array{0:string,1:string,2:string}
+     */
+    public static function frase(array $per, array $v): array
+    {
+        $mes = static fn (string $f): string => self::MESES[(int) date('n', (int) strtotime($f))];
+        [$quien, $contra, $vacio] = match ($per['clave']) {
+            'hoy' => ['Hoy', 'el ' . self::DIAS[(int) date('w', (int) strtotime($per['cmp_desde']))] . ' pasado', 'Hoy todavía no hay ventas.'],
+            'anterior' => [ucfirst($mes($per['desde'])), $mes($per['cmp_desde']), 'En ' . $mes($per['desde']) . ' no hubo ventas.'],
+            '12m' => ['El último año', 'el anterior', 'No hay ventas en los últimos 12 meses.'],
+            default => [ucfirst($mes($per['desde'])), $mes($per['cmp_desde']), ucfirst($mes($per['desde'])) . ' todavía no tiene ventas.'],
+        };
+        if ($v['actual']['neto'] <= 0) {
+            return [$vacio, '', ''];
+        }
+        if ($v['delta'] === null) {
+            return [$quien . ($per['clave'] === 'anterior' ? ' cerró en ' : ($per['clave'] === '12m' ? ' suma ' : ' va por ')), self::corto((float) $v['actual']['neto']), '.'];
+        }
+        $verbo = in_array($per['clave'], ['anterior', '12m'], true) ? ' cerró ' : ' va ';
+        $d = abs($v['delta']);
+        $que = 'que ' . $contra;
+        if ($d < 1) {
+            return [$quien . $verbo, 'igual', ' ' . $que . '.'];
+        }
+        // más del doble se dice en veces: «320 % mejor» no se entiende de un vistazo
+        $n = $v['delta'] >= 200 ? number_format(1 + $v['delta'] / 100, 1, ',', '.') . ' veces' : number_format($d, 0, ',', '.') . ' %';
+        return $v['delta'] >= 200 ? [$quien . $verbo, $n, ' lo de' . (str_starts_with($contra, 'el ') ? 'l ' . substr($contra, 3) : ' ' . $contra) . '.'] : [$quien . $verbo, $n . ($v['delta'] > 0 ? ' mejor' : ' abajo'), ($v['delta'] > 0 ? ' ' . $que : ' de' . (str_starts_with($contra, 'el ') ? 'l ' . substr($contra, 3) : ' ' . $contra)) . '.'];
+    }
+
+    /**
      * Todo lo que dibuja la pantalla de inicio, según lo que puede el usuario.
      * @param array<string,mixed> $q periodo, sucursal
      * @return array<string,mixed>
@@ -255,9 +285,11 @@ final class Tablero
             $st = $pdo->prepare("SELECT abierto_en FROM caja_turnos WHERE usuario_id = ? AND estado = 'A' ORDER BY id DESC LIMIT 1");
             $st->execute([(int) (Auth::usuario()['id'] ?? 0)]);
             $ab = $st->fetchColumn();
-            $tb['tiles'][] = $ab === false
-                ? ['label' => 'Tu turno de caja', 'valor' => 'Cerrado', 'sub' => 'Abrilo para empezar a cobrar', 'url' => '/caja']
-                : ['label' => 'Tu turno de caja', 'valor' => 'Abierto', 'sub' => 'Desde ' . (substr((string) $ab, 0, 10) === $hoy ? 'las ' . substr((string) $ab, 11, 5) : 'el ' . self::dmy(substr((string) $ab, 0, 10)) . ' ' . substr((string) $ab, 11, 5)), 'url' => '/caja'];
+            if ($ab === false) { // cerrado es algo para hacer, no un número (0.91.0)
+                $tb['alertas'][] = ['nivel' => 'info', 'icono' => 'reloj', 'titulo' => 'Abrí tu turno de caja', 'sub' => 'Sin turno, lo que cobres queda sin cajero', 'cta' => 'Abrir turno', 'url' => '/caja'];
+            } else {
+                $tb['tiles'][] = ['label' => 'Tu turno de caja', 'valor' => 'Abierto', 'sub' => 'Desde ' . (substr((string) $ab, 0, 10) === $hoy ? 'las ' . substr((string) $ab, 11, 5) : 'el ' . self::dmy(substr((string) $ab, 0, 10)) . ' ' . substr((string) $ab, 11, 5)), 'url' => '/caja'];
+            }
         }
 
         if ($ver('arca.administrar')) {
@@ -366,7 +398,7 @@ final class Tablero
         return $s . '$ ' . number_format($a, 0, ',', '.');
     }
 
-    private static function cantidad(int $n, string $uno, string $varios): string
+    public static function cantidad(int $n, string $uno, string $varios): string
     {
         return number_format($n, 0, ',', '.') . ' ' . ($n === 1 ? $uno : $varios);
     }

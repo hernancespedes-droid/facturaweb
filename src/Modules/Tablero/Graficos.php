@@ -68,12 +68,14 @@ final class Graficos
      * @param array<int,float> $a acumulado del mes, un valor por día transcurrido
      * @param array<int,float> $b acumulado del mes anterior, completo
      */
-    public static function lineas(array $a, array $b, int $diasMes, string $nombreA, string $nombreB): string
+    public static function lineas(array $a, array $b, int $diasMes, string $nombreA, string $nombreB, bool $grande = false): string
     {
         $n = max($diasMes, count($b), 2);
+        // $grande: la curva del inicio (0.91.0), de borde a borde y sin ejes: los valores están en el cartel y en «Ver como tabla»
+        $x0 = $grande ? 0 : self::X0;
         $x1 = self::W - 72;
         [$max, $paso] = self::escala(max([0.0, ...$a, ...$b]));
-        $x = static fn (int $d): float => round(self::X0 + ($d - 1) * ($x1 - self::X0) / ($n - 1), 1);
+        $x = static fn (int $d): float => round($x0 + ($d - 1) * ($x1 - $x0) / ($n - 1), 1);
         $camino = static function (array $s) use ($x, $max): string {
             $p = [];
             foreach ($s as $i => $v) {
@@ -82,17 +84,20 @@ final class Graficos
             return implode(' ', $p);
         };
         $aria = 'Venta acumulada de ' . $nombreA . ' contra ' . $nombreB . ': ' . $nombreA . ' ' . Tablero::pesos((float) (end($a) ?: 0)) . ', ' . $nombreB . ' ' . Tablero::pesos((float) (end($b) ?: 0));
-        $o = '<svg class="g-svg" viewBox="0 0 ' . self::W . ' ' . self::H . '" role="img" aria-label="' . e($aria) . '">' . self::grilla($max, $paso, $x1);
-        foreach ([1, (int) ceil($n / 4), (int) ceil($n / 2), (int) ceil(3 * $n / 4), $n] as $d) {
+        $o = '<svg class="g-svg" viewBox="0 0 ' . self::W . ' ' . ($grande ? self::Y0 : self::H) . '" role="img" aria-label="' . e($aria) . '">' . ($grande ? '' : self::grilla($max, $paso, $x1));
+        foreach ($grande ? [] : [1, (int) ceil($n / 4), (int) ceil($n / 2), (int) ceil(3 * $n / 4), $n] as $d) {
             $o .= '<text class="g-eje" x="' . $x($d) . '" y="' . (self::Y0 + 18) . '" text-anchor="middle">' . $d . '</text>';
         }
+        $comp = '';
         if (count($b) > 0) {
-            $o .= '<path class="g-linea g-comp" d="' . $camino($b) . '"/>';
+            $comp = '<path class="g-linea g-comp" d="' . $camino($b) . '"/>';
         }
+        $o .= $grande ? '' : $comp; // en la grande el área es plena: la comparación va encima
         if (count($a) > 0) {
-            $o .= '<path class="g-area" d="' . $camino($a) . ' L' . $x(count($a)) . ',' . self::Y0 . ' L' . self::X0 . ',' . self::Y0 . ' Z"/>'
+            $o .= '<path class="g-area" d="' . $camino($a) . ' L' . $x(count($a)) . ',' . self::Y0 . ' L' . $x0 . ',' . self::Y0 . ' Z"/>'
                 . '<path class="g-linea g-marca" d="' . $camino($a) . '"/>';
         }
+        $o .= $grande ? $comp : '';
         // guía y puntos que mueve tablero.js
         $o .= '<line class="g-guia" x1="0" x2="0" y1="' . self::Y1 . '" y2="' . self::Y0 . '" hidden/>'
             . '<circle class="g-punto g-pb" r="4" cx="0" cy="0" hidden/><circle class="g-punto g-pa" r="4" cx="0" cy="0" hidden/>';
@@ -109,7 +114,7 @@ final class Graficos
         if ($yb !== null && ($ya === null || count($a) < $n - 3 || abs($ya - $yb) > 16)) {
             $o .= '<text class="g-eje g-ult" x="' . ($x1 + 6) . '" y="' . ($yb + 4) . '">' . e(Tablero::corto((float) end($b))) . '</text>';
         }
-        $ancho = ($x1 - self::X0) / ($n - 1);
+        $ancho = ($x1 - $x0) / ($n - 1);
         for ($d = 1; $d <= $n; $d++) {
             $tip = 'Día ' . $d;
             $tip .= '|' . ucfirst($nombreA) . ': ' . (isset($a[$d - 1]) ? Tablero::pesos($a[$d - 1]) : 'todavía no');

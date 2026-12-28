@@ -109,7 +109,7 @@ async function emitir(page, tipoCliente, precio) {
     await Promise.all([page.waitForNavigation(), emitirCobro(page)]);
     ok((await page.textContent('body')).includes('rechaz'), 'ARCA rechaza el total ,13 y se muestra el motivo');
     await page.goto(BASE + '/comprobantes?cliente=E2E');
-    ok((await page.locator('tbody tr').count()) === 1, 'el rechazado no quedó grabado (queda solo la factura aprobada)');
+    ok((await page.locator('.lis-tabla tbody tr:not(.dia)').count()) === 1, 'el rechazado no quedó grabado (queda solo la factura aprobada)');
 
     // Sistema → ARCA
     await page.goto(BASE + '/arca');

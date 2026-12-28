@@ -8,6 +8,8 @@ $k = $c['calculo'];
 $cli = $c['cliente'];
 $disc = $c['letra'] === 'A';
 ?>
+<div class="dos rev">
+<div class="dos-izq">
 <div class="page-head">
     <div>
         <p class="eyebrow">Revisá antes de emitir · todavía no se grabó nada</p>
@@ -47,49 +49,7 @@ $disc = $c['letra'] === 'A';
 <?php elseif (!\App\Modules\Comprobantes\Tipos::interno($c['tipo']) && $c['fecha'] < date('Y-m-d')): ?>
 <div class="alerta alerta-info" role="status"><b>Fecha anterior a hoy:</b> este comprobante sale con fecha <?= e(fecha($c['fecha'])) ?>.</div>
 <?php endif; ?>
-<section class="card">
-    <dl class="datos datos-col">
-        <div><dt>Cliente</dt><dd><?= e($cli['razon_social']) ?> <span class="muted">(<?= e($cli['codigo']) ?>)</span></dd></div>
-        <div><dt>CUIT</dt><dd><?= e(cuit_texto($cli['cuit']) ?: 'sin CUIT') ?></dd></div>
-        <div><dt>Fecha</dt><dd><?= e(fecha($c['fecha'])) ?><?= $c['fecha'] !== date('Y-m-d') ? ' <b>(no es la de hoy)</b>' : '' ?></dd></div>
-        <div><dt>Punto de venta</dt><dd><?= e(sprintf('%04d', $c['prefijo'])) ?></dd></div>
-        <?php if ($c['forma_pago'] !== null && empty($pagar)): ?><div><dt>Forma de pago</dt><dd><?= $c['forma_pago'] === 2 ? 'Cuenta corriente' : 'Contado' . ($c['pago'] ? ' · ' . e($c['pago']['descripcion']) : '') ?></dd></div><?php endif; ?>
-        <?php if ($c['asociado']): ?><div><dt>Corrige</dt><dd><?= e(Tipos::titulo($c['asociado']['tipo'], $c['asociado']['letra']) . ' ' . numero_cbte($c['prefijo'], $c['asociado']['comprobante']) . ' del ' . fecha($c['asociado']['fecha'])) ?></dd></div><?php endif; ?>
-        <?php if ($c['concepto'] > 1): ?><div><dt>Servicio</dt><dd><?= e(fecha($c['serv_desde']) . ' al ' . fecha($c['serv_hasta']) . ' · pago hasta el ' . fecha($c['vto_pago'])) ?></dd></div><?php endif; ?>
-        <?php if ($c['descuento'] > 0): ?><div><dt>Descuento</dt><dd><?= e(numero($c['descuento'])) ?> %</dd></div><?php endif; ?>
-        <?php if ($c['observaciones'] !== ''): ?><div><dt>Observaciones</dt><dd><?= e($c['observaciones']) ?></dd></div><?php endif; ?>
-        <?php if ($c['email']): ?><div><dt>Mails</dt><dd><?= e($c['email']) ?></dd></div><?php endif; ?>
-    </dl>
-    <?php if ($c['excede_credito']): ?><div class="alerta alerta-warn">Este comprobante excede el crédito del cliente y lo autorizaste.</div><?php endif; ?>
-</section>
-
-<div class="table-wrap">
-    <table class="table table-cards">
-        <thead><tr><th>Descripción</th><th>Cantidad</th><th><?= $disc ? 'Precio neto' : 'Precio' ?></th><th>IVA</th><th>Importe</th></tr></thead>
-        <tbody>
-        <?php foreach ($k['items'] as $it): ?>
-            <tr><td data-label="Descripción"><?= e($it['descripcion']) ?><?= ($it['texto'] ?? '') !== '' ? '<div class="small muted pre-linea">' . e($it['texto']) . '</div>' : '' ?><?= $it['articulo'] ? ' <small class="muted">' . e($it['articulo']) . '</small>' : '' ?></td>
-                <td data-label="Cantidad"><?= e(numero($it['cantidad'], 3)) ?></td>
-                <td data-label="Precio" class="nw"><?= e(numero($it['precio'], 4)) ?></td>
-                <td data-label="IVA"><?= $c['letra'] === 'C' || !empty($c['sin_iva']) ? '—' : ($it['exento'] ? 'Exento' : e(numero($it['alicuota']) . ' %')) ?></td>
-                <td data-label="Importe" class="nw"><?= e(plata_dec($it['importe'])) ?></td></tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
-</div>
-
-<section class="card totales-rev">
-    <dl class="datos datos-col">
-        <div><dt><?= $disc ? 'Subtotal neto' : 'Subtotal' ?></dt><dd class="nw"><?= e(plata_dec($k['subtotal'])) ?></dd></div>
-        <?php if ($k['descuento_importe'] > 0): ?><div><dt>Descuento <?= e(numero($k['descuento'])) ?> %</dt><dd class="nw">− <?= e(plata_dec($k['descuento_importe'])) ?></dd></div><?php endif; ?>
-        <?php if ($disc): foreach ($k['iva'] as $g): ?>
-            <div><dt>IVA <?= e(numero($g['alicuota'])) ?> % <span class="muted small">(sobre <?= e(plata_dec($g['base'])) ?>)</span></dt><dd class="nw"><?= e(plata_dec($g['importe'])) ?></dd></div>
-        <?php endforeach; if ($k['neto_exento'] > 0): ?><div><dt>Exento</dt><dd class="nw"><?= e(plata_dec($k['neto_exento'])) ?></dd></div><?php endif; endif; ?>
-        <div class="total-final"><dt>Total</dt><dd class="nw"><b><?= e(plata_dec($k['total'])) ?></b></dd></div>
-    </dl>
-    <?php if ($c['letra'] === 'B'): ?><p class="small muted">Los precios incluyen IVA. IVA contenido: <?= e(plata_dec($k['iva_total'])) ?> (Ley 27.743).</p><?php endif; ?>
-</section>
-
+<?php if ($c['excede_credito']): ?><div class="alerta alerta-warn">Este comprobante excede el crédito del cliente y lo autorizaste.</div><?php endif; ?>
 <?php if ($c['electronica']): ?>
     <div class="alerta alerta-info small">Al emitir se pide el <b>CAE a ARCA</b> (<?= e($etiquetaArca) ?>) y el comprobante toma el número que dé ARCA. Si ARCA no lo autoriza, no se graba nada.</div>
 <?php elseif (!empty($c['interno'])): ?>
@@ -105,7 +65,8 @@ $disc = $c['letra'] === 'A';
 
 <?php if (!empty($pagar)):
     $totalPago = (float) $k['total'];
-    $formaDefecto = (int) ($cli['forma_pago'] ?? 2) === 1 ? '1' : '2';
+    $comoPaga = (string) (json_decode($datos, true)['como_paga'] ?? ''); // lo elegido en «¿Cómo paga?» (0.91.0); si no, la del cliente
+    $formaDefecto = in_array($comoPaga, ['1', '2'], true) ? $comoPaga : ((int) ($cli['forma_pago'] ?? 2) === 1 ? '1' : '2');
     $formId = 'form-emitir';
     $enfocarRecibido = !empty($urlVolver); // desde el kiosco la ventana «Cobrar venta» se abre sola
     // D-190: «Cobrar venta» ofrece Mercado Pago (QR / link) adentro de la ventana, que en el kiosco se abre sola y tapa el botón de abajo
@@ -118,7 +79,7 @@ endif; ?>
         <?= csrf_field() ?>
         <input type="hidden" name="datos" value="<?= e($datos) ?>">
         <input type="hidden" name="operacion" value="<?= e($operacion) ?>">
-        <button class="btn" type="submit" data-un-solo-envio>Emitir <?= e(Tipos::titulo($c['tipo'], $c['letra'])) ?></button>
+        <button class="btn btn-total" type="submit" data-un-solo-envio><span>Emitir <?= e(Tipos::titulo($c['tipo'], $c['letra'])) ?></span><b><?= e(plata_dec($k['total'])) ?></b></button>
         <?php if (!empty($pagar) && \App\Modules\MercadoPago\MercadoPago::activo() && puede('mercadopago.cobrar')): ?>
             <button class="btn btn-mp" type="submit" formaction="<?= e(url('/mercadopago/iniciar')) ?>" title="Genera el QR y el link de pago; la venta se emite cuando Mercado Pago confirma la acreditación">Cobrar con Mercado Pago (QR / link)</button>
         <?php endif; ?>
@@ -134,4 +95,45 @@ endif; ?>
         <button class="btn btn-ghost" type="submit">Volver a editar</button>
     </form>
     <?php endif; ?>
+</div>
+</div>
+<?php $em = (new \App\Modules\Comprobantes\ComprobantesService())->emisor(); $nom = Tipos::NOMBRES[$c['tipo']] ?? 'Comprobante'; ?>
+<aside class="dos-der">
+    <div class="hoja" aria-label="Así va a salir">
+        <div class="hoja-cab">
+            <div><b class="hoja-t"><?= e($em['empresa'] ?? '') ?></b><?= e(\App\Modules\Clientes\ClientesService::CONDICIONES_IVA[(int) ($em['iva'] ?? 0)] ?? '') ?><?= !empty($em['cuit']) ? '<br>CUIT ' . e(cuit_texto($em['cuit'])) : '' ?></div>
+            <div class="hoja-letra"><?= e($c['letra']) ?></div>
+            <div><b class="hoja-t"><?= e($nom) ?></b>Punto de venta <?= e(sprintf('%04d', $c['prefijo'])) ?><br><?= e(fecha($c['fecha'])) ?><?= $c['fecha'] !== date('Y-m-d') ? ' <b>(no es la de hoy)</b>' : '' ?></div>
+        </div>
+        <div class="hoja-cli"><b><?= e($cli['razon_social']) ?></b> <span class="muted">(<?= e($cli['codigo']) ?>)</span><br><?= cuit_texto($cli['cuit']) !== '' ? 'CUIT ' . e(cuit_texto($cli['cuit'])) : 'Sin CUIT' ?>
+            <?php if ($c['forma_pago'] !== null && empty($pagar)): ?><br>Forma de pago: <?= $c['forma_pago'] === 2 ? 'Cuenta corriente' : 'Contado' . ($c['pago'] ? ' · ' . e($c['pago']['descripcion']) : '') ?><?php endif; ?>
+            <?php if ($c['asociado']): ?><br>Corrige: <?= e(Tipos::titulo($c['asociado']['tipo'], $c['asociado']['letra']) . ' ' . numero_cbte($c['prefijo'], $c['asociado']['comprobante']) . ' del ' . fecha($c['asociado']['fecha'])) ?><?php endif; ?>
+            <?php if ($c['concepto'] > 1): ?><br>Servicio: <?= e(fecha($c['serv_desde']) . ' al ' . fecha($c['serv_hasta']) . ' · pago hasta el ' . fecha($c['vto_pago'])) ?><?php endif; ?>
+            <?php if ($c['observaciones'] !== ''): ?><br>Observaciones: <?= e($c['observaciones']) ?><?php endif; ?>
+            <?php if ($c['email']): ?><br>Se manda a: <?= e($c['email']) ?><?php endif; ?></div>
+        <div class="hoja-items">
+            <table data-grilla="no"><thead><tr><th>Cant.</th><th>Detalle</th><th><?= $disc ? 'Precio neto' : 'Precio' ?></th><th>Importe</th></tr></thead><tbody>
+            <?php foreach ($k['items'] as $it): ?>
+                <tr><td><?= e(numero($it['cantidad'], 3)) ?></td>
+                    <td><?= e($it['descripcion']) ?><?= ($it['texto'] ?? '') !== '' ? '<small>' . e($it['texto']) . '</small>' : '' ?><small><?= e(implode(' · ', array_filter([(string) $it['articulo'], $c['letra'] === 'C' || !empty($c['sin_iva']) ? '' : ($it['exento'] ? 'Exento' : 'IVA ' . numero($it['alicuota']) . ' %')]))) ?></small></td>
+                    <td class="nw"><?= e(numero($it['precio'], 4)) ?></td><td class="nw"><?= e(numero($it['importe'], 2)) ?></td></tr>
+            <?php endforeach; ?>
+            </tbody></table>
+        </div>
+        <div class="hoja-pie">
+            <div class="hoja-qr"><?= !empty($c['interno']) ? 'No fiscal' : 'El QR y el CAE aparecen al emitir' ?></div>
+            <div class="totales-rev">
+    <dl class="datos datos-col">
+        <div><dt><?= $disc ? 'Subtotal neto' : 'Subtotal' ?></dt><dd class="nw"><?= e(plata_dec($k['subtotal'])) ?></dd></div>
+        <?php if ($k['descuento_importe'] > 0): ?><div><dt>Descuento <?= e(numero($k['descuento'])) ?> %</dt><dd class="nw">− <?= e(plata_dec($k['descuento_importe'])) ?></dd></div><?php endif; ?>
+        <?php if ($disc): foreach ($k['iva'] as $g): ?>
+            <div><dt>IVA <?= e(numero($g['alicuota'])) ?> % <span class="muted small">(sobre <?= e(plata_dec($g['base'])) ?>)</span></dt><dd class="nw"><?= e(plata_dec($g['importe'])) ?></dd></div>
+        <?php endforeach; if ($k['neto_exento'] > 0): ?><div><dt>Exento</dt><dd class="nw"><?= e(plata_dec($k['neto_exento'])) ?></dd></div><?php endif; endif; ?>
+        <div class="total-final"><dt>Total</dt><dd class="nw"><b><?= e(plata_dec($k['total'])) ?></b></dd></div>
+    </dl>
+    <?php if ($c['letra'] === 'B'): ?><p class="small muted">Los precios incluyen IVA. IVA contenido: <?= e(plata_dec($k['iva_total'])) ?> (Ley 27.743).</p><?php endif; ?>
+            </div>
+        </div>
+    </div>
+</aside>
 </div>

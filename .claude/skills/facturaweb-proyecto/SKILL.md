@@ -398,6 +398,7 @@ Pedido de Hernán: mandar mails con una imagen en el cuerpo (JPG o WEBP) y adjun
 permiso `clientes.mails`): vista previa, prueba, destildar clientes, envío en cola con tope por hora que sigue desde cualquier pantalla, pausa/reintento, baja al pie e historial. D-243…D-248 a confirmar, migración 0063,
 nota `docs/entregas/0.89.0-mails-clientes.md`.
 
-## Look «Talonario» (0.90.0, 28/12/2026)
-Hernán pidió cambiar el look porque «todos ya saben cómo se ve un soft generado por IA» y eligió «Talonario» entre tres propuestas: verde de talonario, casilleros, planillas, amarillo de resaltador, sin redondeos, degradés ni emojis.
-Se mantienen el menú horizontal y el lateral (lo pidió él) y el claro/oscuro; el color de cada cliente sigue mandando. Lo impreso no cambia. D-249, sin migración, nota `docs/entregas/0.90.0-look-talonario.md`.
+## Look «En vivo» (0.91.0, 28/12/2026)
+Hernán pidió cambiar el look porque «todos ya saben cómo se ve un soft generado por IA». El primero, «Talonario» (0.90.0, D-249), no le pareció superador; en la segunda ronda eligió «En vivo»: la factura se ve al costado mientras se arma,
+el inicio abre con una respuesta y lo que hay para hacer, y el listado muestra la hoja elegida. Tinta, papel y naranja; el color de cada cliente sigue mandando. Se mantienen el menú horizontal y el del costado (lo pidió él) y el claro/oscuro. Lo impreso no cambia.
+D-250, sin migración, nota `docs/entregas/0.91.0-look-en-vivo.md`.

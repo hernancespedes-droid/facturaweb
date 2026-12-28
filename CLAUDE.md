@@ -52,13 +52,16 @@ Burbuja «¿Cómo se hace?» en `views/layout.php` (`views/asistente/_burbuja.ph
 `Ia::USOS` = modelo `modelo_asistente` y esfuerzo bajo; `enlaces()` deja solo enlaces a rutas del menú del usuario; tope 40/hora por sesión). Sin IA es invitación. **Una función nueva que el usuario ve → sumarla al manual.**
 **La config de IA se lee con `Ia::cfg()`**: en la principal, `storage/ia.php` (Sistema → IA de los clientes → «Clave de Anthropic», `IaController::guardarClave`, «Probar y guardar») gana sobre `config/local.php`. La burbuja se corre arriba de las barras fijas al pie (`AL_PIE` en `asistente.js`): una barra fija nueva al pie → sumarla ahí. e2e: `e2e/asistente.js`.
 
-## Look «Talonario» (0.90.0)
+## Look «En vivo» (0.91.0)
 
-Todo el estilo sale de `public/assets/app.css` (sección «Talonario» al final) y de sus variables; letra Chivo en `public/assets/fuentes/` (licencia OFL). D-249. Reglas para una pantalla nueva:
-- **Casillero:** `.field` con `<label>` (o `<span>`) primero y el campo después: el nombre queda adentro del recuadro solo. No armar recuadros propios.
-- Esquinas con `var(--r)` (0), sombras solo `var(--sombra)` y solo en lo que flota, sin degradés, mayúsculas sostenidas, emojis ni píldoras. Íconos: SVG de línea.
-- Colores siempre con variables (`--brand`, `--ok`, `--warn`, `--danger`, `--line`, `--foco` = amarillo del campo activo, `--g-1..5` gráficos); los tonos suaves con `color-mix`. El color del cliente pisa `--brand`: nunca el verde fijo, salvo las páginas sueltas sin CSS.
-- El menú horizontal y el lateral se mantienen los dos: probar una pantalla nueva con ambos. En escritorio «¿Cómo se hace?» va abajo a la izquierda.
+Reemplaza a «Talonario» (D-250). Todo el estilo sale de `public/assets/app.css` (sección «En vivo» al final) y de sus variables; letra Schibsted Grotesk en `public/assets/fuentes/` (OFL). Reglas para una pantalla nueva:
+- **La hoja** (`.hoja`, siempre papel blanco, también en oscuro) muestra el comprobante mientras se trabaja: `form.php` + `hoja()` de `comprobante.js` (en vivo), `revisar.php` (calculada) y `GET /comprobantes/{id}/hoja` → `views/comprobantes/_hoja.php` (listado). Dato nuevo que se imprima en la factura → sumarlo en las tres.
+- **Dos mitades:** `.dos > .dos-izq + .dos-der` (en 1080 px o menos se apilan). La acción grande con su importe es `.btn-total`; una sola naranja por pantalla, el resto `btn-ghost`.
+- El título dice algo: la frase de la factura (`data-ir` lleva al dato) y `Tablero::frase()` en el inicio.
+- Nombre del campo arriba (`.field` con `<label>` o `<span>` primero). Sin recuadros adentro de recuadros: se separa con `--panel` / `--panel-2`, no con bordes. Esquinas `var(--r)`, sin degradés, mayúsculas sostenidas ni emojis.
+- Colores siempre con variables: `--tinta` (menú, fija), `--brand` (naranja, o el del cliente), `--bg`, `--lado` (mitad derecha), `--ok`, `--warn`, `--danger`, `--g-1..5`. `--brand` como letra va mezclado (`--brand-2`), por contraste.
+- **Menús:** al costado (por omisión: riel de 104 px con ícono y nombre, `menu_contraido=0` lo abre) y horizontal; en el celular ☰ y `.barra-movil` (`Menu::barraMovil`), que se esconde donde hay una barra fija propia (lista de `:has()` en `app.css`: sumar ahí una nueva). Probar una pantalla nueva con los dos.
+- Listado de comprobantes: `comprobantes-lista.js` agrega los títulos de día (`tr.dia`, totales de `ComprobantesService::porDia`); en e2e contar `.lis-tabla tbody tr:not(.dia)`.
 
 ## Mails a clientes (0.89.0)
 
@@ -343,7 +346,7 @@ registro en `instancias_resets` (base del master) y nota interna en el ticket el
 
 `Configuracion/Apariencia`: nombre, color (`--brand`, `--brand-2`, `--on-brand` calculados con contraste) y logo de cada instalación en barra, ingreso, pestaña y portal
 (claves `apariencia.*` en `configuracion`, fuera de la lista general; imágenes `logo_web`/`logo_pantalla`/`logo_icono` en `imagenes`, servidas por `/marca/logo` y `/marca/icono` sin sesión).
-Menú horizontal o lateral (`apariencia.menu`, `Apariencia::menu()` → `<body class="menu-…">`, 0.52.0, D-136; estilos `body.menu-lateral` en `app.css`, plegado en `app.js`). Íconos del menú en `Core\Menu` (`SVG`, `ICONO`, `ICONO_GRUPO`; 0.54.0, D-138): **opción nueva del menú → sumarle ícono en `Menu::ICONO`** (si no, usa el de su grupo). Contraer/expandir el lateral: cookie `menu_contraido` → `body.menu-contraido` (0.56.0, D-139).
+Menú lateral (por omisión desde 0.91.0) u horizontal (`apariencia.menu`, `Apariencia::menu()` → `<body class="menu-…">`, 0.52.0, D-136; estilos `body.menu-lateral` en `app.css`, plegado en `app.js`). Íconos del menú en `Core\Menu` (`SVG`, `ICONO`, `ICONO_GRUPO`; 0.54.0, D-138): **opción nueva del menú → sumarle ícono en `Menu::ICONO`** (si no, usa el de su grupo). Contraer/expandir el lateral: cookie `menu_contraido` → `body.menu-contraido` (0.56.0, D-139).
 Colores nuevos en `app.css`: siempre con `var(--brand)` / `color-mix(...)` y `var(--on-brand)` para el texto sobre el color, nunca el azul fijo. La marca del cliente va arriba y O&S firma al pie.
 
 ## Calendario en los campos de fecha (0.64.0)

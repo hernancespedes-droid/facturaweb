@@ -271,7 +271,7 @@ document.addEventListener('DOMContentLoaded', function () {
   //  - Lateral y celular: cada agrupador se pliega y despliega con su título. Arranca abierto solo el de la
   //    pantalla actual; lo que el usuario abre o cierra se recuerda en este navegador.
   var grupos = document.querySelectorAll('.menu-grupo');
-  // Lateral contraído (franja de íconos): los grupos se despliegan al costado, como en el horizontal.
+  // Lateral angosto (el riel): los grupos se despliegan al costado, como en el horizontal.
   var desplegable = function () {
     var b = document.body.classList;
     return (!b.contains('menu-lateral') || b.contains('menu-contraido')) && window.matchMedia('(min-width: 821px)').matches;
@@ -328,12 +328,22 @@ document.addEventListener('DOMContentLoaded', function () {
       aplicarPlegado();
     });
   });
-  // Menú lateral: arranca justo debajo del encabezado.
-  var top = document.querySelector('.topbar');
-  if (top && document.body.classList.contains('menu-lateral')) {
-    var alto = function () { document.documentElement.style.setProperty('--alto-topbar', top.offsetHeight + 'px'); };
-    alto();
-    window.addEventListener('resize', alto);
+  // Riel (menú lateral angosto): las opciones se abren al costado, a la altura de su parte y sin salirse de la pantalla.
+  grupos.forEach(function (g) {
+    var acomodar = function () {
+      var sub = g.querySelector('.menu-sub');
+      if (!sub || !desplegable() || !document.body.classList.contains('menu-lateral')) return;
+      var alto = sub.offsetHeight || 0;
+      sub.style.setProperty('--sub-top', Math.max(8, Math.min(g.getBoundingClientRect().top - 8, window.innerHeight - alto - 8)) + 'px');
+    };
+    g.addEventListener('mouseenter', acomodar);
+    boton(g).addEventListener('click', acomodar);
+  });
+  // La parte en uso queda a la vista aunque el riel no entre entero.
+  var enUso = document.querySelector('.menu-lateral .menu-grupo.activo');
+  if (enUso && window.matchMedia('(min-width: 821px)').matches) {
+    var caja = enUso.parentNode, sobra = enUso.getBoundingClientRect().bottom - caja.getBoundingClientRect().bottom;
+    if (sobra > 0) caja.scrollTop += sobra + 8;
   }
 
   // Ventanas: [data-abrir-ventana="<id del dialog>"] la abre, [data-cerrar-ventana] la cierra; con data-abrir-sola se abre al cargar (vuelve con errores).

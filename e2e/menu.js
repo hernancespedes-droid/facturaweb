@@ -48,8 +48,11 @@ async function elegirMenu(page, valor) {
     await elegirMenu(page, 'lateral');
     ok(await page.evaluate(() => document.body.classList.contains('menu-lateral')), 'escritorio: al guardar «Lateral» el menú pasa a la izquierda');
     await page.goto(BASE + '/');
+    ok(await page.evaluate(() => document.body.classList.contains('menu-contraido')), 'escritorio: arranca como un riel angosto con ícono y nombre');
+    await page.click('[data-menu-contraer]');
+    await page.waitForTimeout(300);
     const caja = await page.locator('nav.menu').boundingBox();
-    ok(caja && caja.x === 0 && caja.width < 260 && caja.height > 400, 'escritorio: el menú es una columna fija a la izquierda');
+    ok(caja && caja.x === 0 && caja.width < 300 && caja.height > 400, 'escritorio: el menú es una columna fija a la izquierda');
     const main = await page.locator('main').boundingBox();
     ok(main && main.x >= caja.width - 1, 'escritorio: el contenido empieza al lado del menú, no debajo');
     const grupo = page.locator('.menu-grupo').first();
@@ -82,10 +85,10 @@ async function elegirMenu(page, valor) {
     const anchoAbierto = await ancho();
     await page.click('[data-menu-contraer]');
     await page.waitForTimeout(300);
-    ok(await page.evaluate(() => document.body.classList.contains('menu-contraido')) && (await ancho()) < 80, 'escritorio: «Contraer menú» lo deja en una franja de íconos');
-    ok(!(await page.locator('.menu-grupo-txt').first().isVisible()), 'escritorio: contraído no muestra los nombres de los grupos');
+    ok(await page.evaluate(() => document.body.classList.contains('menu-contraido')) && (await ancho()) < 110, 'escritorio: «Contraer menú» lo deja en el riel angosto');
+    ok(await page.locator('.menu-grupo-txt').first().isVisible(), 'escritorio: en el riel cada grupo sigue mostrando su nombre');
     const mainC = await page.locator('main').boundingBox();
-    ok(mainC.x < 80, 'escritorio: el contenido gana el ancho del menú');
+    ok(mainC.x < 110, 'escritorio: el contenido gana el ancho del menú');
     const gFac = page.locator('.menu-grupo[data-grupo="Facturación"]');
     await gFac.locator('.menu-grupo-btn').hover();
     await page.waitForTimeout(100);
@@ -124,6 +127,9 @@ async function elegirMenu(page, valor) {
     ok(mb && mb.x < 5, 'celular: el contenido usa todo el ancho');
     ok(await pc.locator('.menu-grupo-btn .menu-grupo-ico svg').first().isVisible(), 'celular: los grupos muestran su ícono');
     await foto(pc, '3-celular');
+    await pc.goto(BASE + '/clientes');
+    ok(await pc.locator('.barra-movil a.activo:has-text("Clientes")').isVisible(), 'celular: la barra de abajo marca dónde estás');
+    ok(await pc.locator('.barra-movil a:has-text("Vender")').isVisible(), 'celular: la barra de abajo lleva a vender');
     await cel.close();
 
     await elegirMenu(page, 'horizontal');
