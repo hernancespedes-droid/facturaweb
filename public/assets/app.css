@@ -2314,6 +2314,9 @@ body:not(.menu-lateral) .tb-arriba .dos-izq { min-height: calc(100vh - 56px); }
 .opcion small { display: block; font-weight: 400; color: var(--muted); }
 .opcion:has(input:checked) { background: var(--tinta); color: #fff; }
 .opcion:has(input:checked) small { color: var(--tinta-txt); }
+/* en oscuro la tinta no se distingue del fondo: lo elegido va en claro */
+[data-tema=oscuro] :is(.opcion:has(input:checked), .k-chip.activo) { background: #dfe6e8; color: #10242b; }
+[data-tema=oscuro] .opcion:has(input:checked) small { color: #4b636c; }
 .opcion:has(input:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
 .fac-mas { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 14px; }
 .fac-mas > h2 { margin: 0; font-size: 1.05rem; }
