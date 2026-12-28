@@ -170,7 +170,7 @@
     var b = el('div', 'k-tarjeta'); b.setAttribute('role', 'button'); b.tabIndex = 0;
     if (a.foto) { // foto del producto (con zoom): la lupa amplía sin agregar al carrito
       var f = el('span', 'k-foto'), im = el('img'); im.src = a.foto; im.alt = a.descripcion; im.loading = 'lazy'; f.appendChild(im);
-      var z = el('button', 'k-zoom', '🔍'); z.type = 'button'; z.title = 'Ampliar la foto'; z.setAttribute('aria-label', 'Ampliar la foto de ' + a.descripcion);
+      var z = el('button', 'k-zoom', '+'); z.type = 'button'; z.title = 'Ampliar la foto'; z.setAttribute('aria-label', 'Ampliar la foto de ' + a.descripcion);
       z.setAttribute('data-ampliar-src', a.foto_grande || a.foto); z.setAttribute('data-titulo', a.descripcion);
       f.appendChild(z); b.appendChild(f);
     }

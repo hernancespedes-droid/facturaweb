@@ -13,7 +13,7 @@ Cada parte del sistema es un **módulo**: O&S prende o apaga los módulos de cad
 - **Menú**: agrupado en Maestros, Facturación, Cuenta corriente, Créditos, Caja, Listados, Compras, Tablas, Stock, Sistema y Ayuda. Cada usuario ve solo lo que su rol le permite.
   Puede ser horizontal (arriba, con desplegables) o lateral (columna a la izquierda que se puede contraer a una franja de íconos con «Contraer menú»): se elige en Sistema → Configuración → Apariencia y vale para todos.
   En el celular el menú se abre con el botón ☰.
-- **Fondo oscuro o claro**: botón «Dark / Light» arriba a la derecha. Cada usuario lo elige en su navegador.
+- **Fondo oscuro o claro**: botón «Oscuro / Claro» (una luna o un sol) arriba a la derecha. Cada usuario lo elige en su navegador.
 - **Inicio (tablero)**: «Cómo viene el negocio»: venta del período contra el anterior, ventas de hoy, ticket promedio, margen (si el rol ve costos), cobrado, deuda de clientes y lo vencido,
   turno de caja, gráficos de venta, lo más vendido, mejores clientes, «Cómo te pagaron» y «Para atender» (avisos con su botón). Filtros Hoy, Este mes, Mes pasado, 12 meses.
 - **Grillas** (todas las tablas con datos): tocar el título de una columna ordena (otra vez invierte); botón **Excel** baja todo lo filtrado (no solo la página); al lado, **Compartir**
@@ -84,14 +84,14 @@ Cada parte del sistema es un **módulo**: O&S prende o apaga los módulos de cad
   El cobro vence a los 30 minutos. Con Mercado Pago activo, «MERCADO PAGO» no se puede elegir a mano como medio de pago (solo con el botón).
 - **Recibo con Mercado Pago**: en Nuevo recibo, «Cobrar con Mercado Pago»: el recibo se emite cuando se acredita.
 - **Facturación → Cobros con Mercado Pago**: los cobros pendientes y los «Cobrado, falta emitir» (por ejemplo si se acabó el stock), con «Emitir ahora».
-- **Facturación → Ingresos de Mercado Pago**: toda la plata que entra a la cuenta, venga o no de una venta. Campanita 🔔 arriba con los ingresos sin ver y cartel con sonido cuando entra plata.
+- **Facturación → Ingresos de Mercado Pago**: toda la plata que entra a la cuenta, venga o no de una venta. Campanita arriba con los ingresos sin ver y cartel con sonido cuando entra plata.
 - Las credenciales de Mercado Pago de cada empresa las carga O&S.
 
 ## Cobros de Mercado Pago a deudores [módulo: mp_asignar]
 
 - **Cuenta corriente → Cobros de Mercado Pago sin asignar**: cada transferencia que entró y no es una venta, con la propuesta de qué cliente es y qué facturas cancela, y la confianza (alta, media, baja).
 - «Confirmar» hace el recibo con un toque; «Cambiar / Elegir cliente» para corregir; «No es cobranza»; «Deshacer» anula el recibo. El sistema aprende quién paga por quién.
-- Con IA incluida, «✨ Preguntarle a la IA» para las de confianza baja (1 lectura cada una); lo de la IA siempre se confirma a mano.
+- Con IA incluida, «Preguntarle a la IA» para las de confianza baja (1 lectura cada una); lo de la IA siempre se confirma a mano.
 
 ## Clientes [módulo: base]
 

@@ -2,7 +2,7 @@
 <section class="card portal-card">
     <h1>Mis comprobantes</h1>
     <?php if ($enviado): ?>
-        <p class="portal-ok">📩 <b>Revisá tu correo.</b></p>
+        <p class="portal-ok"><b>Revisá tu correo.</b></p>
         <p>Si <b><?= e($mail ?? '') ?></b> está registrado como mail de un cliente de <?= e($empresa) ?>, te llegó un link para entrar. Vale <?= \App\Modules\Portal\PortalService::MINUTOS ?> minutos y una sola vez.</p>
         <p class="small muted">¿No llegó? Mirá en «Correo no deseado» o <a href="<?= e(url('/portal')) ?>">pedilo de nuevo</a>.</p>
     <?php else: ?>

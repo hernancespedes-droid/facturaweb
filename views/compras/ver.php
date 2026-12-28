@@ -87,7 +87,7 @@ $pct = static fn ($a) => rtrim(rtrim(number_format((float) $a, 2, ',', ''), '0')
             <?php if (str_starts_with($a['mime'], 'image/')): ?>
                 <button type="button" class="btn-icono" style="width:auto;height:auto" data-ampliar-src="<?= e($src) ?>" data-titulo="<?= e($a['nombre']) ?>"><img src="<?= e($src) ?>" alt="<?= e($a['nombre']) ?>" style="max-height:140px;border-radius:6px"></button>
             <?php else: ?>
-                <a class="btn btn-ghost" href="<?= e($src) ?>" target="_blank" rel="noopener">📄 <?= e($a['nombre']) ?></a>
+                <a class="btn btn-ghost" href="<?= e($src) ?>" target="_blank" rel="noopener"><?= e($a['nombre']) ?></a>
             <?php endif; ?>
         <?php endforeach; ?>
     </div>

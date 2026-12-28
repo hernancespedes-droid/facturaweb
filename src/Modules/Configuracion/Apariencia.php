@@ -35,8 +35,8 @@ final class Apariencia
     public const NOMBRE_MAX = 60;
 
     /** Fondos del tema (app.css) contra los que se controla el contraste del color de los enlaces. */
-    private const FONDO_OSCURO = '#171b22';
-    private const FONDO_CLARO = '#ffffff';
+    private const FONDO_OSCURO = '#202b26';
+    private const FONDO_CLARO = '#e9ece6';
 
     /** @var array<string,int>|null clave de imagen => versión (marca de tiempo) */
     private static ?array $imagenes = null;
@@ -48,7 +48,7 @@ final class Apariencia
 
     // ---------- lo que se muestra ----------
 
-    /** Color principal elegido ('#rrggbb') o null (el azul de FacturaWeb). */
+    /** Color principal elegido ('#rrggbb') o null (el verde de FacturaWeb). */
     public static function color(): ?string
     {
         return self::normalizarColor((string) Configuracion::valor(self::COLOR));
@@ -138,12 +138,11 @@ final class Apariencia
         if ($c === null) {
             return '';
         }
-        [$r, $g, $b] = self::rgb($c);
         $sobre = self::contraste($c, '#ffffff') >= self::contraste($c, '#111111') ? '#ffffff' : '#111111';
         $oscuro = self::legible($c, self::FONDO_OSCURO, '#ffffff');
         $claro = self::legible($c, self::FONDO_CLARO, '#000000');
-        return ":root{--brand:$c;--brand-2:$oscuro;--brand-soft:rgba($r,$g,$b,.14);--on-brand:$sobre}"
-            . ":root[data-tema=\"claro\"]{--brand:$c;--brand-2:$claro;--brand-soft:rgba($r,$g,$b,.12);--on-brand:$sobre}";
+        return ":root{--brand:$c;--brand-2:$oscuro;--on-brand:$sobre}"
+            . ":root[data-tema=\"claro\"]{--brand:$c;--brand-2:$claro;--on-brand:$sobre}";
     }
 
     // ---------- guardar ----------
@@ -179,7 +178,7 @@ final class Apariencia
         }
         $valores = [
             self::NOMBRE => [$nombre, 'texto', 'Apariencia: nombre que se ve en la barra y en la pestaña (vacío = FacturaWeb)'],
-            self::COLOR => [$color, 'texto', 'Apariencia: color principal en #rrggbb (vacío = el azul de FacturaWeb)'],
+            self::COLOR => [$color, 'texto', 'Apariencia: color principal en #rrggbb (vacío = el verde de FacturaWeb)'],
             self::LOGO_EN_PANTALLA => [empty($post['logo_en_pantalla']) ? '0' : '1', 'si_no', 'Apariencia: mostrar el logo en la barra y en el ingreso'],
             self::LOGO_PLACA => [empty($post['logo_placa']) ? '0' : '1', 'si_no', 'Apariencia: poner el logo sobre una placa blanca'],
             self::MENU => [$menu, 'texto', 'Apariencia: menú horizontal (arriba) o lateral (a la izquierda)'],

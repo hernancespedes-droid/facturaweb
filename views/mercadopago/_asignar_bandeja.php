@@ -25,7 +25,7 @@ $coma = static fn ($v) => number_format((float) $v, 2, ',', '');
 <?php endif; ?>
 <?php if ($sinIa !== [] && $conIa): $n = min(count($sinIa), AsignadorIa::TOPE_TODAS); ?>
 <form method="post" action="<?= e(url('/mercadopago/asignar/ia-todas')) ?>" class="toolbar"><?= csrf_field() ?>
-    <button class="btn btn-ghost" type="submit" data-mp-ia-todas>✨ Preguntarle a la IA por <?= $n === 1 ? 'la de confianza baja' : 'las ' . $n . ' de confianza baja' ?></button>
+    <button class="btn btn-ghost" type="submit" data-mp-ia-todas>Preguntarle a la IA por <?= $n === 1 ? 'la de confianza baja' : 'las ' . $n . ' de confianza baja' ?></button>
     <span class="small muted">Usa <?= $n === 1 ? 'una lectura' : $n . ' lecturas' ?> de IA. Lo que proponga se confirma a mano.</span>
 </form>
 <?php elseif ($sinIa !== []): ?>
@@ -62,7 +62,7 @@ $coma = static fn ($v) => number_format((float) $v, 2, ',', '');
                 <?php if ($p['motivos'] !== [] && $p['cliente'] !== null): ?><br><span class="small muted"><?= e(implode(' · ', $p['motivos'])) ?></span><?php endif; ?>
                 <?php if (($ia = $x['ia']) !== null): ?>
                 <div class="mp-ia" data-mp-ia>
-                    <span class="mp-ia-sello">✨ IA</span>
+                    <span class="mp-ia-sello">IA</span>
                     <?php if ($ia['cliente'] !== null): ?>
                         <b data-mp-ia-cliente><?= e($ia['nombre']) ?></b> <span class="badge <?= $clase[$ia['confianza']] ?? 'badge-off' ?>">confianza <?= e(mb_strtolower(Asignador::NOMBRES[$ia['confianza']] ?? '')) ?></span>
                         <br><span class="small"><?php $n = count($ia['imputar']); ?><?= $n > 0 ? 'Cancela ' . $n . ($n === 1 ? ' factura' : ' facturas') : 'Sin facturas que cancelar' ?><?= $ia['anticipo'] > 0 ? ' · ' . e(plata_dec($ia['anticipo'])) . ' a cuenta' : '' ?></span>
@@ -85,7 +85,7 @@ $coma = static fn ($v) => number_format((float) $v, 2, ',', '');
                 <?php endif; ?>
                 <?php if ($conIa && $ia === null && $p['confianza'] !== Asignador::ALTA): ?>
                 <form method="post" action="<?= e(url('/mercadopago/asignar/' . (int) $x['id'] . '/ia')) ?>"><?= csrf_field() ?>
-                    <button class="btn btn-sm btn-ghost" type="submit" title="Usa una lectura de IA" data-mp-ia-preguntar>✨ Preguntarle a la IA</button></form>
+                    <button class="btn btn-sm btn-ghost" type="submit" title="Usa una lectura de IA" data-mp-ia-preguntar>Preguntarle a la IA</button></form>
                 <?php endif; ?>
                 <a class="btn btn-sm btn-ghost" href="<?= e(url('/mercadopago/asignar/' . (int) $x['id'])) ?>" data-mp-elegir><?= $p['cliente'] !== null ? 'Cambiar' : 'Elegir cliente' ?></a>
                 <form method="post" action="<?= e(url('/mercadopago/asignar/' . (int) $x['id'] . '/no-es')) ?>"><?= csrf_field() ?>

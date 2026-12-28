@@ -52,6 +52,14 @@ Burbuja «¿Cómo se hace?» en `views/layout.php` (`views/asistente/_burbuja.ph
 `Ia::USOS` = modelo `modelo_asistente` y esfuerzo bajo; `enlaces()` deja solo enlaces a rutas del menú del usuario; tope 40/hora por sesión). Sin IA es invitación. **Una función nueva que el usuario ve → sumarla al manual.**
 **La config de IA se lee con `Ia::cfg()`**: en la principal, `storage/ia.php` (Sistema → IA de los clientes → «Clave de Anthropic», `IaController::guardarClave`, «Probar y guardar») gana sobre `config/local.php`. La burbuja se corre arriba de las barras fijas al pie (`AL_PIE` en `asistente.js`): una barra fija nueva al pie → sumarla ahí. e2e: `e2e/asistente.js`.
 
+## Look «Talonario» (0.90.0)
+
+Todo el estilo sale de `public/assets/app.css` (sección «Talonario» al final) y de sus variables; letra Chivo en `public/assets/fuentes/` (licencia OFL). D-249. Reglas para una pantalla nueva:
+- **Casillero:** `.field` con `<label>` (o `<span>`) primero y el campo después: el nombre queda adentro del recuadro solo. No armar recuadros propios.
+- Esquinas con `var(--r)` (0), sombras solo `var(--sombra)` y solo en lo que flota, sin degradés, mayúsculas sostenidas, emojis ni píldoras. Íconos: SVG de línea.
+- Colores siempre con variables (`--brand`, `--ok`, `--warn`, `--danger`, `--line`, `--foco` = amarillo del campo activo, `--g-1..5` gráficos); los tonos suaves con `color-mix`. El color del cliente pisa `--brand`: nunca el verde fijo, salvo las páginas sueltas sin CSS.
+- El menú horizontal y el lateral se mantienen los dos: probar una pantalla nueva con ambos. En escritorio «¿Cómo se hace?» va abajo a la izquierda.
+
 ## Mails a clientes (0.89.0)
 
 Maestros → Mails a clientes (`/mails-clientes`, `clientes.mails`, módulo `mails_clientes` apagado por omisión, D-243…D-248): `MailsClientes/Destinatarios` (todos los activos o los que tienen FC vigente en el período, `emailfc` → `emaillis`, sin `mails_bajas`),

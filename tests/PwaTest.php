@@ -49,7 +49,7 @@ final class PwaTest extends DbTestCase
         $j = json_decode($m->body, true);
         $this->assertSame('standalone', $j['display']);
         $this->assertSame('/', $j['start_url']);
-        $this->assertSame('#2f6bff', $j['theme_color']);
+        $this->assertSame('#00664a', $j['theme_color']);
         $tamanios = array_column($j['icons'], 'sizes');
         $this->assertContains('192x192', $tamanios);
         $this->assertContains('512x512', $tamanios);
@@ -69,7 +69,7 @@ final class PwaTest extends DbTestCase
             $gd = imagecreatefromstring($ico->body);
             $this->assertSame([$lado, $lado], [imagesx($gd), imagesy($gd)], $tam);
             // sin logo: fondo del color base en la esquina
-            $this->assertSame(0x2f6bff, imagecolorat($gd, 1, 1) & 0xFFFFFF, $tam);
+            $this->assertSame(0x00664a, imagecolorat($gd, 1, 1) & 0xFFFFFF, $tam);
         }
         $this->assertSame(404, $this->get('/app/icono-999.png')->status);
     }

@@ -19,7 +19,7 @@ $coma = static fn ($v) => number_format((float) $v, 2, ',', '.');
     <p class="alerta">Este cobro ya no está en la bandeja (<?= $x['asignacion'] === 'A' ? 'ya está asignado' : ($x['asignacion'] === 'I' ? 'está marcado como que no es cobranza' : 'es una venta cobrada desde acá o se devolvió') ?>).</p>
 <?php else: ?>
 <?php if ($ia !== null): ?>
-    <div class="mp-ia card" data-mp-ia><span class="mp-ia-sello">✨ IA</span>
+    <div class="mp-ia card" data-mp-ia><span class="mp-ia-sello">IA</span>
         <?php if ($ia['cliente'] !== null): ?><a href="<?= e(url('/mercadopago/asignar/' . (int) $x['id'] . '?cliente=' . (int) $ia['cliente'])) ?>"><b><?= e($ia['nombre']) ?></b></a>
             · confianza <?= e(mb_strtolower(Asignador::NOMBRES[$ia['confianza']] ?? '')) ?><?php endif; ?>
         <br><span class="small muted"><?= e($ia['motivo']) ?></span></div>
