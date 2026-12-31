@@ -55,6 +55,36 @@ final class IvaVentasTest extends ComprobantesTestCase
         $this->assertSame(0, IvaVentas::listar(['desde' => '01/01/2000', 'hasta' => '31/01/2000', 'pruebas' => '1'], 1, 50)['total']);
     }
 
+    public function testFiltroPorCliente(): void
+    {
+        $this->emitirDosAlicuotasYNc();
+        $n = fn (array $f): int => IvaVentas::listar($this->f($f + ['pruebas' => '1']), 1, 50)['total'];
+        $this->assertSame(2, $n(['cliente' => '990001', 'cliente_nombre' => 'lo que sea']), 'el elegido, por código');
+        $otro = IvaVentas::listar($this->f(['pruebas' => '1', 'cliente' => '990002']), 1, 50);
+        $this->assertSame([0, 0.0, 0.0], [$otro['total'], $otro['totales']['total'], $otro['totales']['iva_total']], 'los totales también se filtran');
+        $this->assertSame(2, $n(['cliente' => '', 'cliente_nombre' => 'cliente ri']), 'texto sin elegir: por nombre');
+        $this->assertSame(2, $n(['cliente_nombre' => '990001']), 'texto sin elegir: por código');
+        $cuit = (string) Db::pdo()->query('SELECT cuit FROM clientes WHERE codigo = 990001')->fetchColumn();
+        $this->assertSame(2, $n(['cliente_nombre' => cuit_texto($cuit)]), 'texto sin elegir: por CUIT con guiones');
+        $this->assertSame(0, $n(['cliente_nombre' => 'no existe %']), 'un texto que no coincide no muestra todo');
+        $this->assertCount(0, IvaVentas::libro($this->f(['pruebas' => '1', 'cliente' => '990002']))['filas'], 'el impreso usa el mismo filtro');
+
+        $this->loginComo($this->crearUsuario('t_adm', 'admin'));
+        $q = ['pruebas' => '1', 'cliente' => '990001', 'cliente_nombre' => 'X'] + $this->f();
+        $r = $this->get('/listados/iva-ventas', $q);
+        $this->assertStringContainsString('de T CLIENTE RI SA (2 comprobantes', $r->body);
+        $this->assertStringContainsString('Imprimir este cliente', $r->body);
+        $this->assertTrue(preg_match('/href="[^"]*excel=1[^"]*cliente=990001/', $r->body) === 1, 'el Excel lleva el cliente');
+        $pdf = $this->get('/listados/iva-ventas/pdf', $q);
+        $this->assertStringContainsString('t-cliente-ri-sa.pdf', $pdf->headers['Content-Disposition']);
+        $texto = '';
+        preg_match_all('/stream\n(.*?)\nendstream/s', $pdf->body, $m);
+        foreach ($m[1] as $st) {
+            $texto .= (string) @gzuncompress($st);
+        }
+        $this->assertStringContainsString('Solo cliente: T CLIENTE RI SA', $texto);
+    }
+
     public function testPantallaExcelYPermisos(): void
     {
         $this->emitirDosAlicuotasYNc();

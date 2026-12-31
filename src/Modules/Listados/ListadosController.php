@@ -15,7 +15,7 @@ final class ListadosController
 {
     private static function filtros(Request $req): array
     {
-        $f = array_map(static fn ($x) => is_string($x) ? $x : '', array_intersect_key($req->query, array_flip(['desde', 'hasta', 'pv', 'tipo', 'pruebas', 'orden'])));
+        $f = array_map(static fn ($x) => is_string($x) ? $x : '', array_intersect_key($req->query, array_flip(['desde', 'hasta', 'pv', 'tipo', 'cliente', 'cliente_nombre', 'pruebas', 'orden'])));
         if (!array_key_exists('desde', $req->query)) { // por omisión, el mes en curso
             $f['desde'] = date('01/m/Y');
             $f['hasta'] = date('t/m/Y');
@@ -77,6 +77,7 @@ final class ListadosController
         return Response::html(View::render('listados/iva_ventas', [
             'title' => 'Subdiario de IVA ventas', 'nav' => 'iva_ventas', 'f' => $f, 'filas' => $r['filas'], 'total' => $r['total'],
             'totales' => $r['totales'], 'pagina' => $pagina, 'porPagina' => $por, 'pvs' => IvaVentas::puntosVenta(), 'alicuotas' => IvaVentas::ALICUOTAS,
+            'clienteFiltrado' => IvaVentas::clienteFiltrado($f),
         ]));
     }
 
@@ -86,8 +87,9 @@ final class ListadosController
         $f = self::filtros($req);
         $folio = max(1, min(99999, (int) ($req->query['folio'] ?? 1)));
         $periodo = self::periodo($f);
-        $pdf = SubdiarioPdf::generar(IvaVentas::libro($f), (new \App\Modules\Comprobantes\ComprobantesService())->emisor(), $periodo, $folio);
-        $nombre = 'subdiario-iva-ventas-' . trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower((string) iconv('UTF-8', 'ASCII//TRANSLIT', $periodo))), '-') . '.pdf';
+        $cliente = IvaVentas::clienteFiltrado($f);
+        $pdf = SubdiarioPdf::generar(IvaVentas::libro($f), (new \App\Modules\Comprobantes\ComprobantesService())->emisor(), $periodo, $folio, $cliente);
+        $nombre = 'subdiario-iva-ventas-' . trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower((string) iconv('UTF-8', 'ASCII//TRANSLIT', $periodo . ' ' . $cliente))), '-') . '.pdf';
         return new Response(200, $pdf, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="' . $nombre . '"', 'Cache-Control' => 'no-store']);
     }
 

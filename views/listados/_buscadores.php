@@ -1,11 +1,13 @@
 <?php
 /**
  * Filtros de artículo y de cliente de los listados: los buscadores de siempre (el usuario elige; la lupa abre la lista).
- * @var array<string,string> $f @var string $urlArticulo @var ?string $urlCliente (null = sin filtro de cliente)
+ * @var array<string,string> $f @var ?string $urlArticulo (null = sin filtro de artículo) @var ?string $urlCliente (null = sin filtro de cliente)
  */
 ?>
+<?php if ($urlArticulo !== null): ?>
 <label class="field"><span>Artículo</span>
     <input name="articulo" value="<?= e($f['articulo'] ?? '') ?>" autocomplete="off" placeholder="Código, código de barras, SKU o descripción" data-buscador-url="<?= e($urlArticulo) ?>"></label>
+<?php endif; ?>
 <?php if ($urlCliente !== null): ?>
     <div class="field has-picker" data-picker data-url="<?= e($urlCliente) ?>">
         <label for="filtro-cliente"><span>Cliente</span></label>

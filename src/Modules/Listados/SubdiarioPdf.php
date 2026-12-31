@@ -20,17 +20,19 @@ final class SubdiarioPdf
     /**
      * @param array{filas:array<int,array<string,mixed>>,alicuotas:float[]} $libro
      * @param array<string,mixed> $emisor fila de parametros
+     * @param string $cliente filtrado por este cliente ('' = todos): sale en cada hoja, para que no se confunda con el libro completo
      */
-    public static function generar(array $libro, array $emisor, string $periodo, int $folio = 1): string
+    public static function generar(array $libro, array $emisor, string $periodo, int $folio = 1, string $cliente = ''): string
     {
         $pdf = new Pdf(true);
         $ancho = $pdf->anchoHoja - 2 * self::M;
+        $rotulo = 'Período: ' . $periodo . ($cliente !== '' ? '   ·   Solo cliente: ' . $cliente : '');
         $cols = self::columnas($libro['alicuotas'], array_sum(array_map(static fn ($r) => abs((float) $r['otros']), $libro['filas'])) > 0.004, $ancho);
         $claves = array_keys(array_filter($cols, static fn ($c) => $c['suma']));
         $cero = array_fill_keys($claves, 0.0);
         $acum = $cero;
         $hoja = $folio;
-        $y = self::cabecera($pdf, $emisor, $periodo, $hoja, $cols);
+        $y = self::cabecera($pdf, $emisor, $rotulo, $hoja, $cols);
         $limite = $pdf->altoHoja - self::M - 12;
         $n = 0;
         foreach ($libro['filas'] as $r) {
@@ -39,7 +41,7 @@ final class SubdiarioPdf
                 self::pie($pdf, $hoja);
                 $pdf->pagina();
                 $hoja++;
-                $y = self::cabecera($pdf, $emisor, $periodo, $hoja, $cols);
+                $y = self::cabecera($pdf, $emisor, $rotulo, $hoja, $cols);
                 $y = self::totales($pdf, $y, $cols, $acum, 'Transporte', false);
             }
             $x = self::M;
@@ -63,7 +65,7 @@ final class SubdiarioPdf
             self::pie($pdf, $hoja);
             $pdf->pagina();
             $hoja++;
-            $y = self::cabecera($pdf, $emisor, $periodo, $hoja, $cols);
+            $y = self::cabecera($pdf, $emisor, $rotulo, $hoja, $cols);
         }
         $y = self::totales($pdf, $y, $cols, $acum, 'Totales del período (' . count($libro['filas']) . ' comprobantes)', true);
         $y += 6;
@@ -139,7 +141,7 @@ final class SubdiarioPdf
         return [1 => 'RI', 2 => 'NI', 3 => 'CF', 4 => 'EX', 5 => 'EX', 6 => 'LIB', 7 => 'MT', 8 => 'EX', 9 => 'EX'][$c] ?? (ClientesService::CONDICIONES_IVA[$c] ?? '');
     }
 
-    private static function cabecera(Pdf $pdf, array $e, string $periodo, int $hoja, array $cols): float
+    private static function cabecera(Pdf $pdf, array $e, string $rotulo, int $hoja, array $cols): float
     {
         $m = self::M;
         $der = $pdf->anchoHoja - $m;
@@ -148,7 +150,7 @@ final class SubdiarioPdf
             . (($e['tk_i_brutos'] ?? '') !== '' ? '   ·   IIBB ' . $e['tk_i_brutos'] : ''), 7.5);
         $pdf->texto($m, $m + 12, (string) ($e['tk_direccion'] ?? ''), 7.5);
         $pdf->texto($der - 120, $m + 4, 'SUBDIARIO DE IVA VENTAS', 11, true, 'R', 120);
-        $pdf->texto($der - 120, $m + 8.5, 'Período: ' . $periodo, 8.5, false, 'R', 120);
+        $pdf->texto($der - 120, $m + 8.5, $pdf->ajustar($rotulo, 120, 8.5), 8.5, false, 'R', 120);
         $pdf->texto($der - 120, $m + 12, 'Hoja N.º ' . $hoja, 8.5, true, 'R', 120);
         $y = $m + 16;
         $pdf->rect($m, $y, $der - $m, 6, 0.2, 0.9);

@@ -204,6 +204,8 @@ Listados → Subdiario IVA ventas → **Imprimir para el libro** (`/listados/iva
 alícuota, exento, «otros» (solo si hay diferencias) y total; transporte entre hojas; totales y resumen por alícuota. En los datos del VFP la columna
 «Otros» marca algunas NC cuyo IVA quedó vinculado por el neto: revisarlas con el contador.
 
+**Filtro por cliente (0.93.0, D-252):** buscador con lupa (`_buscadores.php`); vale para pantalla, totales, Excel y PDF (cada hoja dice «Solo cliente: …»). Texto sin elegir = filtra por ese texto.
+
 ## Portal de clientes (0.13.0)
 
 `/portal`: el cliente entra con un link que le llega al mail (sin contraseña, 30 min, una vez) y baja sus comprobantes y ve su saldo. Se prende en
