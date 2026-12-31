@@ -20,7 +20,7 @@ final class IvaVentas
     /** Alícuotas con columna propia; lo que no entre acá va a "Otras". */
     public const ALICUOTAS = [27.0, 21.0, 10.5, 5.0, 2.5];
 
-    /** @param array<string,string> $f desde, hasta, pv, tipo, pruebas */
+    /** @param array<string,string> $f desde, hasta, pv, tipo, pruebas, cliente (código elegido en el buscador), cliente_nombre (texto, si no se eligió ninguno) */
     private static function filtro(array $f): array
     {
         $w = ["s.estado = ''", Tipos::sqlSoloFiscales('s')]; // los presupuestos (PR, NX) no van al subdiario de IVA
@@ -41,10 +41,40 @@ final class IvaVentas
             $w[] = 's.tipo = ?';
             $p[] = $f['tipo'];
         }
+        // Cliente elegido: exacto. DECISIÓN D-252 (Claude): si se escribió un texto sin elegir, vale el texto (nombre, código o CUIT), así
+        // se encuentran también los dados de baja (que el buscador no ofrece) y nunca se muestra todo como si estuviera filtrado.
+        $txt = trim((string) ($f['cliente_nombre'] ?? ''));
+        if (ctype_digit((string) ($f['cliente'] ?? ''))) {
+            $w[] = 's.cliente = ?';
+            $p[] = (int) $f['cliente'];
+        } elseif ($txt !== '') {
+            $like = '%' . addcslashes($txt, '%_\\') . '%';
+            $o = ['s.cliente_razon_social LIKE ?', '(s.cliente_razon_social IS NULL AND s.cliente IN (SELECT codigo FROM clientes WHERE razon_social LIKE ?))'];
+            array_push($p, $like, $like);
+            $dig = preg_replace('/\D/', '', $txt) ?? '';
+            if ($dig !== '' && preg_match('/^[\d\s.-]+$/', $txt) === 1) {
+                array_push($o, 's.cliente = ?', 'CAST(s.cuit_cliente AS CHAR) LIKE ?');
+                array_push($p, (int) $dig, '%' . $dig . '%');
+            }
+            $w[] = '(' . implode(' OR ', $o) . ')';
+        }
         if (($f['pruebas'] ?? '') !== '1') {
             $w[] = 's.es_prueba = 0';
         }
         return [' WHERE ' . implode(' AND ', $w), $p];
+    }
+
+    /** Por qué cliente está filtrado, para mostrarlo en la pantalla y en el impreso ('' = todos). @param array<string,string> $f */
+    public static function clienteFiltrado(array $f): string
+    {
+        if (ctype_digit((string) ($f['cliente'] ?? ''))) {
+            $st = Db::pdo()->prepare('SELECT razon_social FROM clientes WHERE codigo = ?');
+            $st->execute([(int) $f['cliente']]);
+            $n = $st->fetchColumn();
+            return $n === false ? 'código ' . (int) $f['cliente'] : (string) $n;
+        }
+        $txt = trim((string) ($f['cliente_nombre'] ?? ''));
+        return $txt === '' ? '' : '«' . $txt . '»';
     }
 
     /** @return array<int,float> puntos de venta que hay en los datos (para el filtro) */

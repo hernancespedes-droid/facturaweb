@@ -653,6 +653,23 @@ async function enviar(page, selector = 'form.card button[type=submit]') {
     ok(libro.status() === 200 && (libro.headers()['content-type'] || '').includes('pdf'), 'subdiario: el PDF para el libro se genera');
     ok((await page.locator('form.form-libro button:has-text("Imprimir para el libro")').count()) === 1, 'subdiario: botón Imprimir para el libro con hoja inicial');
     await page.screenshot({ path: path.join(CAPTURAS, 'iva-ventas.png'), fullPage: true });
+    // subdiario por cliente (0.93.0): buscador con lista para elegir y lupa, como en la factura; al elegir filtra solo
+    const filasSub = await page.locator('.tabla-iva tbody tr').count();
+    await page.locator('#filtro-cliente').pressSequentially('CLIENTE E2E SR');
+    await page.waitForSelector('[data-cliente-lista] li');
+    ok(!page.url().includes('cliente='), 'subdiario: escribir no filtra ni elige solo');
+    await Promise.all([page.waitForNavigation(), page.click('[data-cliente-lista] li:has-text("CLIENTE E2E SRL")')]);
+    const nomSub = await page.locator('.tabla-iva tbody td[data-label="Cliente"]').allTextContents();
+    ok(nomSub.length >= 1 && nomSub.length <= filasSub && nomSub.every((t) => t.includes('CLIENTE E2E SRL')), 'subdiario: elegido el cliente, quedan solo sus comprobantes');
+    ok(await page.isChecked('.filtros input[name=pruebas]') && (await page.textContent('tfoot')).includes('de CLIENTE E2E SRL'), 'subdiario: conserva los otros filtros y el total dice de quién es');
+    await page.screenshot({ path: path.join(CAPTURAS, 'iva-ventas-cliente.png'), fullPage: true });
+    await page.click('[data-lista-clientes]');
+    await page.waitForSelector('.va-fila');
+    ok((await page.locator('dialog.ventana-lista[open]').count()) === 1, 'subdiario: la lupa abre la lista de clientes');
+    await page.click('dialog.ventana-lista .va-cab button');
+    await page.fill('#filtro-cliente', '');
+    await Promise.all([page.waitForNavigation(), page.click('.filtros button[type=submit]')]);
+    ok((await page.locator('.tabla-iva tbody tr').count()) === filasSub, 'subdiario: borrado el cliente, vuelven todos');
     // sin mail configurado el envío está deshabilitado
     await page.goto(urlFactura);
     ok(await page.isDisabled('#mail button[type=submit]'), 'sin SMTP configurado el botón Enviar está deshabilitado');

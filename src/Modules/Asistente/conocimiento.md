@@ -144,7 +144,7 @@ Cada parte del sistema es un **módulo**: O&S prende o apaga los módulos de cad
 ## Listados [módulo: listados]
 
 - **Ventas diarias**: presupuestos y facturas del día (o período), contado y cuenta corriente.
-- **Subdiario IVA ventas**: por comprobante y alícuota; «Imprimir para el libro» (PDF con transporte entre hojas y número de hoja inicial).
+- **Subdiario IVA ventas**: por comprobante y alícuota; se filtra por fechas, cliente (buscador con lupa), punto de venta y tipo; «Imprimir para el libro» (PDF con transporte entre hojas y número de hoja inicial).
 - **Libro IVA Digital (ventas)**: se elige el mes y baja los dos archivos para el Portal IVA de ARCA, con los controles de lo que ARCA va a rechazar.
 - **Estadística de ventas**: agrupar por artículo, rubro, cliente, vendedor, sucursal o mes; ranking y detalle. **Rentabilidad** y **Costos y márgenes** solo con permiso de costos.
 
